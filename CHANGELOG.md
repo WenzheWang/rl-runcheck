@@ -2,8 +2,14 @@
 
 ## 0.2.0rc1 local candidate
 
+- Audit pinned RL-Kernel worker reports for recorded dispatch and fallback. Replay the 200-update Qwen3-8B H100 and MI300X archives to recompute exact-logprob mismatches and descriptive timing.
+- Reproduce a BF16 Qwen2.5-0.5B-Instruct long-context forward with physical CP2/TP2 on four A800 GPUs. Compare every response token with an unsharded reference and run a tail-error control.
+
 - Replay diffusion LoRA worker receipts through the existing diagnostic CLI, including v1 hash-only receipts and transaction-bound v2 observations.
 - Select an evaluated forward probe with a separate operator approval tied to one reviewed round. Withdrawing that approval restores the stock probe when its receipt is admissible.
+- Choose an experimental first probe before collection from settled history for the exact runtime, checkpoint and transport. Report the stock control alongside the inherited choice.
+- Audit selected BF16 parameter digests from actor intent through vLLM worker activation and the observed policy versions of the first completed requests. A synthetic sample can be replayed from an isolated wheel installation.
+- Replay paired CPU cases for a missing zero-count expert-rank dispatch receipt and a late logprob outlier after logical CP/TP reconstruction. The source distribution checks both pairs with no accelerator dependencies.
 - Replay a FlowGRPO step-1 LoRA B publication, linking a prior optimizer sample to CUDA IPC, adapter installation and a later captured rollout using reported digests.
 - Replay an editable synthetic trace from the source distribution without a GPU. No archived training traces or model weights are bundled.
 

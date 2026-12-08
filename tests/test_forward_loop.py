@@ -1,6 +1,7 @@
 """Forward-loop regressions for incomplete and unsupported evidence."""
 
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -46,6 +47,149 @@ class EmptyEvidence(unittest.TestCase):
             self.assertEqual(assessment["next_action"], "use_original_workflow")
             self.assertIsNone(assessment["baseline_metrics"])
             self.assertIsNone(plan_next(receipt, directory / "state")["fault_boundary"])
+
+
+class PreflightInheritance(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        sha = lambda value: hashlib.sha256(value.encode()).hexdigest()
+        self.profile = {
+            "schema_version": 1,
+            "scope": "real verl CUDA IPC value+scale named-buffer transport; BF16 materialization",
+            "runtime": {"device": "observed device", "torch": "observed torch",
+                        "transformers": "observed transformers", "vllm": "observed vllm"},
+            "checkpoint_manifest": {"config.json": sha("config"), "model.safetensors": sha("weights")},
+            "base_script_sha256": sha("base"), "stock_script_sha256": sha("stock"),
+            "matched_script_sha256": sha("matched"),
+            "operator_source_sha256": {"operator.py": sha("operator")},
+            "paged_config": {"block_size": 4, "fa_version": 3, "num_splits": 2,
+                             "cache_strides": [32, 16, 8, 2, 1], "scale": 0.5},
+            "stock_probe": "stock.py", "matched_probe": "matched.py",
+        }
+        self.preflight = {
+            "schema_version": 1, "phase": "before_collect",
+            "runtime": deepcopy(self.profile["runtime"]),
+            "checkpoint_manifest": deepcopy(self.profile["checkpoint_manifest"]),
+            "scope": self.profile["scope"],
+            "base_script_sha256": self.profile["base_script_sha256"],
+            "collector": {"kind": "stock", "script_sha256": self.profile["stock_script_sha256"]},
+            "planned_contract": {"axis": 1, "group": 32, "value_format": "E4M3FN",
+                                 "scale_format": "E8M0", "materialization": "BF16",
+                                 "parallelism": "TP1"},
+        }
+        self.state = self.root / "state"
+
+    def plan(self, receipt=None, *, profile=None):
+        path = self.root / "preflight.json"
+        path.write_text(json.dumps(receipt if receipt is not None else self.preflight))
+        return forward_loop.plan_preflight(path, self.state,
+                                           profile=self.profile if profile is None else profile)
+
+    def add_history(self, scope, update="matched_forward", *, settled=1, judge=None):
+        self.state.mkdir(exist_ok=True)
+        judge = judge or forward_loop._implementation(self.profile)
+        baseline, candidate = "a" * 64, "b" * 64
+        rid = forward_loop._round_id(judge, baseline, candidate)
+        record = {"id": rid, "judge_sha256": judge, "baseline_sha256": baseline,
+                  "candidate_sha256": candidate, "scope_sha256": scope,
+                  "selected_for_this_case": "matched_forward" if update == "matched_forward" else None,
+                  "assessment": {"scope_sha256": scope, "candidate_metrics": {"tokens": 48},
+                                 "decision": "adopt_for_diagnostics" if update == "matched_forward"
+                                 else "keep_default"}}
+        db = sqlite3.connect(self.state / "forward-rounds.sqlite3")
+        db.execute("CREATE TABLE IF NOT EXISTS rounds (seq INTEGER PRIMARY KEY, id TEXT UNIQUE, "
+                   "judge TEXT, baseline TEXT, scope TEXT, settled INTEGER, "
+                   "update_policy TEXT, payload TEXT)")
+        db.execute("INSERT INTO rounds(id,judge,baseline,scope,settled,update_policy,payload) "
+                   "VALUES(?,?,?,?,?,?,?)", (rid, judge, baseline, scope, settled, update,
+                                              json.dumps(record)))
+        db.commit()
+        db.close()
+        return rid
+
+    def test_no_history_uses_stock_without_creating_state(self):
+        result = self.plan()
+        self.assertEqual((result["stock_no_history_control"], result["probe"],
+                          result["changed_action"], result["history_status"]),
+                         ("stock.py", "stock.py", "none", "no_eligible_history"))
+        self.assertIsNone(result["inherited_from_round"])
+        self.assertEqual((result["launched_jobs"], result["production_promotion"]), (0, False))
+        self.assertIn("same-policy", result["required_new_evidence"])
+        self.assertFalse(self.state.exists())
+
+    def test_settled_history_maps_stock_or_matched_preflight_to_full_receipt_scope(self):
+        full = {"checkpoint_manifest": self.profile["checkpoint_manifest"],
+                "runtime": self.profile["runtime"], "script_sha256": self.profile["stock_script_sha256"],
+                "base_script_sha256": self.profile["base_script_sha256"], "scope": self.profile["scope"],
+                "epochs": [{"label": label, "epoch": epoch,
+                            "sender_payload": {"axis": 1, "group": 32, "value_format": "E4M3FN",
+                                               "scale_format": "E8M0"}}
+                           for label, epoch in (("baseline", 0), ("repeat", 0), ("updated", 1))]}
+        scope = forward_loop.forward_candidate._scope(full, canonical_hash(self.profile))
+        self.assertEqual(self.plan()["scope_sha256"], scope)
+        rid = self.add_history(scope)
+        matched = deepcopy(self.preflight)
+        matched["collector"] = {"kind": "matched", "script_sha256": self.profile["matched_script_sha256"]}
+        result = self.plan(matched)
+        self.assertEqual((result["probe"], result["inherited_from_round"],
+                          result["changed_action"], result["stock_no_history_control"]),
+                         ("matched.py", rid, "use_matched_probe", "stock.py"))
+        self.assertEqual(result["history_status"], "inherited_settled_round")
+
+    def test_mismatch_and_unsettled_history_fail_closed(self):
+        scope = self.plan()["scope_sha256"]
+        self.add_history(scope, settled=0)
+        self.assertEqual((self.plan()["probe"], self.plan()["history_status"], self.plan()["next_action"]),
+                         (None, "history_not_admitted", "use_original_workflow"))
+        changed = deepcopy(self.preflight)
+        changed["runtime"]["torch"] = "different"
+        result = self.plan(changed)
+        self.assertEqual((result["probe"], result["next_action"]), (None, "use_original_workflow"))
+        changed = deepcopy(self.preflight)
+        changed["planned_contract"]["parallelism"] = "TP2"
+        self.assertIsNone(self.plan(changed)["probe"])
+        changed = deepcopy(self.preflight)
+        changed["collector"]["script_sha256"] = "c" * 64
+        self.assertIsNone(self.plan(changed)["probe"])
+        changed = deepcopy(self.preflight)
+        changed["planned_contract"]["axis"] = True
+        self.assertIsNone(self.plan(changed)["probe"])
+
+    def test_changed_judge_does_not_inherit_old_round(self):
+        scope = self.plan()["scope_sha256"]
+        self.add_history(scope, judge="f" * 64)
+        result = self.plan()
+        self.assertEqual((result["probe"], result["inherited_from_round"],
+                          result["history_status"]),
+                         ("stock.py", None, "no_eligible_history"))
+
+    def test_unreadable_history_never_supplies_executable_probe(self):
+        self.state.mkdir()
+        (self.state / "forward-rounds.sqlite3").write_bytes(b"not a database")
+        result = self.plan()
+        self.assertEqual((result["probe"], result["history_status"], result["next_action"]),
+                         (None, "history_unreadable", "use_original_workflow"))
+
+    def test_settled_stock_result_remains_stock(self):
+        scope = self.plan()["scope_sha256"]
+        rid = self.add_history(scope, update="stock_forward")
+        result = self.plan()
+        self.assertEqual((result["probe"], result["inherited_from_round"],
+                          result["changed_action"]), ("stock.py", rid, "none"))
+
+    def test_cli_preflight_is_explicit_and_read_only(self):
+        receipt = self.root / "preflight.json"
+        receipt.write_text(json.dumps(self.preflight))
+        profile = self.root / "profile.json"
+        profile.write_text(json.dumps(self.profile))
+        parser = argparse.ArgumentParser()
+        forward_loop.add_arguments(parser)
+        args = parser.parse_args([str(receipt), "--state-dir", str(self.state),
+                                  "--profile", str(profile), "--preflight"])
+        self.assertEqual(forward_loop.execute(args)["probe"], "stock.py")
+        self.assertFalse(self.state.exists())
 
 
 class ReviewedDiagnostic(unittest.TestCase):

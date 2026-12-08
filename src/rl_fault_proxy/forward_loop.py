@@ -103,6 +103,69 @@ def plan_next(baseline_path, state_dir, *, profile: forward_candidate.ProfileSou
             "launched_jobs": 0, "production_promotion": False}
 
 
+def plan_preflight(preflight_path, state_dir, *, profile: forward_candidate.ProfileSource = None):
+    """Choose the pre-collect probe from settled history without writing state."""
+    receipt, digest = _receipt(preflight_path)
+    profile = forward_candidate.load_profile(profile)
+    scope, reason = forward_candidate.preflight_scope(receipt, profile)
+    recipe, owner, status = DEFAULT, None, "out_of_scope"
+    if scope is not None:
+        status = "no_eligible_history"
+        path = Path(state_dir) / "forward-rounds.sqlite3"
+        if path.exists():
+            try:
+                db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+                try:
+                    row = db.execute(
+                        "SELECT id,judge,baseline,scope,settled,update_policy,payload FROM rounds "
+                        "WHERE scope=? AND judge=? AND update_policy IS NOT NULL "
+                        "ORDER BY seq DESC LIMIT 1", (scope, _implementation(profile))).fetchone()
+                finally:
+                    db.close()
+            except sqlite3.Error:
+                status = "history_unreadable"
+            else:
+                if row is not None:
+                    rid, judge, baseline, saved_scope, settled, update, payload = row
+                    try:
+                        record = json.loads(payload)
+                        valid = isinstance(record, dict) and settled == 1
+                        candidate = record.get("candidate_sha256") if valid else None
+                        valid = (valid and
+                                 update in (DEFAULT, MATCHED) and
+                                 record.get("id") == rid and record.get("judge_sha256") == judge and
+                                 record.get("baseline_sha256") == baseline and
+                                 record.get("scope_sha256") == saved_scope and
+                                 isinstance(baseline, str) and bool(_SHA256.fullmatch(baseline)) and
+                                 isinstance(candidate, str) and bool(_SHA256.fullmatch(candidate)) and
+                                 _round_id(judge, baseline, candidate) == rid and
+                                 isinstance(record.get("assessment"), dict) and
+                                 record["assessment"].get("scope_sha256") == scope and
+                                 record["assessment"].get("decision") == (
+                                     "adopt_for_diagnostics" if update == MATCHED else "keep_default") and
+                                 (update != MATCHED or record.get("selected_for_this_case") == MATCHED) and
+                                 (update != DEFAULT or record["assessment"].get("candidate_metrics") is not None))
+                    except (AttributeError, TypeError, ValueError):
+                        valid = False
+                    if valid:
+                        recipe, owner, status = update, rid, "inherited_settled_round"
+                    else:
+                        status = "history_not_admitted"
+    usable = status in {"no_eligible_history", "inherited_settled_round"}
+    stock_probe = profile["stock_probe"] if scope is not None else None
+    probe = profile["matched_probe" if recipe == MATCHED else "stock_probe"] if usable else None
+    return {"scope_sha256": scope, "preflight_sha256": digest,
+            "stock_no_history_control": stock_probe, "recipe": recipe if usable else None,
+            "probe": probe, "inherited_from_round": owner, "history_status": status,
+            "changed_action": "use_matched_probe" if recipe == MATCHED else "none",
+            "next_action": "collect_selected_probe" if usable else "use_original_workflow",
+            "reason": status if scope is not None else reason,
+            "required_new_evidence": (
+                "same-policy worker readback and fresh per-token scores after this preflight"
+                if usable else "confirm scope and usable history before selecting a probe"),
+            "launched_jobs": 0, "production_promotion": False}
+
+
 def _owner_decision(path):
     """Parse metadata supplied by the operator, outside experimental history.
 
@@ -273,13 +336,14 @@ def run_round(baseline_path, state_dir, *, candidate_path=None, archive=None,
 
 
 def add_arguments(parser):
-    parser.add_argument("baseline", type=Path, help="stock CUDA IPC worker receipt")
+    parser.add_argument("baseline", type=Path, help="stock worker receipt, or pre-collect receipt with --preflight")
     parser.add_argument("--state-dir", type=Path, required=True, help="persistent diagnostic history")
     parser.add_argument("--profile", type=Path, help="explicit trusted admission profile JSON")
     sources = parser.add_mutually_exclusive_group()
     sources.add_argument("--candidate", type=Path, help="receipt from a matched forward run")
     sources.add_argument("--archive", type=Path, help="search this run directory for matched-forward.json")
     sources.add_argument("--next-recipe", action="store_true", help="select a probe for a new trajectory using this stack as anchor")
+    sources.add_argument("--preflight", action="store_true", help="read-only pre-collect probe selection from exact settled history")
     sources.add_argument("--reviewed-diagnostic", action="store_true",
                          help="read-only diagnostic plan gated by a separate owner decision")
     parser.add_argument("--owner-decision", type=Path,
@@ -292,6 +356,8 @@ def execute(args):
     if args.reviewed_diagnostic:
         return plan_reviewed(args.baseline, args.state_dir, owner_decision=args.owner_decision,
                              profile=args.profile)
+    if args.preflight:
+        return plan_preflight(args.baseline, args.state_dir, profile=args.profile)
     if args.next_recipe:
         return plan_next(args.baseline, args.state_dir, profile=args.profile)
     return run_round(args.baseline, args.state_dir, candidate_path=args.candidate,

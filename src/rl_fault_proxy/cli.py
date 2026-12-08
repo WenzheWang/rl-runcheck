@@ -106,6 +106,17 @@ def main(argv: list[str] | None = None) -> int:
     canary = commands.add_parser("check-launch", help="check one ordered and version-bound RL startup canary")
     canary.add_argument("spec", type=Path)
     canary.add_argument("trace", type=Path)
+    weight_check = commands.add_parser("check-vllm-weight-update",
+                                       help="audit vLLM weights and the first request versions")
+    weight_check.add_argument("spec", type=Path)
+    weight_check.add_argument("evidence", type=Path)
+    archive = commands.add_parser("check-rl-kernel-archive", help="recompute a pinned RL-Kernel paired archive")
+    archive.add_argument("spec", type=Path)
+    archive.add_argument("rounds", type=Path)
+    archive.add_argument("validation", type=Path)
+    dispatch = commands.add_parser("check-rl-kernel-dispatch", help="audit pinned RL-Kernel worker readbacks")
+    dispatch.add_argument("spec", type=Path)
+    dispatch.add_argument("readbacks", type=Path)
     performance = commands.add_parser("compare-performance", help="compare full RL update windows under quality gates")
     performance.add_argument("comparison", type=Path)
     operator = commands.add_parser("check-operator", help="compare a frozen operator's forward and required gradients")
@@ -119,6 +130,21 @@ def main(argv: list[str] | None = None) -> int:
     replay.add_argument("--receipt", type=Path, help="explicit archived summary with the example's schema")
     args = parser.parse_args(argv)
     try:
+        if args.command == "check-rl-kernel-archive":
+            from .rl_kernel_archive import audit
+            result = audit(args.rounds.read_bytes(), args.validation.read_bytes(), load_json(args.spec))
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
+            return 0
+        if args.command == "check-rl-kernel-dispatch":
+            from .rl_kernel_dispatch import audit
+            result = audit(load_json(args.spec), args.readbacks)
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
+            return int(result["status"] != "verified")
+        if args.command == "check-vllm-weight-update":
+            from .vllm_weight_check import audit
+            result = audit(load_json(args.spec), load_json(args.evidence))
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
+            return int(result["status"] != "verified")
         if args.command == "rsi-forward":
             from .forward_loop import execute
             print(json.dumps(execute(args), ensure_ascii=False, sort_keys=True, allow_nan=False))

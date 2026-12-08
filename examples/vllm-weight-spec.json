@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "worker_id": "synthetic-worker",
+  "update_id": "synthetic-update-1",
+  "policy_version": "v1",
+  "rank": "dp0:pp0:pcp0:tp0",
+  "parameters": ["model.norm.weight"],
+  "first_requests": ["prompt-a", "prompt-b"]
+}

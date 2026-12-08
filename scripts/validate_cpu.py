@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BF16_CASE = ROOT / "examples/bf16-rollout-reload"
 DIFFUSION_CASE = ROOT / "examples/diffusion-lora-reload"
 DIFFUSION_CASE_FILES = ("README.md", "exit-code", "trace/pid-1001.jsonl", "trace/pid-2002.jsonl")
+PAIRED_CASES = ("empty-ep-rank", "long-context-tail")
 
 
 def source_identity():
@@ -30,6 +31,8 @@ def source_identity():
                     *ROOT.glob("examples/*.json"), BF16_CASE / "README.md", BF16_CASE / "capture.py",
                     BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
                     *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
+                    *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
+                    ROOT / "examples/long-context-tail/capture_cptp.py",
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
@@ -238,6 +241,36 @@ def main():
                                      ".is_relative_to(Path(sys.argv[1]).resolve())",
                                      target], child_env=installed_env, workdir=workdir)
             run("installed-help", [entrypoint, "--help"], child_env=installed_env, workdir=workdir)
+            weight_spec = ROOT / "examples/vllm-weight-spec.json"
+            weight_evidence = ROOT / "examples/vllm-weight-evidence.json"
+            weight_check = [entrypoint, "check-vllm-weight-update", weight_spec]
+            verified = run("installed-vllm-weight-update", weight_check + [weight_evidence],
+                           child_env=installed_env, workdir=workdir)
+            if json.loads(verified.stdout)["status"] != "verified":
+                raise RuntimeError("installed CLI did not verify healthy vLLM evidence")
+            stale = json.loads(weight_evidence.read_bytes())
+            stale["requests"][0]["policy_version"] = "v0"
+            stale_path = workdir / "synthetic-stale-vllm-request.json"
+            stale_path.write_text(json.dumps(stale))
+            rejected = run("installed-vllm-stale-request", weight_check + [stale_path], expected=1,
+                           child_env=installed_env, workdir=workdir)
+            if json.loads(rejected.stdout)["first_boundary"] != "requests":
+                raise RuntimeError("installed CLI did not localize the stale vLLM request")
+            for case, healthy_status, fault_status, field, expected in (
+                ("empty-ep-rank", "healthy", "fault_observed", "first_boundary", "dispatch.rank_1_participation"),
+                ("long-context-tail", "pass", "fail", "tail_max_violation_position", 4095),
+            ):
+                example = workdir / f"{case}.py"
+                with tarfile.open(archive) as contents:
+                    suffix = f"/examples/{case}/check.py"
+                    member = next(item for item in contents.getmembers() if item.name.endswith(suffix))
+                    example.write_bytes(contents.extractfile(member).read())
+                pair = run(f"sdist-{case}", [sys.executable, example], child_env=installed_env, workdir=workdir)
+                result = json.loads(pair.stdout)
+                if (result["healthy"]["status"], result["fault"]["status"], result["fault"][field]) != (
+                    healthy_status, fault_status, expected,
+                ):
+                    raise RuntimeError(f"{case}: packaged control and fault do not match")
             example_dir = workdir / "diffusion-lora-reload"
             with tarfile.open(archive) as contents:
                 for name in DIFFUSION_CASE_FILES:

@@ -22,12 +22,21 @@ Both cases return `synthetic_packet_consistent`. The first shows a PPO critic lo
 | Recompute observed GRPO or PPO updates and Slurm allocation cost | [Import a verl run](docs/replay-acceptance.md#recompute-observed-rl-updates) |
 | Trace a startup failure or compare train and rollout logprobs | [Inspect launch and worker receipts](#use-a-single-receipt-to-decide-what-to-check-first) |
 | Trace a diffusion LoRA reload or FlowGRPO publication | [Check diffusion LoRA evidence](docs/diffusion-lora-readback.md) |
+| Trace a BF16 vLLM update through the first rollout requests | [Audit native Weight Checker evidence](docs/architecture.md#audit-a-vllm-weight-update) |
+| Check an empty expert rank or run a four-GPU long-context logprob comparison | [Run the paired development probes](#run-paired-development-probes) |
+| Verify RL-Kernel dispatch, fallback and update measurements | [Audit worker receipts and replay pinned 200-update archives](docs/rl-kernel-acceptance.md) |
 | Compare troubleshooting strategies on independent cases | [Score localization time and cost](docs/replay-acceptance.md#time-an-independent-comparison) |
 | Share a reproducible case | [Contribute a case](CONTRIBUTING.md) |
 
 ![RL RunCheck workflow from external run evidence through offline import, diagnosis and measurement to evaluator and owner review](docs/rl-run-overview.svg)
 
 The CPU tools replay supported receipts and report evidence gaps. Frameworks and schedulers run the workloads. Independent evaluators control held-out cases. Experiment owners authorize target retests and strategy changes. Support depends on the receipt, runtime, and precision path. [Compatibility](docs/compatibility.md) · [Release notes](CHANGELOG.md) · [End-to-end architecture](docs/rl-rsi-end-to-end.md)
+
+### Run paired development probes
+
+From a source checkout, run `python3 examples/empty-ep-rank/check.py --case pair` and `python3 examples/long-context-tail/check.py`. Each makes a healthy and one-fault synthetic receipt, then reports the outcome and fault location. The [empty EP rank case](examples/empty-ep-rank/README.md) omits only the zero-count dispatch row for one logical rank. The [long-context tail case](examples/long-context-tail/README.md) changes one rollout logprob at response index 4095 among 4096 valid positions; its CP2/TP2 mapping is logical. These are portable local regression cases, not evidence that native distributed execution or a target training run passed.
+
+The [physical CP2/TP2 case](examples/long-context-tail/README.md#physical-cp2tp2-validation) also runs Qwen2.5-0.5B-Instruct with NCCL on four A800 GPUs and checks all 4,096 response logprobs against an unsharded reference.
 
 ## Use prior results to choose the next parity experiment
 
@@ -47,6 +56,8 @@ python -m rl_fault_proxy.forward_loop "$stock" --profile "$profile" --next-recip
 ```
 
 The first command checks weights, scales, versions, and token-level readings to choose the next diagnostic step. The second compares the same checkpoint, update, and fixed response and records the decision. The third returns the diagnostic approach to prioritize for the next trajectory in the same environment. A missing profile yields an unsupported result. Establish fresh evidence when changing checkpoints, probes, or the runtime.
+
+If collection has not started, run `python -m rl_fault_proxy rsi-forward "$preflight" --preflight --profile "$profile" --state-dir "$history"`. This read-only preflight consults exact-scope settled history to select an eligible matched or stock first probe. After collection, obtain fresh worker receipts and per-token scores before comparing or reusing a result. [Preflight evidence and fallback](docs/architecture.md#select-an-experimental-probe-before-collection)
 
 For a policy reviewed outside the trial history, use `--reviewed-diagnostic --owner-decision /path/to/current-owner-decision.json` in place of `--next-recipe`. This reads the operator's current decision for an exact evaluated round. Without a matching approval it selects the stock probe when the receipt supports one. [Review and withdrawal contract](docs/architecture.md#reviewed-diagnostic-selection).
 

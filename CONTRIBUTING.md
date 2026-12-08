@@ -8,6 +8,8 @@ Run the tests with `PYTHONPATH=src python3 -m unittest discover -s tests -v`. CP
 
 Run full validation with `python3 scripts/validate_cpu.py --out artifacts/check-001`. Add `--package` in an isolated environment that already has the build dependencies. The script saves test counts, stdout and stderr, source fingerprints, synthetic cases, and results for positive and negative checks. Use a new output directory for each run.
 
+When a supported workflow changes, review the executable path, paired examples, README and compatibility guide, and any diagrams that show the changed behavior. Keep evidence scope and next actions consistent across them. Check the affected examples in an isolated installation and inspect changed diagrams at their full aspect ratio before delivery.
+
 Exclude real checkpoints, data, full tensor dumps, access tokens, and private failure logs from commits. Validation artifacts belong in `artifacts/`, which Git ignores by default. Review provenance and licensing separately before publishing fault samples.
 
 Project-owned code uses [Apache-2.0](LICENSE). The project synthesizes the examples included in the public release. Before incorporating third-party source, weights, or run artifacts, verify licensing, ownership, and redistribution terms.

@@ -3,6 +3,11 @@ recursive-include docs *.md *.svg
 include examples/mock-healthy.json examples/mock-late-failure.json examples/mxfp4-synthetic.json
 include examples/rl-layout.json examples/operator-gate.json examples/migration-vllm-ascend.json
 include examples/rl-upstreams.json examples/study-qwen05b.json
+include examples/vllm-weight-spec.json examples/vllm-weight-evidence.json
+include examples/rl-kernel-h100.json examples/rl-kernel-mi300x.json
+include examples/empty-ep-rank/README.md examples/empty-ep-rank/check.py
+include examples/long-context-tail/README.md examples/long-context-tail/check.py
+include examples/long-context-tail/capture_cptp.py
 include examples/bf16-rollout-reload/README.md examples/bf16-rollout-reload/capture.py
 include examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
 include examples/diffusion-lora-reload/README.md examples/diffusion-lora-reload/exit-code

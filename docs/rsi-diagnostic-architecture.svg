@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">When an RL diagnostic policy can be reused</title>
-  <desc id="desc">Upstream runs training and sampling. An operator acts on the next check recommended by RL RunCheck. A matched comparison can save a local preference which is reused under the same conditions or withdrawn on regression. A separate planned release process uses independent holdout assessment, target verification, and owner approval to widen scope.</desc>
+  <desc id="desc">Upstream runs training and sampling. An operator acts on the next check recommended by RL RunCheck. A matched comparison can save a local experimental preference for the same scope or withdraw it on regression. The planned independent evaluator compares three arms at equal budget on new natural faults: standard procedure, diagnostics alone, and diagnostics with policy reuse. Target verification and owner approval are required before wider reuse. This comparison remains pending.</desc>
   <defs>
     <marker id="flow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#565e61"/></marker>
     <marker id="decision" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#993c34"/></marker>
@@ -39,13 +39,13 @@
 
   <text x="368" y="277" class="head">Evidence import</text>
   <text x="368" y="304" class="body">Version, stage, raw receipts</text>
-  <text x="368" y="329" class="body">Weights, scales, token scores</text>
+  <text x="368" y="329" class="body">Weights, scales, logprobs</text>
   <path d="M589 326H643" class="route"/>
   <text x="616" y="314" class="note" text-anchor="middle">align</text>
 
   <text x="663" y="277" class="head">Test controller</text>
   <text x="663" y="304" class="body">Compare matched evidence.</text>
-  <text x="663" y="329" class="body">Recommend the next check and why.</text>
+  <text x="663" y="329" class="body">Recommend the next check.</text>
   <path d="M663 356H162V460" class="route"/>
   <text x="424" y="380" class="note" text-anchor="middle">Recommend a check to the operator</text>
 
@@ -75,14 +75,14 @@
   <path d="M985 346V374" class="route planned"/>
   <circle cx="985" cy="387" r="4" fill="#566064"/>
   <text x="1007" y="393" class="head">Score paired cases independently</text>
-  <text x="1007" y="420" class="body">Measure time to first correct diagnosis,</text>
-  <text x="1007" y="445" class="body">false positives, missed faults, and card-hours.</text>
+  <text x="1007" y="420" class="body">Three arms, equal budget, new natural faults:</text>
+  <text x="1007" y="445" class="body">standard, diagnostics, diagnostics + reuse.</text>
 
   <path d="M985 456V481" class="route planned"/>
   <circle cx="985" cy="496" r="4" fill="#993c34"/>
   <text x="1007" y="502" class="head accent">Owner approves validated scope</text>
-  <text x="1007" y="529" class="body">Meet the quality bar, then compare time or cost.</text>
-  <text x="1007" y="554" class="body">Verify the candidate under target conditions.</text>
+  <text x="1007" y="529" class="body">Compare errors, localization time, and cost.</text>
+  <text x="1007" y="554" class="body">Verify target quality before wider reuse.</text>
   <path d="M1202 563V672H784V607" class="feedback planned"/>
   <text x="1003" y="696" class="note accent" text-anchor="middle">Widen the recorded scope only after approval</text>
 

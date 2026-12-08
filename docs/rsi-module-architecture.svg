@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="902" viewBox="0 0 750 902" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1051" viewBox="0 0 750 1051" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">RL RunCheck diagnostic evidence and forward probe selection</title>
-  <desc id="desc">Launch and worker records, LoRA A reload receipts, and LoRA B first publication traces flow into a shared read-only record for the operator. A separate text-only path compares stock and matched forward reads under a pinned profile and stores results in SQLite. The local preference is experimental. The reviewed selector reads SQLite and a current operator approval for one exact round, and falls back to stock when admissible. Independent evaluation and accelerator execution remain externally controlled.</desc>
+  <desc id="desc">Launch and worker records, LoRA A reload receipts, and LoRA B first publication traces flow into a shared read-only record for the operator. The vLLM audit separately checks actor intent, sent bytes, worker readback, and first request versions. In the separate text-only path, a read-only preflight consults exact settled history and selects an eligible matched or stock first probe. Fresh worker and per-token receipts support a paired comparison recorded in SQLite. The local preference is experimental. The reviewed selector reads SQLite and current operator approval for one exact round, falling back to stock when admissible. Independent evaluation and accelerator execution remain external. Kernel acceptance uses worker call and fallback records, selected-token logprobs, and complete RL update measurements. The physical CP2/TP2 example compares A800 shards with an unsharded reference.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0 L8 4 L0 8 Z" fill="#465b72"/>
@@ -19,7 +19,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="902" fill="#f7fafc"/>
+  <rect width="750" height="1051" fill="#f7fafc"/>
   <text x="24" y="42" class="title">Read-only diagnostics and forward probes</text>
   <text x="24" y="67" class="body">Frameworks, accelerator runtimes, and schedulers supply saved run records.</text>
 
@@ -49,21 +49,27 @@
   <rect x="40" y="266" width="670" height="64" rx="8" class="card"/>
   <text x="54" y="291" class="head">Diagnostic record</text>
   <text x="54" y="314" class="body">Last verified stage, failed check or evidence gap, and a suggested next check.</text>
-  <path d="M375 330 V363" class="flow"/>
-  <rect x="24" y="365" width="702" height="43" rx="8" class="external"/>
-  <text x="40" y="392" class="body">The operator chooses which artifact to inspect, collect, or retest.</text>
+  <path d="M200 330 V363" class="flow"/>
+  <rect x="24" y="365" width="337" height="53" rx="8" class="external"/>
+  <text x="40" y="386" class="head">Operator decision</text>
+  <text x="40" y="405" class="body">Inspect, collect, or retest the evidence.</text>
+  <path d="M389 392 H363" class="flow"/>
+  <rect x="389" y="355" width="337" height="69" rx="8" class="card"/>
+  <text x="403" y="377" class="head">vLLM Weight Checker audit</text>
+  <text x="403" y="397" class="body">Actor → sent bytes → worker readback</text>
+  <text x="403" y="415" class="body">→ first request versions</text>
 
   <rect x="24" y="431" width="702" height="350" rx="10" class="panel"/>
   <text x="40" y="458" class="section">Compare and select a forward probe · supported text receipts only</text>
   <rect x="40" y="473" width="322" height="82" rx="8" class="card"/>
-  <text x="54" y="498" class="head">Compare stock and matched probes</text>
-  <text x="54" y="521" class="body">Same checkpoint, update, and response.</text>
-  <text x="54" y="540" class="body">Use an independently pinned profile.</text>
+  <text x="54" y="498" class="head">Preflight before collection</text>
+  <text x="54" y="521" class="body">Read exact settled history.</text>
+  <text x="54" y="540" class="body">Choose eligible matched or stock.</text>
   <path d="M362 514 H398" class="flow"/>
   <rect x="400" y="473" width="310" height="82" rx="8" class="card"/>
-  <text x="414" y="498" class="head">Record the round in SQLite</text>
-  <text x="414" y="521" class="body">Store the scope, result, and local</text>
-  <text x="414" y="540" class="body">experimental preference.</text>
+  <text x="414" y="498" class="head">Collect, compare, record</text>
+  <text x="414" y="521" class="body">Fresh worker and token receipts;</text>
+  <text x="414" y="540" class="body">paired result stored in SQLite.</text>
 
   <path d="M470 555 V571 H158 V590" class="flow"/>
   <path d="M398 571 V590" class="flow"/>
@@ -90,11 +96,27 @@
   <rect x="40" y="730" width="670" height="33" rx="7" class="card"/>
   <text x="54" y="751" class="body">Return the probe to the caller for any follow-up execution.</text>
 
-  <text x="24" y="813" class="section">Held-out evaluation and device execution stay outside this loop</text>
-  <rect x="24" y="828" width="342" height="52" rx="8" class="external"/>
-  <text x="38" y="850" class="head">Independent evaluator</text>
-  <text x="38" y="870" class="body">Owns held-out cases and checks results.</text>
-  <rect x="384" y="828" width="342" height="52" rx="8" class="external"/>
-  <text x="398" y="850" class="head">Experiment owner and runtime</text>
-  <text x="398" y="870" class="body">Authorize and execute target-device runs.</text>
+  <rect x="24" y="799" width="702" height="129" rx="10" class="panel"/>
+  <text x="40" y="825" class="section">Review a kernel candidate · required evidence</text>
+  <rect x="40" y="839" width="211" height="74" rx="8" class="card"/>
+  <text x="54" y="862" class="head">Dispatch and fallback</text>
+  <text x="54" y="884" class="body">Check calls and backend IDs.</text>
+  <text x="54" y="902" class="body">Read fallback events.</text>
+  <rect x="269" y="839" width="211" height="74" rx="8" class="card"/>
+  <text x="283" y="862" class="head">Token-level alignment</text>
+  <text x="283" y="884" class="body">Match token IDs and policy.</text>
+  <text x="283" y="902" class="body">Compare selected logprobs.</text>
+  <rect x="499" y="839" width="211" height="74" rx="8" class="card"/>
+  <text x="513" y="862" class="head">Full-update cost</text>
+  <text x="513" y="884" class="body">Replay time and throughput.</text>
+  <text x="513" y="902" class="body">Match workloads for speed.</text>
+
+  <text x="24" y="948" class="body">Separate CP2/TP2 canary · 12,288 tokens on A800, checked against an unsharded reference.</text>
+  <text x="24" y="971" class="section">Held-out evaluation and device execution stay outside this loop</text>
+  <rect x="24" y="977" width="342" height="52" rx="8" class="external"/>
+  <text x="38" y="999" class="head">Independent evaluator</text>
+  <text x="38" y="1019" class="body">Owns held-out cases and checks results.</text>
+  <rect x="384" y="977" width="342" height="52" rx="8" class="external"/>
+  <text x="398" y="999" class="head">Experiment owner and runtime</text>
+  <text x="398" y="1019" class="body">Authorize and execute target-device runs.</text>
 </svg>

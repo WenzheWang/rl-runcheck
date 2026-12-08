@@ -120,6 +120,17 @@ def _known_stock_source(receipt: Any, profile: dict) -> bool:
             receipt.get("base_script_sha256") == profile["base_script_sha256"])
 
 
+def _scope_fields(*, profile_sha256: str, checkpoint_manifest: dict, runtime: dict,
+                  stock_script_sha256: str, base_script_sha256: str, transport: str) -> str:
+    """One scope identity for a full stock receipt or an admitted preflight."""
+    return _digest({"schema": 2, "profile_sha256": profile_sha256,
+                    "checkpoint_manifest": checkpoint_manifest, "runtime": runtime,
+                    "probe_script_sha256": stock_script_sha256,
+                    "base_script_sha256": base_script_sha256,
+                    "transport": transport, "precision": "software E4M3FN/E8M0 to BF16",
+                    "parallelism": "TP1", "frozen_atol": _ATOL})
+
+
 def _scope(receipt: dict, profile_sha256: str) -> str | None:
     rows = _rows(receipt)
     if rows is None:
@@ -131,12 +142,46 @@ def _scope(receipt: dict, profile_sha256: str) -> str | None:
         return None
     # A strategy may be prioritized on another prompt with the same probe;
     # comparison/adoption still requires identical prompt and policy receipts.
-    return _digest({"schema": 2, "profile_sha256": profile_sha256,
-                    "checkpoint_manifest": receipt["checkpoint_manifest"],
-                    "runtime": receipt["runtime"], "probe_script_sha256": receipt["script_sha256"],
-                    "base_script_sha256": receipt["base_script_sha256"],
-                    "transport": receipt["scope"], "precision": "software E4M3FN/E8M0 to BF16",
-                    "parallelism": "TP1", "frozen_atol": _ATOL})
+    return _scope_fields(profile_sha256=profile_sha256,
+                         checkpoint_manifest=receipt["checkpoint_manifest"],
+                         runtime=receipt["runtime"],
+                         stock_script_sha256=receipt["script_sha256"],
+                         base_script_sha256=receipt["base_script_sha256"],
+                         transport=receipt["scope"])
+
+
+def preflight_scope(receipt: dict, profile: dict | None) -> tuple[str | None, str]:
+    """Admit a pre-collect observation to the exact historical stock scope."""
+    if profile is None:
+        return None, "preflight requires an explicit admission profile"
+    if not isinstance(receipt, dict) or set(receipt) != {
+            "schema_version", "phase", "runtime", "checkpoint_manifest", "scope",
+            "base_script_sha256", "collector", "planned_contract"}:
+        return None, "preflight receipt has missing or unexpected fields"
+    if type(receipt["schema_version"]) is not int or receipt["schema_version"] != 1 or receipt["phase"] != "before_collect":
+        return None, "preflight schema or phase is unsupported"
+    collector = receipt["collector"]
+    if not isinstance(collector, dict) or set(collector) != {"kind", "script_sha256"}:
+        return None, "preflight collector identity is incomplete"
+    kind = collector["kind"]
+    if kind not in ("stock", "matched") or collector["script_sha256"] != profile[f"{kind}_script_sha256"]:
+        return None, "preflight collector identity differs from profile"
+    planned = receipt["planned_contract"]
+    if not isinstance(planned, dict) or type(planned.get("axis")) is not int or type(planned.get("group")) is not int or planned != {
+            "axis": 1, "group": 32, "value_format": "E4M3FN", "scale_format": "E8M0",
+            "materialization": "BF16", "parallelism": "TP1"}:
+        return None, "preflight planned transport, precision or TP differs from supported scope"
+    if (receipt["runtime"] != profile["runtime"] or
+            receipt["checkpoint_manifest"] != profile["checkpoint_manifest"] or
+            receipt["scope"] != profile["scope"] or
+            receipt["base_script_sha256"] != profile["base_script_sha256"]):
+        return None, "preflight observed runtime, checkpoint, transport or base collector differs from profile"
+    return _scope_fields(profile_sha256=canonical_hash(profile),
+                         checkpoint_manifest=receipt["checkpoint_manifest"],
+                         runtime=receipt["runtime"],
+                         stock_script_sha256=profile["stock_script_sha256"],
+                         base_script_sha256=receipt["base_script_sha256"],
+                         transport=receipt["scope"]), "admitted exact preflight scope"
 
 
 def _metrics(audit: dict) -> dict:

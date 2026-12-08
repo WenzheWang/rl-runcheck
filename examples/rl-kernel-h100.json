@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "archive": "h100-convergence",
+  "source_commit": "ea0528a8762eeac6341f072401c0681bbc605f3e",
+  "rounds_sha256": "b2fd4f2a551b855eedb0b695434cefb9dbc5d2735c27113d8fe2a53d94a9dcda",
+  "validation_sha256": "465813ce0de6269e5a21ebdbd652aa44dc0b2236b0ebdeeac914d04605a84b85",
+  "expected_steps": 200,
+  "gpu_count": 8,
+  "samples_per_step": 8
+}

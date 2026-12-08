@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "actor": {
+    "worker_id": "synthetic-worker",
+    "update_id": "synthetic-update-1",
+    "policy_version": "v1",
+    "sequence": 1,
+    "checksums": {"dp0:pp0:pcp0:tp0:model.norm.weight": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  },
+  "transfer": {
+    "worker_id": "synthetic-worker",
+    "update_id": "synthetic-update-1",
+    "policy_version": "v1",
+    "sequence": 2,
+    "checksums": {"dp0:pp0:pcp0:tp0:model.norm.weight": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  },
+  "worker": {
+    "worker_id": "synthetic-worker",
+    "update_id": "synthetic-update-1",
+    "policy_version": "v1",
+    "sequence": 3,
+    "response": {
+      "checksums": {"dp0:pp0:pcp0:tp0:model.norm.weight": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+    }
+  },
+  "requests": [
+    {"worker_id": "synthetic-worker", "update_id": "synthetic-update-1", "policy_version": "v1", "sequence": 4, "request_id": "prompt-b"},
+    {"worker_id": "synthetic-worker", "update_id": "synthetic-update-1", "policy_version": "v1", "sequence": 5, "request_id": "prompt-a"}
+  ]
+}

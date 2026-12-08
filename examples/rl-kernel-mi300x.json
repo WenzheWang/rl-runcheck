@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "archive": "mi300x-pr396",
+  "source_commit": "ea0528a8762eeac6341f072401c0681bbc605f3e",
+  "rounds_sha256": "b33124c70f58ebd5fb0790bffee2a85ee4033c31a31a823423429c7e0f8e69c4",
+  "validation_sha256": "da112a250868d68be19ba42835c38ac0a4b224b633e1bf8a47ef3463a5b0113e",
+  "expected_steps": 200,
+  "gpu_count": 8,
+  "samples_per_step": 8
+}
