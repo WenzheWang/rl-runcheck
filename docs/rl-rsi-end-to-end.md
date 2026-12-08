@@ -2,13 +2,13 @@
 
 **The first release helps engineers choose a model, locate evidence gaps, and decide whether to test at target scale within a limited compute budget.** Establish a BF16 baseline, choose a small model or the target conditions for the fault, locate the discrepancy, and compare one change. The package includes synthetic cases. Users can import their own compatible receipts. [Compatibility and evidence](compatibility.md)
 
-![From task definition, small-model validation, and admission to target-scale acceptance and policy reuse](rl-run-overview.svg)
+![Run evidence flows through RL RunCheck for import, diagnosis, and measurement before an evaluator and owner decide what to retest](rl-run-overview.svg)
 
-The overview follows one run from task setup to an approved diagnostic change. The dashed arrow carries the approved check order and scope back to the next experiment.
+The overview shows how saved receipts and scheduler records become a diagnostic result and a cost comparison. The evaluator controls held-out evidence, and the experiment owner decides whether to retest the target or reuse a probe.
 
 - [Responsibility and handoffs](rl-rsi-architecture.svg): who owns each operation and which evidence crosses the boundary.
 - [RL execution and evidence](rsi-end-to-end.svg): how sampling, scoring, an optimizer update, and weight publication produce the next rollout.
-- [Diagnostics and policy store modules](rsi-module-architecture.svg): how adapters produce a common record and how a paired experiment updates a local preference.
+- [Diagnostics and policy store modules](rsi-module-architecture.svg): how read-only receipts produce a diagnostic record, and how the separate text comparison and owner decision select a probe.
 
 ## Decisions in each task
 

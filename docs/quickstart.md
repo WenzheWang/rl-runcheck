@@ -1,24 +1,55 @@
 # Quickstart
 
-RL RunCheck checks RL training and rollout evidence. It can replay a failure, locate the earliest stage supported by the evidence, and account for accelerator allocations including retries. Python 3.10 or newer is required for the CPU tools. The examples below require no model, accelerator, or network access.
+Use RL RunCheck to inspect saved training and rollout evidence, identify the last verified stage, and account for accelerator allocations across attempts. The offline CLI requires Python 3.10 or newer.
 
 ## Run an installed wheel
 
-Copy the wheel you want to verify into an empty directory. Run:
+Download one `rl_fault_proxy-*-py3-none-any.whl` asset into an empty directory. From that directory, run the following in a POSIX shell. Installation and both replays work offline once you have the wheel. [GitHub Releases](https://github.com/WenzheWang/rl-runcheck/releases)
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-*-py3-none-any.whl
-.venv/bin/python -m rl_fault_proxy replay-example critic-backend
-.venv/bin/python -m rl_fault_proxy replay-example small-to-large
+.venv/bin/rl-fault-proxy replay-example critic-backend
+.venv/bin/rl-fault-proxy replay-example small-to-large
 ```
 
-Both examples return `synthetic_packet_consistent`. The first models a PPO critic backend mismatch and accounts for 30 synthetic card-seconds. The second compares a reduced model with its source model and accounts for 60 synthetic card-seconds across four attempts. A successful replay confirms that the tool checked the sample packet and reproduced its accounting.
+Both commands print JSON with `status` set to `synthetic_packet_consistent`.
 
-In a source checkout, run the same examples with `PYTHONPATH=src python3 -m rl_fault_proxy` in place of the installed interpreter and module invocation.
+| Example | What to inspect |
+| --- | --- |
+| `critic-backend` | `preflight` shows the requested and effective critic backend. `ppo_steps` records the simulated value forward and updates. `ppo_branch_allocated_gpu_seconds` is 30. |
+| `small-to-large` | The 24-layer and 8-layer models each have a healthy and an injected-fault attempt. `gpu_seconds_for_four_trial_allocation` is 60. The example's constant reward leaves task and reward discrimination for a follow-up check. |
+
+The timing, allocation, and model observations come from synthetic packets. Use `--receipt PATH` with a replay command to supply your own compatible archived summary. [Input and acceptance guide](replay-acceptance.md)
+
+## Replay the editable LoRA trace from the source distribution
+
+This example needs a wheel and matching source archive that include `diffusion-step`, introduced in `0.2.0rc1`. For the public `0.1.0` preview, use the two bundled replays above. To try the LoRA fixture from `main` today, [run from a source checkout](#run-from-a-source-checkout). With the matching `0.2.0rc1` assets, install the wheel as above and run:
+
+```sh
+tar -xzf rl_fault_proxy-0.2.0rc1.tar.gz
+.venv/bin/python -m rl_fault_proxy.diagnostic_evidence diffusion-step \
+  rl_fault_proxy-0.2.0rc1/examples/diffusion-lora-reload
+```
+
+Expect `check_status` to be `worker_observed` and `last_verified_stage` to be `rollout_consumption`. The trace contains invented records and placeholder digests. Edit a record to explore how the first failed check changes. [Fixture and edit examples](../examples/diffusion-lora-reload/README.md)
+
+## Run from a source checkout
+
+With Python 3.10 or later, run these commands from the repository root. The third command requires a checkout that includes the LoRA trace fixture. These examples use the standard library and can run without installing the package.
+
+```sh
+export PYTHONPATH="$PWD/src"
+python3 -m rl_fault_proxy replay-example critic-backend
+python3 -m rl_fault_proxy replay-example small-to-large
+python3 -m rl_fault_proxy.diagnostic_evidence diffusion-step examples/diffusion-lora-reload
+```
 
 ## Check your own run
 
-Use the [evidence and CLI guide](replay-acceptance.md) for GRPO/PPO updates, case diagnosis, and Slurm accounting. Start with the [compatibility table](compatibility.md) to select an entry point for the evidence you have. A new runtime, precision, or layout needs its own device validation.
+- Recompute GRPO or PPO updates and reconcile Slurm parent allocations. [Import a verl run](replay-acceptance.md#recompute-observed-rl-updates)
+- Locate the last verified stage in launch, worker, or diffusion evidence. [Pick a command for your receipt](compatibility.md)
+- Measure time to the first correct localization and accelerator cost across attempts. [Score an independent comparison](replay-acceptance.md#time-an-independent-comparison)
+- Report a reproducible case with its expected first difference and exact versions. [Contribute a case](../CONTRIBUTING.md)
 
-[Architecture](rl-run-overview.svg) · [Contributing](../CONTRIBUTING.md) · [Release notes](../CHANGELOG.md)
+Target-device validation stays with the experiment owner. For the review and execution handoffs, see the [workflow diagram](rl-run-overview.svg).

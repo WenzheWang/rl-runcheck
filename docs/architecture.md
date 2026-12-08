@@ -8,7 +8,11 @@ See the full path from model selection and precision planning to actual updates,
 
 The top half shows how diagnostics use raw receipts to select the next check and reuse a policy under the same configuration after it passes the current comparison. The bottom half shows the release plan for independent evaluation. Numerical results from an experiment can update local diagnostic preferences. Expanding policy scope requires comparing quality and cost against a fixed troubleshooting procedure on new faults.
 
-The [diagnostic module map](rsi-module-architecture.svg) follows launch events and worker receipts into one read-only record. A paired experiment can update a local preference. An independent evaluator can freeze the probe combination and use `evaluate-target` after a held-out pass. The owner approves whether the resulting policy can be enabled and where it applies.
+![Read-only diagnostics and separately reviewed text probe selection](rsi-module-architecture.svg)
+
+Launch, text worker, and diffusion LoRA evidence produce the same read-only diagnostic record. A separate text forward experiment compares stock and matched scoring under the pinned profile and records the result in SQLite. The experimental preference can change after another trial. The reviewed choice uses the current operator decision for one exact evaluated round.
+
+An independent evaluator can freeze a probe combination for held-out and target checks. The operator uses those results to decide whether to submit a retest or reuse a probe. [Supported evidence and scope](compatibility.md)
 
 | Handoff | Deliverable | Current integration scope |
 |---|---|---|
@@ -48,7 +52,7 @@ Later experiments do not replace that selection. Updating the operator-controlle
 
 ### Local forward admission profile
 
-The data owner prepares the profile from independently verified runtime and source records before reviewing the receipts. Pass its JSON path to `rsi-forward`, `python -m rl_fault_proxy.forward_loop`, or `python -m rl_fault_proxy.diagnostic_evidence worker` with `--profile PATH`. Supply your own profile. When it is omitted, the worker command returns `status: unsupported` and the forward commands return `next_action: use_original_workflow`. The profile digest binds diagnostic history to the approved configuration. Verify native execution on the target device with separate evidence.
+The data owner prepares the profile from independently verified runtime and source records before reviewing the receipts. Pass its JSON path to `rsi-forward`, `python -m rl_fault_proxy.forward_loop`, or `python -m rl_fault_proxy.diagnostic_evidence worker` with `--profile PATH`. Supply your own profile. When it is omitted, the worker command returns `check_status: unsupported` and the forward commands return `next_action: use_original_workflow`. The profile digest binds diagnostic history to the approved configuration. Verify native execution on the target device with separate evidence.
 
 | Field | Value |
 |---|---|
@@ -81,7 +85,7 @@ Account for resources by parent job and retain unknown values for missing AllocT
 
 | Order | Current implementation | Minimum change and acceptance criteria |
 |---|---|---|
-| Unify evidence semantics first | `worker_readback.inspect` checks transport and per-token values, `launch_trace.audit_canary` checks launch stages, and `tool_benchmark.assess` summarizes tool results. | `diagnostic_evidence` already exports both diagnostic paths as the same v1 record. Original entry points still return their full outputs. Tool scoring and Slurm costs retain existing contracts. |
+| Unify evidence semantics first | `worker_readback.inspect` checks transport and per-token values, `launch_trace.audit_canary` checks launch stages, and `tool_benchmark.assess` summarizes tool results. | `diagnostic_evidence` already exports launch, text worker, and diffusion receipts as the same v1 record. Original entry points still return their full outputs. Tool scoring and Slurm costs retain existing contracts. |
 | Extract common logic when adding the second adapter | A caller-supplied profile pins deployment metadata. `forward_candidate` holds the required observation layout and tolerance for the supported transport protocol. | Reuse core policy code for additional paths and define evidence conversion and matching rules for each protocol. Test compatibility boundaries with version mismatches and negative numerical cases. |
 | Separate diagnostic preferences from promotion before wider release | The `forward_loop` SQLite store records experimental comparisons. The opt-in reviewed selector reads a separate operator decision for one immutable round. `heldout_once` depends on an evaluator-controlled directory. | The evaluator retains questions and labels. The operator selects or withdraws a reviewed diagnostic round at the pinned decision path. Expansion to other environments and production activation require separate evaluation and operational approval. |
 | Require installability for open-source release | The public preview has an Apache-2.0 license and synthetic cases. CI checks source builds, offline installation, and synthetic replay on Linux with Python 3.10 and 3.12. | CI retains commit-specific acceptance manifests and both distribution packages. Record device support separately for each runtime stack. |
