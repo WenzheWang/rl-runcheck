@@ -38,6 +38,8 @@ def _classification(events, wall, truth):
     first_fault_alarm = None
     verdict = "unknown"
     final_location = None
+    is_fault = truth["truth"] == "fault"
+    truth_location = truth["truth_location"]
     for event in events:
         object_keys(event, {"elapsed_s", "prediction", "location"}, set(), "submission")
         at = event["elapsed_s"]
@@ -51,18 +53,21 @@ def _classification(events, wall, truth):
                 nonempty(final_location, "submission.location")
             if first_fault_alarm is None:
                 first_fault_alarm = at
-            if first_correct is None and truth["truth"] == "fault" and final_location == truth["truth_location"]:
+            if first_correct is None and is_fault and final_location == truth_location:
                 first_correct = at
         elif verdict not in ("healthy", "unknown") or final_location is not None:
             raise ContractError("only a fault prediction can provide a location")
     return {
         "prediction": verdict, "location": final_location,
         "first_fault_alarm_s": first_fault_alarm, "first_correct_location_s": first_correct,
-        "missed_fault": truth["truth"] == "fault" and verdict != "fault",
-        "false_negative": truth["truth"] == "fault" and verdict == "healthy",
-        "unresolved_fault": truth["truth"] == "fault" and verdict == "unknown",
-        "false_positive": truth["truth"] == "healthy" and verdict == "fault",
-        "ever_false_alarm": truth["truth"] == "healthy" and first_fault_alarm is not None,
+        "missed_fault": is_fault and verdict != "fault",
+        "false_negative": is_fault and verdict == "healthy",
+        "unresolved_fault": is_fault and verdict == "unknown",
+        "mislocalized_fault": is_fault and final_location is not None and final_location != truth_location,
+        "unlocalized_fault": is_fault and final_location is None,
+        "final_location_correct": is_fault and final_location == truth_location,
+        "false_positive": not is_fault and verdict == "fault",
+        "ever_false_alarm": not is_fault and first_fault_alarm is not None,
         "unresolved": verdict == "unknown",
     }
 
@@ -119,11 +124,15 @@ def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | 
         rows.sort(key=lambda row: row["case_id"])
         located = [row["first_correct_location_s"] for row in rows if row["first_correct_location_s"] is not None]
         faults = sum(row["truth"] == "fault" for row in rows)
+        final_correct = sum(row["final_location_correct"] for row in rows)
         summaries[arm] = {
             "cases": rows, "fault_cases": faults, "healthy_cases": len(rows) - faults,
             "missed_faults": sum(row["missed_fault"] for row in rows),
             "false_negatives": sum(row["false_negative"] for row in rows),
             "unresolved_faults": sum(row["unresolved_fault"] for row in rows),
+            "mislocalized_faults": sum(row["mislocalized_fault"] for row in rows),
+            "unlocalized_faults": sum(row["unlocalized_fault"] for row in rows),
+            "final_location_accuracy": final_correct / faults if faults else None,
             "false_positives": sum(row["false_positive"] for row in rows),
             "healthy_cases_with_any_false_alarm": sum(row["ever_false_alarm"] for row in rows),
             "unresolved": sum(row["unresolved"] for row in rows),

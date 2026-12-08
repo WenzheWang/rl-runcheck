@@ -48,6 +48,8 @@ class DiagnosisTimingTest(TestCase):
         self.assertEqual(result["arms"]["candidate"]["false_positives"], 1)
         self.assertEqual(result["arms"]["candidate"]["missed_faults"], 1)
         self.assertEqual(result["arms"]["candidate"]["unresolved_faults"], 1)
+        self.assertEqual(result["arms"]["candidate"]["unlocalized_faults"], 1)
+        self.assertEqual(baseline["final_location_accuracy"], 1.0)
         self.assertEqual(result["arms"]["candidate"]["false_negatives"], 0)
         self.assertEqual(result["cases_located_by_all_arms"], [])
         self.assertIsNone(result["paired_timing"]["baseline"]["median_first_correct_location_s"])
@@ -57,6 +59,41 @@ class DiagnosisTimingTest(TestCase):
         result = self.score()
         self.assertEqual(result["cases_located_by_all_arms"], ["bad"])
         self.assertEqual(result["paired_timing"]["candidate"]["median_delta_from_reference_s"], -8)
+
+    def test_wrong_location_and_missing_location_are_distinct(self):
+        baseline_run, _, candidate_run, _ = self.report["runs"]
+        baseline_run["submissions"] = [{"elapsed_s": 5, "prediction": "fault", "location": "kernel"}]
+        candidate_run["submissions"] = [{"elapsed_s": 6, "prediction": "fault", "location": None}]
+
+        result = self.score()["arms"]
+        baseline = result["baseline"]
+        candidate = result["candidate"]
+        self.assertTrue(baseline["cases"][0]["mislocalized_fault"])
+        self.assertTrue(candidate["cases"][0]["unlocalized_fault"])
+        self.assertEqual((baseline["mislocalized_faults"], baseline["unlocalized_faults"]), (1, 0))
+        self.assertEqual((candidate["mislocalized_faults"], candidate["unlocalized_faults"]), (0, 1))
+        for arm in result.values():
+            self.assertEqual(arm["missed_faults"], 0)
+            self.assertEqual(arm["final_location_accuracy"], 0.0)
+            self.assertEqual(arm["correctly_located"], 0)
+
+    def test_correct_first_location_does_not_hide_wrong_final_location(self):
+        self.report["runs"][2]["submissions"] = [
+            {"elapsed_s": 12, "prediction": "fault", "location": "scale"},
+            {"elapsed_s": 18, "prediction": "fault", "location": "kernel"},
+        ]
+
+        result = self.score()
+        baseline = result["arms"]["baseline"]
+        candidate = result["arms"]["candidate"]
+        self.assertEqual(result["cases_located_by_all_arms"], ["bad"])
+        self.assertEqual(candidate["cases"][0]["first_correct_location_s"], 12)
+        self.assertEqual(candidate["correctly_located"], 1)
+        self.assertFalse(candidate["cases"][0]["final_location_correct"])
+        self.assertEqual(candidate["mislocalized_faults"], 1)
+        self.assertEqual(candidate["unlocalized_faults"], 0)
+        self.assertEqual(candidate["final_location_accuracy"], 0.0)
+        self.assertEqual(baseline["final_location_accuracy"], 1.0)
 
     def test_jobs_are_exclusive_to_one_arm_and_case(self):
         self.report["runs"][2]["parent_jobs"] = ["11"]
