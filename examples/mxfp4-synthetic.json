@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "logical_shard_id": "demo/row0/block0",
+    "weight_id": "synthetic_weight"
+  },
+  "expected_policy_version": "demo-v1",
+  "policy_version": "demo-v1",
+  "format": "ocp_mxfp4_e2m1_e8m0",
+  "layout": "logical_linear_low_nibble_even",
+  "blocks": [
+    {
+      "data_hex": "21212121212121212121212121212121",
+      "scale_hex": "7f"
+    }
+  ]
+}

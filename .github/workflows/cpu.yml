@@ -1,0 +1,60 @@
+name: CPU regression and wheel
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install build tools
+        run: python -m pip install "setuptools>=77" wheel
+      - name: Run CPU tests and replay installed wheel
+        id: verify
+        run: python scripts/validate_cpu.py --package --out artifacts/ci
+      - name: Retain validation evidence
+        if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cpu-evidence-py${{ matrix.python-version }}
+          path: |
+            artifacts/ci/source-identity.json
+            artifacts/ci/validation-summary.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain failed validation logs
+        if: ${{ failure() && steps.verify.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cpu-failure-logs-py${{ matrix.python-version }}
+          path: |
+            artifacts/ci/*.stdout.txt
+            artifacts/ci/*.stderr.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Retain verified distributions
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-python-distributions-py${{ matrix.python-version }}
+          path: |
+            artifacts/ci/sdist/*.tar.gz
+            artifacts/ci/wheels/*.whl
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1040" viewBox="0 0 1660 1040" lang="en" role="img" aria-labelledby="title desc">
+<title id="title">RL RunCheck: from a real RL run to an approved diagnostic change</title>
+<desc id="desc">The experiment owner freezes the workload and chooses a fault-preserving proxy or target replay. The framework runs RL and passes versioned observations to RL RunCheck. The tool localizes the first supported difference and proposes a paired test. An independent evaluator and owner decide whether to reuse the check order within scope. A feedback arrow returns approved changes to planning. The bottom distinguishes offline verification, user-supplied evidence, and target-device checks.</desc>
+<defs>
+  <marker id="flow" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#485059"/></marker>
+  <marker id="decision" markerWidth="11" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10Z" fill="#a33128"/></marker>
+</defs>
+<style>
+  text{font-family:Arial,Helvetica,sans-serif;fill:#172027}
+  .title{font-size:49px;font-weight:700;letter-spacing:-1.2px}
+  .sub{font-size:24px;fill:#38434a}
+  .section{font-size:30px;font-weight:700}
+  .head{font-size:25px;font-weight:700}
+  .body{font-size:20px}
+  .tap{font-size:17px;fill:#38444c}
+  .label{font-size:17px;font-weight:700;letter-spacing:.5px}
+  .mono{font-family:Consolas,monospace;font-size:15px;fill:#34414a}
+  .rule{stroke:#cbd1d3;stroke-width:1.5}
+  .flow{fill:none;stroke:#485059;stroke-width:2.5;marker-end:url(#flow)}
+  .feedback{fill:none;stroke:#a33128;stroke-width:2.7;stroke-dasharray:8 6;marker-end:url(#decision)}
+  .red{fill:#962e26}
+</style>
+
+<rect width="1660" height="1040" fill="#fcfbf7"/>
+<path d="M55 49V108" stroke="#a33128" stroke-width="6"/>
+<text x="73" y="89" class="title">RL RunCheck: from run evidence to the next experiment</text>
+<text x="55" y="135" class="sub">Keep the workload comparable, find the first supported fault, then retest before reusing the strategy.</text>
+<path d="M55 160H1605" class="rule"/>
+
+<text x="55" y="204" class="section">Prepare and run</text>
+<text x="1605" y="203" class="tap" text-anchor="end">The owner freezes the task. The framework executes it.</text>
+
+<rect x="55" y="225" width="401" height="202" rx="6" fill="#ecefeb"/>
+<text x="75" y="259" class="head">Experiment owner</text>
+<text x="75" y="294" class="body">Pin model, data, reward and budget.</text>
+<text x="75" y="326" class="body">Choose a fault-preserving small model,</text>
+<text x="75" y="351" class="body">layer reduction or target replay.</text>
+<text x="75" y="387" class="body">Establish BF16; vary one precision</text>
+<text x="75" y="412" class="body">component under the same input.</text>
+<path d="M456 326H488" class="flow"/>
+
+<rect x="493" y="225" width="1112" height="202" rx="6" fill="#f1f3f1"/>
+<text x="517" y="260" class="head">Training and inference frameworks</text>
+<text x="1580" y="260" class="tap" text-anchor="end">verl / verl-omni / slime · vLLM / SGLang</text>
+<path d="M548 315H1525" stroke="#657078" stroke-width="2"/>
+<path d="M626 315H733M841 315H950M1063 315H1163M1277 315H1373" class="flow"/>
+<g fill="#fcfbf7" stroke="#485059" stroke-width="2.4">
+  <circle cx="575" cy="315" r="6"/><circle cx="789" cy="315" r="6"/>
+  <circle cx="1005" cy="315" r="6"/><circle cx="1220" cy="315" r="6"/>
+  <circle cx="1440" cy="315" r="6"/>
+</g>
+<g text-anchor="middle">
+  <text x="575" y="299" class="label">Rollout</text>
+  <text x="789" y="299" class="label">Score trajectories</text>
+  <text x="1005" y="299" class="label">Update policy</text>
+  <text x="1220" y="299" class="label">Publish weights</text>
+  <text x="1440" y="299" class="label">Use new policy</text>
+  <text x="575" y="346" class="tap">tokens + mask</text>
+  <text x="789" y="346" class="tap">reward, reference or critic</text>
+  <text x="1005" y="346" class="tap">GRPO / PPO optimizer</text>
+  <text x="1220" y="346" class="tap">weight, scale, version</text>
+  <text x="1440" y="346" class="tap">resample and evaluate</text>
+</g>
+<rect x="517" y="373" width="1064" height="36" rx="3" fill="#e1e6e3"/>
+<text x="532" y="397" class="tap">Framework hooks, profiler and Slurm provide versioned events, worker readback, stage timings and allocation records.</text>
+
+<path d="M1015 427V445H482V500H268V511" class="flow"/>
+<rect x="745" y="434" width="214" height="23" fill="#fcfbf7"/>
+<text x="852" y="451" text-anchor="middle" class="tap">Versioned run receipts</text>
+<text x="55" y="475" class="section">Diagnose and decide</text>
+<text x="1605" y="475" class="tap" text-anchor="end">RL RunCheck recommends. A separate evaluator and the owner approve reuse.</text>
+
+<rect x="55" y="514" width="1550" height="229" rx="6" fill="#f2f3ef"/>
+<path d="M567 535V716M1076 535V716" class="rule"/>
+<path d="M533 570H596M1041 570H1104" class="flow"/>
+
+<text x="77" y="560" class="head">Reconstruct the run</text>
+<text x="77" y="600" class="body">Match trajectory, policy version and rank.</text>
+<text x="77" y="631" class="body">Keep missing evidence explicit and bill</text>
+<text x="77" y="657" class="body">all allocations, including failed retries.</text>
+<text x="77" y="706" class="mono">diagnostic_evidence · allocation_cost</text>
+
+<text x="600" y="560" class="head">Find the first supported fault</text>
+<text x="600" y="600" class="body">Check startup and loaded weights/scales first.</text>
+<text x="600" y="631" class="body">If readback matches, compare same-token</text>
+<text x="600" y="657" class="body">logprobs and freeze a paired reproduction.</text>
+<text x="600" y="706" class="mono">worker_readback · parity_bridge · rsi-forward</text>
+
+<text x="1109" y="560" class="head">Retest before approving reuse</text>
+<text x="1109" y="600" class="body">Restore target model, precision and topology.</text>
+<text x="1109" y="631" class="body">Check holdout quality, diagnostic errors,</text>
+<text x="1109" y="657" class="body">time to locate, and total card-hours.</text>
+<text x="1109" y="706" class="mono">score-diagnosis · evaluate-target · owner approval</text>
+
+<path d="M1350 743V790H31V326H51" class="feedback"/>
+<rect x="348" y="775" width="942" height="28" fill="#fcfbf7"/>
+<text x="819" y="795" class="tap red" text-anchor="middle">Reuse the approved check order within scope. Keep the baseline if evidence is missing or quality regresses.</text>
+
+<text x="55" y="854" class="section">Preview and device coverage</text>
+<path d="M55 869H1605M558 887V992M1072 887V992" class="rule"/>
+<text x="55" y="905" class="head">Reproducible on CPU</text>
+<text x="55" y="934" class="body">Install and replay the bundled synthetic cases.</text>
+<text x="55" y="963" class="body">Check scoring, evidence joins, and</text>
+<text x="55" y="990" class="body">cost accounting for failed and retried runs.</text>
+<text x="581" y="905" class="head">Use your own run records</text>
+<text x="581" y="934" class="body">Supply authorized rollout and training receipts.</text>
+<text x="581" y="963" class="body">For policy reuse, provide a pinned profile</text>
+<text x="581" y="990" class="body">and keep source data in your environment.</text>
+<text x="1095" y="905" class="head">Pending device checks</text>
+<text x="1095" y="934" class="body">New natural faults and live retry savings.</text>
+<text x="1095" y="963" class="body">Native MXFP8 / MXFP4, async rollout,</text>
+<text x="1095" y="990" class="body">and MoonEP require target validation.</text>
+<text x="1605" y="1022" class="tap" text-anchor="end">Public preview coverage</text>
+</svg>

@@ -1,0 +1,154 @@
+"""Score frozen, paired diagnosis submissions and reconcile allocation cost."""
+
+from hashlib import sha256
+from statistics import median
+
+from .allocation_cost import allocation_cost
+from .contracts import ContractError, nonempty, number, object_keys, parse_json, string_list
+
+
+def _cases(protocol):
+    object_keys(protocol, {"schema_version", "arms", "cases", "shared_parent_jobs"}, set(), "protocol")
+    if protocol["schema_version"] != 1:
+        raise ContractError("unsupported diagnosis protocol")
+    string_list(protocol["arms"], "protocol.arms")
+    string_list(protocol["shared_parent_jobs"], "protocol.shared_parent_jobs")
+    if len(protocol["arms"]) < 2 or not isinstance(protocol["cases"], list) or not protocol["cases"]:
+        raise ContractError("diagnosis requires a paired comparison and at least one case")
+    cases = {}
+    for row in protocol["cases"]:
+        object_keys(row, {"id", "family", "source_kind", "truth", "truth_location"}, set(), "protocol case")
+        nonempty(row["id"], "case.id")
+        nonempty(row["family"], "case.family")
+        if row["id"] in cases or row["source_kind"] not in ("archive", "live", "injected", "synthetic"):
+            raise ContractError("duplicate case or unsupported source kind")
+        if row["truth"] == "fault":
+            nonempty(row["truth_location"], "case.truth_location")
+        elif row["truth"] != "healthy" or row["truth_location"] is not None:
+            raise ContractError("healthy case must have null truth location")
+        cases[row["id"]] = row
+    return cases
+
+
+def _classification(events, wall, truth):
+    if not isinstance(events, list):
+        raise ContractError("submissions must be a list")
+    previous = 0
+    first_correct = None
+    first_fault_alarm = None
+    verdict = "unknown"
+    final_location = None
+    for event in events:
+        object_keys(event, {"elapsed_s", "prediction", "location"}, set(), "submission")
+        at = event["elapsed_s"]
+        number(at, "submission.elapsed_s", nonnegative=True)
+        if not previous < at <= wall:
+            raise ContractError("submission times must increase within the case wall time")
+        previous = at
+        verdict, final_location = event["prediction"], event["location"]
+        if verdict == "fault":
+            if final_location is not None:
+                nonempty(final_location, "submission.location")
+            if first_fault_alarm is None:
+                first_fault_alarm = at
+            if first_correct is None and truth["truth"] == "fault" and final_location == truth["truth_location"]:
+                first_correct = at
+        elif verdict not in ("healthy", "unknown") or final_location is not None:
+            raise ContractError("only a fault prediction can provide a location")
+    return {
+        "prediction": verdict, "location": final_location,
+        "first_fault_alarm_s": first_fault_alarm, "first_correct_location_s": first_correct,
+        "missed_fault": truth["truth"] == "fault" and verdict != "fault",
+        "false_negative": truth["truth"] == "fault" and verdict == "healthy",
+        "unresolved_fault": truth["truth"] == "fault" and verdict == "unknown",
+        "false_positive": truth["truth"] == "healthy" and verdict == "fault",
+        "ever_false_alarm": truth["truth"] == "healthy" and first_fault_alarm is not None,
+        "unresolved": verdict == "unknown",
+    }
+
+
+def _account(raw, jobs, resource):
+    if not jobs:
+        return {"job_count": 0, "total_device_seconds": 0, "total_device_hours": 0, "complete": True}
+    if raw is None:
+        return {"job_count": len(jobs), "total_device_seconds": None,
+                "total_device_hours": None, "complete": False}
+    return allocation_cost(raw, jobs, resource=resource)["summary"]
+
+
+def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | None, *, resource="gres/gpu") -> dict:
+    protocol = parse_json(protocol_bytes, "frozen diagnosis protocol")
+    cases = _cases(protocol)
+    digest = sha256(protocol_bytes).hexdigest()
+    observations = parse_json(observations_bytes, "diagnosis submissions")
+    object_keys(observations, {"schema_version", "protocol_sha256", "runs"}, set(), "observations")
+    if observations["schema_version"] != 1 or observations["protocol_sha256"] != digest:
+        raise ContractError("submissions do not match the frozen protocol bytes")
+    if not isinstance(observations["runs"], list):
+        raise ContractError("runs must be a list")
+    named_arms = protocol["arms"]
+    shared = protocol["shared_parent_jobs"]
+    assigned = set(shared)
+    seen = set()
+    arms = {name: [] for name in named_arms}
+    for run in observations["runs"]:
+        object_keys(run, {"arm", "case_id", "wall_s", "submissions", "parent_jobs"}, set(), "case run")
+        arm, case_id = run["arm"], run["case_id"]
+        nonempty(arm, "run.arm")
+        nonempty(case_id, "run.case_id")
+        if arm not in arms or case_id not in cases or (arm, case_id) in seen:
+            raise ContractError("unexpected or repeated arm/case pair")
+        seen.add((arm, case_id))
+        wall = run["wall_s"]
+        number(wall, "run.wall_s", nonnegative=True)
+        jobs = run["parent_jobs"]
+        string_list(jobs, "run.parent_jobs")
+        if assigned.intersection(jobs):
+            raise ContractError("shared history and arm/case allocations must be disjoint")
+        assigned.update(jobs)
+        case = cases[case_id]
+        arms[arm].append({
+            "case_id": case_id, "family": case["family"], "truth": case["truth"],
+            "source_kind": case["source_kind"], "wall_s": wall, "parent_jobs": jobs,
+            **_classification(run["submissions"], wall, case),
+        })
+    if len(seen) != len(named_arms) * len(cases):
+        raise ContractError("all arms must report exactly one record for each frozen case")
+    summaries = {}
+    for arm, rows in arms.items():
+        rows.sort(key=lambda row: row["case_id"])
+        located = [row["first_correct_location_s"] for row in rows if row["first_correct_location_s"] is not None]
+        faults = sum(row["truth"] == "fault" for row in rows)
+        summaries[arm] = {
+            "cases": rows, "fault_cases": faults, "healthy_cases": len(rows) - faults,
+            "missed_faults": sum(row["missed_fault"] for row in rows),
+            "false_negatives": sum(row["false_negative"] for row in rows),
+            "unresolved_faults": sum(row["unresolved_fault"] for row in rows),
+            "false_positives": sum(row["false_positive"] for row in rows),
+            "healthy_cases_with_any_false_alarm": sum(row["ever_false_alarm"] for row in rows),
+            "unresolved": sum(row["unresolved"] for row in rows),
+            "correctly_located": len(located),
+            "median_first_correct_location_s": median(located) if located else None,
+            "allocations": _account(accounting, [job for row in rows for job in row["parent_jobs"]], resource),
+        }
+    common = set(cases)
+    for rows in arms.values():
+        common.intersection_update(row["case_id"] for row in rows if row["first_correct_location_s"] is not None)
+    reference = {row["case_id"]: row["first_correct_location_s"] for row in arms[named_arms[0]]}
+    paired_timing = {}
+    for arm, rows in arms.items():
+        times = {row["case_id"]: row["first_correct_location_s"] for row in rows if row["case_id"] in common}
+        paired_timing[arm] = {
+            "compared_cases": len(times),
+            "median_first_correct_location_s": median(times.values()) if times else None,
+            "median_delta_from_reference_s": median(time - reference[case_id] for case_id, time in times.items())
+            if times else None,
+        }
+    return {
+        "schema_version": 1, "protocol_sha256": digest, "observations_sha256": sha256(observations_bytes).hexdigest(),
+        "accounting_sha256": sha256(accounting).hexdigest() if accounting is not None else None,
+        "resource": resource, "shared_history": _account(accounting, shared, resource),
+        "cases_located_by_all_arms": sorted(common),
+        "paired_timing_reference": named_arms[0], "paired_timing": paired_timing,
+        "arms": summaries,
+    }

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" lang="en" role="img" aria-labelledby="title desc">
+  <title id="title">When an RL diagnostic policy can be reused</title>
+  <desc id="desc">Upstream runs training and sampling. An operator acts on the next check recommended by RL RunCheck. A matched comparison can save a local preference which is reused under the same conditions or withdrawn on regression. A separate planned release process uses independent holdout assessment, target verification, and owner approval to widen scope.</desc>
+  <defs>
+    <marker id="flow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#565e61"/></marker>
+    <marker id="decision" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#993c34"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#22292c}
+      .title{font-size:43px;font-weight:700;letter-spacing:-.7px}
+      .intro{font-size:21px;fill:#485054}
+      .section{font-size:25px;font-weight:700}
+      .head{font-size:20px;font-weight:700}
+      .body{font-size:17px;fill:#41494d}
+      .note{font-size:15px;fill:#4d5558}
+      .accent{fill:#993c34}
+      .rule{stroke:#cbd0cd;stroke-width:1}
+      .route{stroke:#565e61;stroke-width:1.75;fill:none;marker-end:url(#flow)}
+      .feedback{stroke:#993c34;stroke-width:1.85;fill:none;marker-end:url(#decision)}
+      .planned{stroke-dasharray:6 5}
+    </style>
+  </defs>
+  <rect width="1440" height="820" fill="#f9f8f4"/>
+  <rect x="52" y="43" width="6" height="47" rx="1" fill="#993c34"/>
+  <text x="74" y="80" class="title">When an RL diagnostic policy can be reused</text>
+  <text x="52" y="124" class="intro">A matched run can qualify a local preference. Wider reuse goes through an independent acceptance process.</text>
+
+  <path d="M52 155H1388" class="rule"/>
+  <path d="M942 174V642" class="rule"/>
+  <text x="52" y="196" class="section">Current diagnostic loop</text>
+  <text x="975" y="196" class="section">Planned scope expansion</text>
+  <text x="52" y="228" class="body">Upstream owns execution. RL RunCheck selects diagnostic checks.</text>
+  <text x="975" y="228" class="body">Independent evaluator owns the held-out cases.</text>
+
+  <text x="52" y="277" class="head">Training and rollout</text>
+  <text x="52" y="304" class="body">verl / slime and inference engines</text>
+  <text x="52" y="329" class="body">Device and scheduler records</text>
+  <path d="M307 326H348" class="route"/>
+  <text x="327" y="314" class="note" text-anchor="middle">import</text>
+
+  <text x="368" y="277" class="head">Evidence import</text>
+  <text x="368" y="304" class="body">Version, stage, raw receipts</text>
+  <text x="368" y="329" class="body">Weights, scales, token scores</text>
+  <path d="M589 326H643" class="route"/>
+  <text x="616" y="314" class="note" text-anchor="middle">align</text>
+
+  <text x="663" y="277" class="head">Test controller</text>
+  <text x="663" y="304" class="body">Compare matched evidence.</text>
+  <text x="663" y="329" class="body">Recommend the next check and why.</text>
+  <path d="M663 356H162V460" class="route"/>
+  <text x="424" y="380" class="note" text-anchor="middle">Recommend a check to the operator</text>
+
+  <rect x="52" y="471" width="507" height="134" rx="5" fill="#eeefeb"/>
+  <text x="71" y="505" class="head">Operator chooses and runs the follow-up</text>
+  <text x="71" y="533" class="body">Read archived artifacts, fill receipt gaps, or retest.</text>
+  <text x="71" y="560" class="body">A new run yields fresh evidence for the same loop.</text>
+  <path d="M108 471V354" class="route"/>
+  <text x="94" y="422" class="note" text-anchor="end">retest</text>
+
+  <path d="M735 347V444" class="feedback"/>
+  <text x="751" y="403" class="note accent">on pass</text>
+  <path d="M851 452V348" class="feedback"/>
+  <text x="838" y="437" class="note accent" text-anchor="end">reuse in scope</text>
+  <path d="M609 468V605" class="rule"/>
+  <text x="631" y="496" class="head accent">Local policy record</text>
+  <text x="631" y="524" class="body">Save candidate, result, and scope.</text>
+  <text x="631" y="550" class="body">Apply under matching conditions.</text>
+  <text x="631" y="576" class="body">Withdraw on matched regression.</text>
+
+  <path d="M985 284V368M985 398V488" class="rule"/>
+  <circle cx="985" cy="279" r="4" fill="#566064"/>
+  <text x="1007" y="285" class="head">Freeze the comparison</text>
+  <text x="1007" y="311" class="body">Lock original process, policy, and budget.</text>
+  <text x="1007" y="336" class="body">Split holdouts by source job and fault type.</text>
+
+  <path d="M985 346V374" class="route planned"/>
+  <circle cx="985" cy="387" r="4" fill="#566064"/>
+  <text x="1007" y="393" class="head">Score paired cases independently</text>
+  <text x="1007" y="420" class="body">Measure time to first correct diagnosis,</text>
+  <text x="1007" y="445" class="body">false positives, missed faults, and card-hours.</text>
+
+  <path d="M985 456V481" class="route planned"/>
+  <circle cx="985" cy="496" r="4" fill="#993c34"/>
+  <text x="1007" y="502" class="head accent">Owner approves validated scope</text>
+  <text x="1007" y="529" class="body">Meet the quality bar, then compare time or cost.</text>
+  <text x="1007" y="554" class="body">Verify the candidate under target conditions.</text>
+  <path d="M1202 563V672H784V607" class="feedback planned"/>
+  <text x="1003" y="696" class="note accent" text-anchor="middle">Widen the recorded scope only after approval</text>
+
+  <path d="M52 730H1388" class="rule"/>
+  <path d="M52 765H88" class="route"/>
+  <text x="101" y="771" class="note">Current evidence or operator workflow</text>
+  <path d="M405 765H441" class="feedback"/>
+  <text x="454" y="771" class="note">Local preference write or reuse</text>
+  <path d="M716 765H752" class="feedback planned"/>
+  <text x="765" y="771" class="note">Planned approval of broader scope</text>
+</svg>

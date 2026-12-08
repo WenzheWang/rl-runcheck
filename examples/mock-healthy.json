@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "run_id": "synthetic-demo-healthy",
+  "backend": "mock",
+  "model": {"id": "synthetic-demo", "revision": "v1"},
+  "proxy": {"id": "synthetic-demo-pruned-candidate", "update_scope": "full_parameter", "transforms": [{"kind": "expert_prune", "parameters": {"candidate_fraction": 0.5}}], "mapping_id": "synthetic-demo-map"},
+  "evaluation": {"dataset_id": "synthetic-demo", "split": "development", "oracle_id": "synthetic-demo-oracle", "checker_version": "v1"},
+  "cases": [
+    {"id": "fixed-trajectory", "mode": "F", "requires_conditions": ["fixed_trajectory"], "requires_capabilities": ["backbone_update"], "min_exposure": {"optimizer_updates": 5}, "checks": [{"metric": "loss_delta", "min": -0.1, "max": 0.1}]},
+    {"id": "late-online", "mode": "L", "requires_conditions": ["long_online_rollout"], "requires_capabilities": ["full_optimizer"], "min_exposure": {"optimizer_updates": 400}, "checks": [{"metric": "policy_divergence", "max": 0.2}]}
+  ]
+}

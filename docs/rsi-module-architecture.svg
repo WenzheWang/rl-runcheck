@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940" lang="en" role="img" aria-labelledby="title desc">
+  <title id="title">How RL evidence becomes a diagnostic record</title>
+  <desc id="desc">Framework events and scheduler status enter launch checks. Worker receipts enter transfer and numerical checks. Both yield one versioned diagnostic record with a recommended next check. Matched receipts can update local preferences in SQLite. Independent evaluation and owner approval govern wider use. The public preview separately verifies an offline wheel and synthetic replays.</desc>
+  <defs>
+    <marker id="flow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#565e61"/></marker>
+    <marker id="decision" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#993c34"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#22292c}
+      .title{font-size:43px;font-weight:700;letter-spacing:-.7px}
+      .intro{font-size:21px;fill:#485054}
+      .section{font-size:26px;font-weight:700}
+      .head{font-size:20px;font-weight:700}
+      .body{font-size:17px;fill:#41494d}
+      .note{font-size:15px;fill:#4d5558}
+      .mono{font-family:Menlo,Consolas,monospace;font-size:16px}
+      .accent{fill:#993c34}
+      .rule{stroke:#cbd0cd;stroke-width:1}
+      .route{stroke:#565e61;stroke-width:1.75;fill:none;marker-end:url(#flow)}
+      .branch{stroke:#565e61;stroke-width:1.75;fill:none}
+      .gate{stroke:#993c34;stroke-width:1.8;fill:none;marker-end:url(#decision)}
+    </style>
+  </defs>
+  <rect width="1440" height="940" fill="#f9f8f4"/>
+  <rect x="52" y="43" width="6" height="47" rx="1" fill="#993c34"/>
+  <text x="74" y="80" class="title">How RL evidence becomes a diagnostic record</text>
+  <text x="52" y="124" class="intro">RL RunCheck reads upstream receipts, recommends the next check, and records local preferences from matched runs.</text>
+
+  <path d="M52 155H1388" class="rule"/>
+  <text x="52" y="192" class="section">One run yields one record</text>
+  <text x="52" y="234" class="head">Upstream evidence owners</text>
+  <text x="464" y="234" class="head">RL RunCheck adapters</text>
+  <text x="975" y="234" class="head">Operator handoff</text>
+
+  <text x="52" y="276" class="head">Training framework and scheduler</text>
+  <text x="52" y="304" class="body">Run spec, ordered events, attempt status</text>
+  <path d="M374 299H444" class="route"/>
+  <text x="409" y="287" text-anchor="middle" class="note">import</text>
+  <text x="464" y="276" class="mono">launch_evidence</text>
+  <text x="464" y="304" class="body">audit_canary checks launch events</text>
+  <text x="464" y="329" class="body">Bind run ID, configuration, and trace digest</text>
+
+  <path d="M52 351H830" class="rule"/>
+  <text x="52" y="386" class="head">Rollout worker</text>
+  <text x="52" y="414" class="body">Weights, scales, versions, trajectories</text>
+  <text x="52" y="439" class="body">Per-token logprob</text>
+  <path d="M374 409H444" class="route"/>
+  <text x="409" y="397" text-anchor="middle" class="note">import</text>
+  <text x="464" y="386" class="mono">worker_evidence</text>
+  <text x="464" y="414" class="body">forward_candidate checks probe scope</text>
+  <text x="464" y="439" class="body">worker_readback checks transfer and values</text>
+
+  <path d="M831 299H856V409H831" class="branch"/>
+  <path d="M856 354H950" class="route"/>
+  <text x="902" y="342" text-anchor="middle" class="note">merge</text>
+
+  <path d="M973 254V452" class="rule"/>
+  <text x="992" y="276" class="mono">diagnostic_evidence · v1</text>
+  <text x="992" y="304" class="body">Job state, last passed stage, check results</text>
+  <text x="992" y="329" class="body">Evidence gaps, failed checks, root-cause status</text>
+  <text x="992" y="354" class="body">Input SHA-256, next check, and rationale</text>
+  <text x="992" y="400" class="head accent">Operator chooses the follow-up</text>
+  <text x="992" y="426" class="body">Inspect artifacts, collect evidence, or rerun a control.</text>
+
+  <path d="M52 474H1388" class="rule"/>
+  <text x="52" y="510" class="section">Paired runs govern local reuse</text>
+  <text x="52" y="552" class="head">Frozen pair</text>
+  <text x="52" y="578" class="body">Read baseline and candidate receipts.</text>
+  <text x="52" y="603" class="body">Bind evaluator version and input digests.</text>
+  <path d="M374 574H444" class="route"/>
+  <text x="409" y="562" class="note" text-anchor="middle">compare</text>
+  <text x="464" y="552" class="mono">forward_loop.run_round → decide</text>
+  <text x="464" y="578" class="body">Fixed weights and traces: check completeness and values.</text>
+  <text x="464" y="603" class="body">Adopt on pass and revert on a matched regression.</text>
+  <path d="M902 574H952" class="gate"/>
+  <text x="927" y="562" class="note accent" text-anchor="middle">record</text>
+  <text x="975" y="552" class="head accent">SQLite decision record</text>
+  <text x="975" y="578" class="body">Save verdict, scope, and prior decision.</text>
+  <text x="975" y="603" class="body">Reuse identical inputs and dedupe concurrent writes.</text>
+  <path d="M1210 618V651H632V619" class="gate"/>
+  <text x="925" y="675" class="note accent" text-anchor="middle">plan_next · Read-only lookup of the next probe for the same scope</text>
+
+  <path d="M52 703H1388" class="rule"/>
+  <text x="52" y="740" class="section">What can be verified</text>
+  <path d="M730 756V891" class="rule"/>
+  <text x="52" y="780" class="head">Public preview · Offline package and synthetic replay</text>
+  <text x="52" y="811" class="mono">validate_cpu.py --package  →  rl-fault-proxy replay-example</text>
+  <text x="52" y="839" class="body">Build the wheel from source. Install and replay from an empty directory.</text>
+  <text x="52" y="864" class="body">Recompute PPO launch and proxy cases. Check install source and digests.</text>
+  <text x="766" y="780" class="head accent">Wider reuse · Target validation and owner approval</text>
+  <text x="766" y="811" class="mono">heldout_once evaluate  →  score-diagnosis</text>
+  <text x="766" y="839" class="body">Freeze truth and submissions. Score diagnosis time, false positives,</text>
+  <text x="766" y="864" class="body">missed faults, and full cost. The owner reviews the validated scope.</text>
+</svg>

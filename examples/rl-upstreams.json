@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "upstreams": [
+    {
+      "id": "verl",
+      "url": "https://github.com/verl-project/verl.git",
+      "branch": "refs/heads/main",
+      "pin": "bfff4d90b911f412a0856abecffc15eeafb78977",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Check migration.capture/diff for selected worker and logger entry points",
+        "Regenerate the FSDP worker patch against the reviewed source fingerprint",
+        "Recheck verl file logger import and selected actor/rollout metrics on the target runtime"
+      ]
+    },
+    {
+      "id": "mindspeed-agent",
+      "url": "https://gitcode.com/Ascend/MindSpeed-Agent.git",
+      "branch": "refs/heads/master",
+      "pin": "46ae1b2be1dc788ad2af72bd3f948d7a09716e3b",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Review changed RL-model skill paths and installation contract",
+        "Check a representative read-only RL diagnosis against the frozen local case"
+      ]
+    },
+    {
+      "id": "zero-mismatch-rl",
+      "url": "https://github.com/Inferact/zero-mismatch-rl.git",
+      "branch": "refs/heads/main",
+      "pin": "6ad81061b7306fdcec9591164537ddc6c81a1acd",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck same-input rollout versus train logprobs and special-token handling"
+      ]
+    },
+    {
+      "id": "verl-omni",
+      "url": "https://github.com/verl-project/verl-omni.git",
+      "branch": "refs/heads/main",
+      "pin": "900693daea895626ccdcf591d7c33b4ca614b109",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Check multimodal rollout and train-infer consistency interfaces"
+      ]
+    },
+    {
+      "id": "slime",
+      "url": "https://github.com/THUDM/slime.git",
+      "branch": "refs/heads/main",
+      "pin": "8ec3d9edd9d19ac08e989770dad502f9e3d4db89",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck colocated/disaggregated resource accounting and sample-version receipts"
+      ]
+    },
+    {
+      "id": "sglang",
+      "url": "https://github.com/sgl-project/sglang.git",
+      "branch": "refs/heads/main",
+      "pin": "90602ec6bde22c343dc1a15eeee7f846815d04da",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck sampler logprob, abort/resume, and weight-version behavior"
+      ]
+    },
+    {
+      "id": "vllm",
+      "url": "https://github.com/vllm-project/vllm.git",
+      "branch": "refs/heads/main",
+      "pin": "4a5af92730c77064ca90174b69af91d4fd3b9a05",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck rollout scheduler metrics and weight update interface"
+      ]
+    },
+    {
+      "id": "vllm-ascend",
+      "url": "https://github.com/vllm-project/vllm-ascend.git",
+      "branch": "refs/heads/main",
+      "pin": "ae51b78c2e47542089b98437a80ba874cce8100c",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Compare selected weight-sync entry points with migration.capture/diff",
+        "Run target-version first-consumption and logprob smoke on approved NPU"
+      ]
+    },
+    {
+      "id": "moonep",
+      "url": "https://github.com/MoonshotAI/MoonEP.git",
+      "branch": "refs/heads/master",
+      "pin": "d86fda40329de4002e0cade6817df7b4b5512ee5",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Review MoE routing/operator contract before any target-condition probe"
+      ]
+    },
+    {
+      "id": "msprobe",
+      "url": "https://github.com/Ascend/msprobe.git",
+      "branch": "refs/heads/master",
+      "pin": "e031e9b5014a81714a4904735ecf6c3f6b6a04dd",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck training-inference consistency capture schema and numerical comparison"
+      ]
+    },
+    {
+      "id": "fsdpturbo",
+      "url": "https://gitcode.com/Ascend/FSDPTurbo.git",
+      "branch": "refs/heads/main",
+      "pin": null,
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck optimizer state and training step interfaces on approved Ascend runtime"
+      ]
+    },
+    {
+      "id": "msagent",
+      "url": "https://gitcode.com/Ascend/msagent.git",
+      "branch": "refs/heads/master",
+      "pin": null,
+      "pin_kind": "tracking",
+      "smoke": [
+        "Review profiler and accuracy skill paths before local use"
+      ]
+    },
+    {
+      "id": "agent-skills",
+      "url": "https://gitcode.com/Ascend/agent-skills.git",
+      "branch": "refs/heads/master",
+      "pin": null,
+      "pin_kind": "tracking",
+      "smoke": [
+        "Review VERL and msverl triage skill paths and provenance"
+      ]
+    },
+    {
+      "id": "mindspeed-agent-fixsoc-history",
+      "url": "https://gitcode.com/wangxiaoxin-sherie/MindSpeed-Agent.git",
+      "branch": "refs/heads/fixsoc",
+      "pin": "ca3a671e610bc08dc749ed52c9f7ff5674106728",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Compare historical fixsoc skill/agent behavior with the recorded failure scenario; do not treat this fork as current official MindSpeed-Agent",
+        "Review changed SOC compatibility guidance before reusing a diagnostic step"
+      ]
+    },
+    {
+      "id": "mindspeed-agent-telechat-history",
+      "url": "https://gitcode.com/weixin_66783499/MindSpeed-Agent.git",
+      "branch": "refs/heads/feat/telechat-long-context",
+      "pin": "6ef4fb21f87100771ae950f53b07a1f01d5c578b",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Review historical TeleChat long-context skill entry points and model-specific assumptions",
+        "Check whether any diagnostic idea applies to the target model and context length before reuse"
+      ]
+    },
+    {
+      "id": "vexact",
+      "url": "https://github.com/verl-project/vexact.git",
+      "branch": "refs/heads/main",
+      "pin": "1ed78b251c1c2826ad57d26cf1d76f5636fd05fd",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Recheck train-inference numerical parity workflow and its supported model/backend boundary",
+        "Verify selected VExact checks against the frozen target precision and weight version"
+      ]
+    },
+    {
+      "id": "rl-kernel",
+      "url": "https://github.com/RL-Align/RL-Kernel.git",
+      "branch": "refs/heads/main",
+      "pin": "ea0528a8762eeac6341f072401c0681bbc605f3e",
+      "pin_kind": "tracking",
+      "smoke": [
+        "Review RL-Kernel operator/kernel evaluation entry points and correctness oracle",
+        "Recheck operator speed and numerical parity on the target Ascend runtime before adopting a candidate"
+      ]
+    }
+  ]
+}

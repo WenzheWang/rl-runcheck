@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "task_id": "synthetic-moe-rl-layout",
+  "target": {
+    "model": {"architecture": "synthetic-moe", "hidden_size": 4096, "layers": 32, "attention_heads": 32, "kv_heads": 8, "experts": 16, "shared_experts": 1, "router_top_k": 2},
+    "recipe": {"tokenizer": "synthetic-tokenizer-v1", "data": "synthetic-math-v1", "reward": "exact-match-v1", "grpo_group_size": 4, "actor_precision": "bf16", "rollout_precision": "bf16", "context_length": 4096, "local_models": {"ref": false, "reward": false}}
+  },
+  "surrogate": {
+    "model": {"architecture": "synthetic-moe", "hidden_size": 2048, "layers": 16, "attention_heads": 16, "kv_heads": 4, "experts": 8, "shared_experts": 1, "router_top_k": 2},
+    "recipe": {"tokenizer": "synthetic-tokenizer-v1", "data": "synthetic-math-v1", "reward": "exact-match-v1", "grpo_group_size": 4, "actor_precision": "bf16", "rollout_precision": "bf16", "context_length": 4096, "local_models": {"ref": false, "reward": false}}
+  },
+  "triggers": [{"path": "model.router_top_k", "portability": "exact", "reason": "routing fanout is the tested condition"}, {"path": "model.experts", "portability": "portable", "reason": "expert count changes but router path remains"}],
+  "hardware": {"backend": "cuda", "devices": 4, "hbm_gib_per_device": 40},
+  "candidates": [
+    {"id": "shared-two-rank", "mode": "colocate", "roles": [
+      {"name": "actor", "pool": "shared", "tp": 1, "pp": 1, "cp": 1, "dp": 2, "ep": 2, "ep_scope": "within_dp", "memory_gib": {"model": 8, "optimizer": 8, "kv": 0, "communication": 2, "activation": 4, "margin": 2, "ep_buffer": 1, "backward": 1}},
+      {"name": "rollout", "pool": "shared", "tp": 1, "pp": 1, "cp": 1, "dp": 2, "ep": 2, "ep_scope": "within_dp", "memory_gib": {"model": 6, "optimizer": 0, "kv": 3, "communication": 1, "activation": 0, "margin": 1, "ep_buffer": 1, "backward": 0}}
+    ]},
+    {"id": "split-two-pools", "mode": "disagg", "roles": [
+      {"name": "actor", "pool": "train", "tp": 1, "pp": 1, "cp": 1, "dp": 2, "ep": 2, "ep_scope": "within_dp", "memory_gib": {"model": 8, "optimizer": 8, "kv": 0, "communication": 2, "activation": 4, "margin": 2, "ep_buffer": 1, "backward": 1}},
+      {"name": "rollout", "pool": "infer", "tp": 1, "pp": 1, "cp": 1, "dp": 2, "ep": 2, "ep_scope": "within_dp", "memory_gib": {"model": 6, "optimizer": 0, "kv": 3, "communication": 1, "activation": 0, "margin": 1, "ep_buffer": 1, "backward": 0}}
+    ]}
+  ]
+}

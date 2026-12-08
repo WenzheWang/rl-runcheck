@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">An RL update and the evidence it leaves</title>
+  <desc id="desc">A synchronous RL loop links generation, scoring and advantages, optimizer commit, weight loading, and generation with the new policy. Receipts identify the point of failure and support independent retesting. Synthetic receipts exercise GRPO and PPO evidence replay. Native low-precision RL and checkpoint restore need separate evidence.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#536171"/>
+    </marker>
+    <marker id="return-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#9a3636"/>
+    </marker>
+    <style>
+      text {font-family: Arial, sans-serif; fill: #1c2835}
+      .title {font-size: 40px; font-weight: 700}
+      .subtitle {font-size: 22px; fill: #465362}
+      .section {font-size: 23px; font-weight: 700}
+      .label {font-size: 15px; font-weight: 700; letter-spacing: .8px; fill: #536171}
+      .head {font-size: 21px; font-weight: 700}
+      .body {font-size: 17px; fill: #394958}
+      .small {font-size: 16px; fill: #394958}
+      .accent {fill: #9a3636}
+      .rule {stroke: #cbd3dd; stroke-width: 1.4}
+      .edge {fill: none; stroke: #536171; stroke-width: 1.8; marker-end: url(#arrow)}
+      .return {fill: none; stroke: #9a3636; stroke-width: 2; marker-end: url(#return-arrow)}
+    </style>
+  </defs>
+  <rect width="1440" height="820" fill="#fff"/>
+
+  <text x="48" y="65" class="title">An RL update and the evidence it leaves</text>
+  <text x="48" y="103" class="subtitle">Track one policy version from rollout through optimizer commit to the next batch.</text>
+
+  <!-- The run lock and preflight are prerequisites to execution. -->
+  <text x="48" y="150" class="head">Before the first update</text>
+  <text x="318" y="148" class="body">Freeze model or fault-preserving proxy, task, reward, quality bar, and compute budget.</text>
+  <text x="318" y="175" class="body">Pin trainer and engine. Check devices, TP / EP / DP / PP / CP rank layout, collectives, and loading on a fixed batch.</text>
+
+  <g id="synchronous-cycle">
+    <rect x="48" y="202" width="1344" height="312" rx="12" fill="#f3f5f8"/>
+    <text x="72" y="241" class="section">One synchronous update</text>
+    <text x="72" y="267" class="small">The training framework and rollout engine execute the loop on shared devices or separate pools.</text>
+    <path d="M72 309H1365" class="rule"/>
+
+    <g id="rollout">
+      <text x="72" y="299" class="label">ROLLOUT ENGINE</text>
+      <text x="72" y="339" class="head">Sample with policy v</text>
+      <text x="72" y="367" class="body">Generate trajectories and</text>
+      <text x="72" y="391" class="body">record queue, tail, and env.</text>
+      <text x="72" y="430" class="small">Receipt · rollout ID, policy</text>
+      <text x="72" y="452" class="small">version, and token counts</text>
+    </g>
+    <g id="score-and-advantage">
+      <text x="347" y="299" class="label">REWARD AND LEARNER</text>
+      <text x="347" y="339" class="head">Score and assign credit</text>
+      <text x="347" y="367" class="body">Old and optional ref logprobs.</text>
+      <text x="347" y="391" class="body">GRPO groups or PPO critic / GAE.</text>
+      <text x="347" y="430" class="small">Receipt · sample IDs, reward,</text>
+      <text x="347" y="452" class="small">and advantages or value targets</text>
+    </g>
+    <g id="optimizer">
+      <text x="644" y="299" class="label">ACTOR</text>
+      <text x="644" y="339" class="head">Commit the update</text>
+      <text x="644" y="367" class="body">Use valid tokens to compute</text>
+      <text x="644" y="391" class="body">loss, gradients, and optimizer step.</text>
+      <text x="644" y="430" class="small">Receipt · applied state and</text>
+      <text x="644" y="452" class="small">optimizer step on expected ranks</text>
+    </g>
+    <g id="publish-and-load">
+      <text x="943" y="299" class="label">ACTOR → WORKERS</text>
+      <text x="943" y="339" class="head">Publish and load v+1</text>
+      <text x="943" y="367" class="body">Transfer shards, weights,</text>
+      <text x="943" y="391" class="body">scales, and version.</text>
+      <text x="943" y="430" class="small">Receipt · independent</text>
+      <text x="943" y="452" class="small">worker readback and ACK</text>
+    </g>
+    <g id="actual-consumption">
+      <text x="1173" y="299" class="label">ROLLOUT ENGINE</text>
+      <text x="1173" y="339" class="head">Consume v+1</text>
+      <text x="1173" y="367" class="body">Generate the next batch</text>
+      <text x="1173" y="391" class="body">with the loaded policy.</text>
+      <text x="1173" y="430" class="small">Receipt · version actually</text>
+      <text x="1173" y="452" class="small">used for generation</text>
+    </g>
+    <path d="M276 347H330" class="edge"/>
+    <path d="M588 347H628" class="edge"/>
+    <path d="M860 347H927" class="edge"/>
+    <path d="M1120 347H1157" class="edge"/>
+    <path d="M1260 464V482H171V464" class="return"/>
+    <rect x="531" y="470" width="407" height="25" rx="3" fill="#f3f5f8"/>
+    <text x="552" y="488" class="small accent">The next batch becomes input to the next update</text>
+  </g>
+
+  <g id="evaluation-and-checkpoint">
+    <text x="48" y="551" class="head">Checkpoint and restore</text>
+    <text x="318" y="548" class="body">At scheduled boundaries, record held-out quality and timing. Reload exported weights and tokenizer in a fresh process.</text>
+    <text x="318" y="575" class="body">For recovery, verify optimizer, RNG, cursor, policy, in-flight samples, and the next committed update.</text>
+    <text x="318" y="602" class="body">Track policy age and discards in async runs. Close with exit status and costs for every allocation.</text>
+  </g>
+
+  <path d="M48 628H1392" class="rule"/>
+  <g id="rsi-diagnostics">
+    <text x="48" y="664" class="head">How RSI uses the receipts</text>
+    <text x="318" y="660" class="body">Replay real updates, trajectories, and Slurm costs. Locate the earliest evidenced failure or gap.</text>
+    <text x="318" y="688" class="body">Screen one change at low cost, then retest on the target model, topology, and frozen holdout.</text>
+    <text x="318" y="716" class="body">Compare correct localization, misses, false positives, quality, and all attempts. Reuse only approved changes.</text>
+  </g>
+
+  <g id="evidence-scope">
+    <rect x="48" y="744" width="1344" height="53" rx="7" fill="#f8eeed"/>
+    <text x="68" y="776" class="label accent">PREVIEW SCOPE</text>
+    <text x="259" y="776" class="body">CPU preview · GRPO and PPO evidence replay with synthetic receipts.</text>
+    <text x="815" y="776" class="body">Pending · native low-precision RL and cross-scenario policy reuse.</text>
+  </g>
+</svg>

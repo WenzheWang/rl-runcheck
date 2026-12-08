@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "case": "critic-backend",
+  "origin": "synthetic",
+  "preflight": {
+    "baseline": {
+      "scope": "constructor arguments only",
+      "backend_requested": "sdpa",
+      "backend_passed": "flash_attention_2",
+      "call_count": 1,
+      "loader_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "matches": false
+    },
+    "fixed": {
+      "scope": "constructor arguments only",
+      "backend_requested": "sdpa",
+      "backend_passed": "sdpa",
+      "call_count": 1,
+      "loader_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "matches": true
+    }
+  },
+  "steps": [
+    {
+      "step": 1,
+      "global_step": 1,
+      "values_s": 0.5,
+      "critic_update_s": 2.0,
+      "actor_update_s": 4.0,
+      "critic_vf_loss": 0.7,
+      "critic_grad_norm": 1.5,
+      "actor_loss": 0.1,
+      "actor_grad_norm": 0.9
+    },
+    {
+      "step": 2,
+      "global_step": 2,
+      "values_s": 0.5,
+      "critic_update_s": 2.0,
+      "actor_update_s": 4.0,
+      "critic_vf_loss": 0.7,
+      "critic_grad_norm": 1.5,
+      "actor_loss": 0.1,
+      "actor_grad_norm": 0.9
+    }
+  ],
+  "attempts": {
+    "failed_training": {
+      "state": "FAILED",
+      "phase": "rl-training",
+      "elapsed_s": 5,
+      "gpu_count": 1,
+      "accounting_exit": "1:0",
+      "receipt_exit": 1
+    },
+    "staging_failure": {
+      "state": "FAILED",
+      "elapsed_s": 1,
+      "gpu_count": 1,
+      "accounting_exit": "127:0"
+    },
+    "successful_training": {
+      "state": "COMPLETED",
+      "phase": "complete",
+      "elapsed_s": 24,
+      "gpu_count": 1,
+      "accounting_exit": "0:0",
+      "receipt_exit": 0
+    }
+  }
+}

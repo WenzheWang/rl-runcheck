@@ -1,0 +1,27 @@
+# Related work and reuse boundaries
+
+This repository implements a small evidence contract and standard-library core. It does not include training engines or algorithms copied from the projects below. Pin the target revision and verify its license before adapting it.
+
+| Project | What to reuse or learn from | Current integration |
+|---|---|---|
+| [verl-ascend-recipe / small_for_large](https://github.com/verl-project/verl-ascend-recipe/tree/main/small_for_large) | Expert statistics and pruning as a baseline for building a proxy | Design reference. Pruning alone does not establish RL fault fidelity. |
+| [msProbe](https://github.com/Ascend/msprobe) | Precision observations, anomaly localization and comparison | The integration boundary converts its measurements to evidence. msProbe is optional. |
+| [verl checkpoint](https://verl.readthedocs.io/en/latest/advance/checkpoint.html) | Ownership and restoration of model, optimizer and extra state | No recovery adapter. Driver callbacks do not replace rank-local capture. |
+| [verl FileLogger](https://github.com/verl-project/verl/blob/dc709afb7a74fd2645640a4e5f2fdf40166b4fbb/verl/utils/tracking.py#L529) | Aggregate scalar JSONL from the file backend | Independent import and verification. See the [file contract](verl-file-import.md) for rank and synchronization limits. |
+| [TrainCheck, OSDI 2025](https://www.usenix.org/conference/osdi25/presentation/jiang) | Organize checks around training invariants | This tool uses configured metric bounds. |
+| [Hypothesis stateful testing](https://hypothesis.readthedocs.io/en/latest/stateful.html) | Generate and shrink valid state-machine traces | Optional future integration. |
+| [Optuna multi-objective](https://optuna.readthedocs.io/en/stable/tutorial/20_recipes/002_multi_objective.html) | Record candidate objectives and constraints | Optional future integration. Avoid pruning late-failure trials based only on early reward. |
+| [ShinkaEvolve](https://github.com/SakanaAI/ShinkaEvolve) | Program search and strategy versioning | Design reference. Freeze the checker before evaluating search. |
+
+Reuse training frameworks and diagnosis tools. Keep candidate selection, activation coverage, fault fidelity and reporting in this repository. Contribute general operator, communication and checkpoint fixes to their owners, and keep a reproducible test here.
+
+These references identify integration boundaries. They establish neither cross-model generality nor novelty claims.
+
+## Design lessons from RSI repositories
+
+| Project | Mechanism | Application here |
+|---|---|---|
+| [Karpathy autoresearch](https://github.com/karpathy/autoresearch/blob/master/program.md) | Fixed budget and evaluator, restricted files, recorded successes and failures | Freeze diagnostics, evaluation and budget before varying candidates. Compare cost after quality passes. |
+| [Meta-Harness](https://github.com/stanford-iris-lab/meta-harness) | Separate the harness under improvement, search entry and tasks | Separate the RL adapter from experimental choices. Use the same evidence format when adding a backend. |
+| [ShinkaEvolve](https://github.com/SakanaAI/ShinkaEvolve) | Track candidate programs, scores, archives and subsequent choices | Record immutable candidate identities, reasons and failures. Prevent incorrect inheritance and redundant trials before broadening search. |
+| [AI Scientist v3](https://github.com/SakanaAI/AI-Scientist-v3/blob/main/docs/usage.md) | Hold out final evaluation and preserve incomplete or invalid evidence | Independently assess new faults and decide which scopes the diagnostic strategy may cover. |

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "study_id": "qwen05b-layer-proxy-example",
+  "backend": "hf_reinforce_pilot",
+  "model": {
+    "path": "/path/to/revision-pinned-model",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "weights_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "candidate": {
+    "keep_layers": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21
+    ]
+  },
+  "execution": {
+    "device": "cuda",
+    "steps": 6,
+    "seed": 17,
+    "fault_step": 4
+  },
+  "failure_origin": "injected"
+}

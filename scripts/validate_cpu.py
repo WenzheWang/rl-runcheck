@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Reproducible CPU contract/CLI validation; optional isolated offline packaging.
+
+Run on the CPU host selected by your environment policy. No hardware/model tests.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def source_identity():
+    files = sorted([*ROOT.glob("src/**/*.py"), *ROOT.glob("src/**/*.json"), *ROOT.glob("tests/**/*.py"),
+                    *ROOT.glob("examples/**/*.json"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
+                    *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
+                    *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
+                    ROOT / "LICENSE", ROOT / "MANIFEST.in", ROOT / "CONTRIBUTING.md", ROOT / "CHANGELOG.md", ROOT / "SECURITY.md"])
+    records = [{"path": str(path.relative_to(ROOT)),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in files]
+    digest = hashlib.sha256(json.dumps(records, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {"sha256": digest, "files": records}
+
+
+def check_sdist(archive, identity):
+    with tarfile.open(archive) as contents:
+        files = {}
+        for member in contents.getmembers():
+            top, separator, name = member.name.partition("/")
+            if not top or top in {".", ".."} or not (member.isfile() or member.isdir()):
+                raise RuntimeError(f"invalid source distribution member: {member.name}")
+            if not member.isfile():
+                continue
+            if not separator or name in files or posixpath.normpath(name) != name or name.startswith("../"):
+                raise RuntimeError(f"invalid source distribution path: {member.name}")
+            if name.startswith(("artifacts/", ".git/")) or name.endswith((".log", ".safetensors", ".pt")):
+                raise RuntimeError(f"private artifact in source distribution: {name}")
+            files[name] = member
+        expected = {row["path"]: row["sha256"] for row in identity["files"]
+                    if row["path"] != ".gitignore" and not row["path"].startswith(".github/")}
+        setuptools_metadata = {"PKG-INFO", "setup.cfg"}
+        setuptools_metadata.update(
+            f"src/rl_fault_proxy.egg-info/{name}"
+            for name in ("PKG-INFO", "SOURCES.txt", "dependency_links.txt", "entry_points.txt", "top_level.txt")
+        )
+        unexpected = files.keys() - expected.keys() - setuptools_metadata
+        if unexpected:
+            raise RuntimeError(f"undeclared source distribution files: {', '.join(sorted(unexpected))}")
+        for name, digest in expected.items():
+            if name not in files or hashlib.sha256(contents.extractfile(files[name]).read()).hexdigest() != digest:
+                raise RuntimeError(f"source distribution did not preserve {name}")
+            if not name.endswith(".md"):
+                continue
+            body = contents.extractfile(files[name]).read().decode("utf-8")
+            for relative in re.findall(r"\]\(([^)#\s]+)", body):
+                if "://" in relative or relative.startswith("mailto:"):
+                    continue
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), relative))
+                if target not in files:
+                    raise RuntimeError(f"broken source distribution link: {name} -> {relative}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--package", action="store_true", help="build sdist and wheel offline, then install in isolation")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    identity = source_identity()
+    (out / "source-identity.json").write_text(json.dumps(identity, indent=2) + "\n")
+    steps = []
+
+    def run(name, argv, expected=0, child_env=None, workdir=ROOT):
+        p = subprocess.run([str(v) for v in argv], cwd=workdir, env=child_env or env,
+                           capture_output=True, text=True)
+        (out / f"{name}.stdout.txt").write_text(p.stdout)
+        (out / f"{name}.stderr.txt").write_text(p.stderr)
+        steps.append({"name": name, "argv": [str(v) for v in argv],
+                      "expected_exit": expected, "actual_exit": p.returncode})
+        if p.returncode != expected:
+            raise RuntimeError(f"{name}: exit {p.returncode}, expected {expected}; see captured logs")
+        return p
+
+    cli = [sys.executable, "-m", "rl_fault_proxy"]
+    summary = {"scope": "CPU contracts, synthetic native JSON, online events, verl file logs, and optional packaging only",
+               "source_sha256": identity["sha256"], "python": sys.version, "steps": steps}
+    try:
+        if shutil.which("git") is None:
+            raise RuntimeError("git is required for the version-migration regression tests")
+        summary["git"] = run("git-version", ["git", "--version"]).stdout.strip()
+        unit = run("unittest", [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
+        match = re.search(r"Ran (\d+) tests?", unit.stderr)
+        if match is None or int(match.group(1)) == 0:
+            raise RuntimeError("unittest did not report a nonempty test collection")
+        summary["unit_tests"] = int(match.group(1))
+        skipped = re.search(r"OK \(skipped=(\d+)\)", unit.stderr)
+        summary["unit_skipped"] = int(skipped.group(1)) if skipped else 0
+        run("plan", cli + ["plan", ROOT / "examples/mock-healthy.json", "--out", out / "plan"])
+        run("mock-healthy", cli + ["run", ROOT / "examples/mock-healthy.json", "--out", out / "mock-healthy"])
+        run("mock-fault", cli + ["run", ROOT / "examples/mock-late-failure.json", "--scenario", "late_failure",
+                                "--out", out / "mock-fault"], expected=1)
+        for scenario, expected in (("healthy", 0), ("logprob_error", 1)):
+            fixture, bundle = out / f"native-{scenario}", out / f"import-{scenario}"
+            run(f"fixture-{scenario}", [sys.executable, "-m", "rl_fault_proxy.demo_probe", fixture,
+                                       "--scenario", scenario])
+            run(f"import-{scenario}", cli + ["import-probe", fixture / "manifest.json", fixture / "probe-run",
+                  "--spec", fixture / "import-spec.json", "--out", bundle], expected=expected)
+            run(f"verify-{scenario}", cli + ["verify-import", bundle, "--source-run-dir", fixture / "probe-run"])
+            report = json.loads((bundle / "report.json").read_text())
+            wanted = "uncovered" if scenario == "healthy" else "anomaly"
+            if report["overall"] != wanted or report["origin"] != "synthetic":
+                raise RuntimeError("synthetic native example verdict/origin mismatch")
+            if report["cases"][-1]["verdict"] != "uncovered":
+                raise RuntimeError("native numerical fixture incorrectly covered long online RL")
+        # A paired negative control through the actual CLI, not just a helper.
+        changed = out / "native-healthy/probe-run/summary.json"
+        original = changed.read_bytes()
+        changed.write_bytes(original + b" ")
+        negative = run("verify-source-change-negative", cli + ["verify-import", out / "import-healthy",
+                       "--source-run-dir", out / "native-healthy/probe-run"], expected=2)
+        if "import bundle mismatch" not in negative.stderr:
+            raise RuntimeError("negative control failed for an unexpected reason")
+        changed.write_bytes(original)
+        run("verify-restored-positive", cli + ["verify-import", out / "import-healthy",
+            "--source-run-dir", out / "native-healthy/probe-run"])
+        for scenario, expected in (("healthy", 0), ("late_nonfinite", 1), ("stale_policy", 1)):
+            fixture, bundle = out / f"events-{scenario}", out / f"event-import-{scenario}"
+            run(f"event-fixture-{scenario}", [sys.executable, "-m", "rl_fault_proxy.demo_events", fixture,
+                                             "--scenario", scenario])
+            run(f"event-import-{scenario}", cli + ["import-events", fixture / "manifest.json", fixture / "events.jsonl",
+                                                   "--out", bundle], expected=expected)
+            run(f"event-verify-{scenario}", cli + ["verify-events", bundle, "--source-trace", fixture / "events.jsonl"])
+            report = json.loads((bundle / "report.json").read_text())
+            if report["overall"] != ("uncovered" if scenario == "healthy" else "anomaly") or report["origin"] != "synthetic":
+                raise RuntimeError("synthetic event verdict/origin mismatch")
+            evidence = json.loads((bundle / "evidence.json").read_text())
+            if scenario == "late_nonfinite":
+                numeric = evidence["cases"]["numeric"]
+                if numeric["exposure"]["optimizer_updates"] != 300 or max(numeric["metrics"]["train_nonfinite_count"]) != 1:
+                    raise RuntimeError("late-fault exposure or detection mismatch")
+        event_trace = out / "events-healthy/events.jsonl"
+        event_original = event_trace.read_bytes()
+        event_trace.write_bytes(event_original + b"\n")
+        negative = run("event-source-negative", cli + ["verify-events", out / "event-import-healthy",
+                       "--source-trace", event_trace], expected=2)
+        if "event bundle mismatch" not in negative.stderr:
+            raise RuntimeError("event negative control failed for an unexpected reason")
+        event_trace.write_bytes(event_original)
+        run("event-source-restored-positive", cli + ["verify-events", out / "event-import-healthy", "--source-trace", event_trace])
+        for scenario, expected, verdict in (("healthy", 0, "uncovered"), ("late_gradient", 1, "anomaly"),
+                                            ("null_gradient", 0, "unknown"), ("damaged_suffix", 0, "unknown")):
+            fixture, bundle = out / f"verl-{scenario}", out / f"verl-import-{scenario}"
+            run(f"verl-fixture-{scenario}", [sys.executable, "-m", "rl_fault_proxy.demo_verl", fixture,
+                                             "--scenario", scenario])
+            run(f"verl-import-{scenario}", cli + ["import-verl", fixture / "manifest.json", fixture / "metrics.jsonl",
+                  "--spec", fixture / "verl-spec.json", "--out", bundle], expected=expected)
+            run(f"verl-verify-{scenario}", cli + ["verify-verl", bundle, "--source-log", fixture / "metrics.jsonl"])
+            report = json.loads((bundle / "report.json").read_text())
+            evidence = json.loads((bundle / "evidence.json").read_text())
+            if report["overall"] != verdict or report["origin"] != "synthetic":
+                raise RuntimeError("synthetic verl verdict/origin mismatch")
+            if any(record["exposure"] or "full_optimizer" in record["capabilities"] for record in evidence["cases"].values()):
+                raise RuntimeError("verl aggregate logs incorrectly supplied optimizer exposure/coverage")
+        verl_log = out / "verl-healthy/metrics.jsonl"
+        verl_original = verl_log.read_bytes()
+        verl_log.write_bytes(verl_original + b" ")
+        negative = run("verl-source-negative", cli + ["verify-verl", out / "verl-import-healthy",
+                       "--source-log", verl_log], expected=2)
+        if "verl bundle mismatch" not in negative.stderr:
+            raise RuntimeError("verl negative control failed for an unexpected reason")
+        verl_log.write_bytes(verl_original)
+        run("verl-source-restored-positive", cli + ["verify-verl", out / "verl-import-healthy", "--source-log", verl_log])
+        if args.package:
+            sdist_directory = out / "sdist"
+            sdist_directory.mkdir()
+            run("sdist", [sys.executable, "-c", "import sys; from setuptools.build_meta import build_sdist;"
+                          "build_sdist(sys.argv[1])", sdist_directory])
+            archives = list(sdist_directory.glob("*.tar.gz"))
+            if len(archives) != 1:
+                raise RuntimeError("expected one source distribution")
+            archive = archives[0]
+            check_sdist(archive, identity)
+            summary["sdist"] = {"filename": archive.name, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}
+            run("wheel", [sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps",
+                          "--no-index", "--wheel-dir", out / "wheels", archive])
+            wheels = list((out / "wheels").glob("*.whl"))
+            if len(wheels) != 1:
+                raise RuntimeError("expected exactly one built wheel")
+            target = out / "installed"
+            run("install-target", [sys.executable, "-m", "pip", "install", "--no-index", "--no-deps",
+                                   "--target", target, wheels[0]])
+            installed_env = dict(os.environ, PYTHONPATH=str(target), PYTHONNOUSERSITE="1")
+            workdir = out / "wheel-check"
+            workdir.mkdir()
+            entrypoint = target / "bin/rl-fault-proxy"
+            run("installed-origin", [sys.executable, "-c",
+                                     "from pathlib import Path; import sys, rl_fault_proxy;"
+                                     "assert Path(rl_fault_proxy.__file__).resolve()"
+                                     ".is_relative_to(Path(sys.argv[1]).resolve())",
+                                     target], child_env=installed_env, workdir=workdir)
+            run("installed-help", [entrypoint, "--help"], child_env=installed_env, workdir=workdir)
+            for pattern in ("test_verl_lifecycle.py", "test_diagnosis_timing.py"):
+                run(f"installed-{pattern}", [sys.executable, "-m", "unittest", "discover", "-s", ROOT / "tests",
+                    "-p", pattern, "-v"], child_env=installed_env, workdir=workdir)
+            run("installed-evaluator-tests", [sys.executable, "-m", "unittest", "discover",
+                                              "-s", ROOT / "tests", "-p", "test_heldout_once.py", "-v"],
+                child_env=installed_env, workdir=workdir)
+            for case, cost_field, cost in (
+                ("critic-backend", "ppo_branch_allocated_gpu_seconds", 30),
+                ("small-to-large", "gpu_seconds_for_four_trial_allocation", 60),
+            ):
+                replay = run(f"installed-replay-{case}", [entrypoint, "replay-example", case],
+                             child_env=installed_env, workdir=workdir)
+                report = json.loads(replay.stdout)
+                if report["status"] != "synthetic_packet_consistent" or report[cost_field] != cost:
+                    raise RuntimeError(f"{case}: unexpected bundled replay result")
+            synthetic_case = ROOT / "src/rl_fault_proxy/data/critic_backend.json"
+            changed = json.loads(synthetic_case.read_bytes())
+            changed["preflight"]["baseline"]["matches"] = True
+            changed_case = workdir / "contradictory-critic-receipt.json"
+            changed_case.write_text(json.dumps(changed))
+            negative = run("installed-synthetic-ppo-negative", [entrypoint, "replay-example",
+                           "critic-backend", "--receipt", changed_case], expected=2,
+                           child_env=installed_env, workdir=workdir)
+            if "disagrees with observed call" not in negative.stderr:
+                raise RuntimeError("synthetic PPO negative control failed for an unexpected reason")
+            summary["wheel"] = {"filename": wheels[0].name,
+                                "sha256": hashlib.sha256(wheels[0].read_bytes()).hexdigest()}
+            run("installed-cli", [target / "bin/rl-fault-proxy", "verify-import", out / "import-healthy",
+                                  "--source-run-dir", out / "native-healthy/probe-run"],
+                child_env=installed_env, workdir=workdir)
+            run("installed-events-cli", [target / "bin/rl-fault-proxy", "verify-events", out / "event-import-healthy",
+                                         "--source-trace", out / "events-healthy/events.jsonl"],
+                child_env=installed_env, workdir=workdir)
+            run("installed-verl-cli", [target / "bin/rl-fault-proxy", "verify-verl", out / "verl-import-healthy",
+                                       "--source-log", out / "verl-healthy/metrics.jsonl"],
+                child_env=installed_env, workdir=workdir)
+        if source_identity() != identity:
+            raise RuntimeError("source changed during validation")
+        summary["status"] = "passed"
+    except Exception as exc:
+        summary.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+    finally:
+        (out / "validation-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps({key: value for key, value in summary.items() if key != "steps"}))
+
+
+if __name__ == "__main__":
+    main()

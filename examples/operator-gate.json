@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "operator": "synthetic_masked_norm",
+  "role": "actor",
+  "source": "cpu_example",
+  "atol": 1e-05,
+  "rtol": 1e-05,
+  "cases": [
+    {
+      "id": "masked",
+      "stage": "forward_backward",
+      "tags": [
+        "masked"
+      ],
+      "inputs": {
+        "x": {
+          "sha256": "synthetic-masked-bytes",
+          "shape": [
+            2
+          ],
+          "dtype": "float32",
+          "layout": "contiguous",
+          "requires_grad": true
+        },
+        "mask": {
+          "sha256": "synthetic-masked-mask",
+          "shape": [
+            2
+          ],
+          "dtype": "bool",
+          "layout": "contiguous",
+          "requires_grad": false
+        }
+      },
+      "input_sha256": "326a96255170f38f04c523c68f15f83efc21a169665178c54e297e507dd9f63f",
+      "oracle": {
+        "input_sha256": "326a96255170f38f04c523c68f15f83efc21a169665178c54e297e507dd9f63f",
+        "forward": {
+          "shape": [
+            2
+          ],
+          "values": [
+            0.0,
+            1.0
+          ]
+        },
+        "gradients": {
+          "x": {
+            "shape": [
+              2
+            ],
+            "values": [
+              0.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "input_sha256": "326a96255170f38f04c523c68f15f83efc21a169665178c54e297e507dd9f63f",
+        "forward": {
+          "shape": [
+            2
+          ],
+          "values": [
+            0.0,
+            1.0
+          ]
+        },
+        "gradients": {
+          "x": {
+            "shape": [
+              2
+            ],
+            "values": [
+              0.0,
+              1.0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "boundary",
+      "stage": "forward_backward",
+      "tags": [
+        "boundary"
+      ],
+      "inputs": {
+        "x": {
+          "sha256": "synthetic-boundary-bytes",
+          "shape": [
+            2
+          ],
+          "dtype": "float32",
+          "layout": "contiguous",
+          "requires_grad": true
+        },
+        "mask": {
+          "sha256": "synthetic-boundary-mask",
+          "shape": [
+            2
+          ],
+          "dtype": "bool",
+          "layout": "contiguous",
+          "requires_grad": false
+        }
+      },
+      "input_sha256": "439da5dd6061268b1a413a6561f02c64aa5b134baceca7d5fa37f78bf1172364",
+      "oracle": {
+        "input_sha256": "439da5dd6061268b1a413a6561f02c64aa5b134baceca7d5fa37f78bf1172364",
+        "forward": {
+          "shape": [
+            2
+          ],
+          "values": [
+            -1.0,
+            1.0
+          ]
+        },
+        "gradients": {
+          "x": {
+            "shape": [
+              2
+            ],
+            "values": [
+              0.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "input_sha256": "439da5dd6061268b1a413a6561f02c64aa5b134baceca7d5fa37f78bf1172364",
+        "forward": {
+          "shape": [
+            2
+          ],
+          "values": [
+            -1.0,
+            1.0
+          ]
+        },
+        "gradients": {
+          "x": {
+            "shape": [
+              2
+            ],
+            "values": [
+              0.0,
+              1.0
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

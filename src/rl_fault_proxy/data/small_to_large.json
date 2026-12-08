@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "case": "small-to-large",
+  "origin": "synthetic",
+  "model": "synthetic-transformer",
+  "revision": "1111111111111111111111111111111111111111",
+  "source_summary_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "candidate_layers": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21
+  ],
+  "fault_iteration": 4,
+  "planned_updates": 6,
+  "allocation": {
+    "elapsed_s": 60,
+    "gpu_count": 1
+  },
+  "trials": {
+    "reference-healthy": {
+      "parameter_count": 1000,
+      "peak_allocated_bytes": 3000,
+      "wall_time_s": 20,
+      "updates": 6,
+      "first_nonfinite_iteration": null,
+      "checkpoint_reload_verified": true,
+      "distinct_rewards": [
+        0.1
+      ]
+    },
+    "candidate-healthy": {
+      "parameter_count": 600,
+      "peak_allocated_bytes": 2000,
+      "wall_time_s": 10,
+      "updates": 6,
+      "first_nonfinite_iteration": null,
+      "checkpoint_reload_verified": true,
+      "distinct_rewards": [
+        0.1
+      ]
+    },
+    "reference-injected": {
+      "parameter_count": 1000,
+      "peak_allocated_bytes": 3000,
+      "wall_time_s": 10,
+      "updates": 3,
+      "first_nonfinite_iteration": 4,
+      "checkpoint_reload_verified": true,
+      "distinct_rewards": [
+        0.1
+      ]
+    },
+    "candidate-injected": {
+      "parameter_count": 600,
+      "peak_allocated_bytes": 2000,
+      "wall_time_s": 15,
+      "updates": 3,
+      "first_nonfinite_iteration": 4,
+      "checkpoint_reload_verified": true,
+      "distinct_rewards": [
+        0.1
+      ]
+    }
+  }
+}

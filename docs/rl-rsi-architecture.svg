@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1090" viewBox="0 0 1440 1090" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">RL RunCheck ownership and handoffs</title>
+  <desc id="diagram-desc">The experiment owner approves and submits a pinned run. The training framework owns model state and executes rollout, reward, updates, and weight publication. Adapters bind raw observations and accounting records to the same run. RL RunCheck recomputes checks from those receipts. A candidate that passes development checks goes to a separate evaluator for a one-time held-out decision before target retesting. The owner controls further runs and adoption. Missing evidence and failed checks return to the owner. Slime recovery integration is planned. This preview ships synthetic checks.</desc>
+  <defs>
+    <style>
+      text { font-family: "Arial", sans-serif; fill: #24282e; }
+      .title { font-size: 42px; font-weight: 700; letter-spacing: -.65px; }
+      .sub { font-size: 20px; fill: #505963; }
+      .label { font-size: 14px; font-weight: 700; letter-spacing: 1.5px; fill: #4f5963; }
+      .role { font-size: 22px; font-weight: 700; }
+      .role-compact { font-size: 19px; font-weight: 700; }
+      .action { font-size: 23px; font-weight: 700; }
+      .detail { font-size: 17px; }
+      .muted { font-size: 17px; fill: #4f5963; }
+      .term { font-size: 17px; font-weight: 700; }
+      .handoff { font-size: 20px; font-weight: 700; }
+      .rule { fill: none; stroke: #cbd1d6; stroke-width: 1; }
+      .flow { fill: none; stroke: #64737f; stroke-width: 1.75; marker-end: url(#down); }
+      .return { fill: none; stroke: #a13d39; stroke-width: 1.8; stroke-dasharray: 5 4; }
+      .return-text { font-size: 16px; font-weight: 700; fill: #9a3935; }
+    </style>
+    <marker id="down" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#64737f" stroke-width="1.5"/>
+    </marker>
+    <marker id="back" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#a13d39" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="1090" fill="#fff"/>
+  <text x="66" y="67" class="title">RL RunCheck ownership and handoffs</text>
+  <text x="67" y="105" class="sub">The framework trains. RunCheck checks the evidence. The owner decides what to run and adopt.</text>
+
+  <text x="66" y="156" class="label">ROLE</text>
+  <text x="322" y="156" class="label">RESPONSIBILITY</text>
+  <text x="1110" y="156" class="label">HANDOFF</text>
+  <rect x="52" y="172" width="1322" height="823" fill="#f7f8f9"/>
+  <rect x="52" y="301" width="1322" height="170" fill="#fff"/>
+  <rect x="52" y="688" width="1322" height="126" fill="#fff"/>
+  <path d="M52 172 H1374 M52 301 H1374 M52 471 H1374 M52 688 H1374 M52 814 H1374 M52 995 H1374" class="rule"/>
+  <path d="M1083 172 V995" class="rule"/>
+
+  <g id="flow-between-roles">
+    <path d="M291 214 V321" class="flow"/>
+    <path d="M291 344 V491" class="flow"/>
+    <path d="M291 514 V693" class="flow"/>
+    <path d="M291 716 V834" class="flow"/>
+    <circle cx="291" cy="204" r="5" fill="#64737f"/>
+    <circle cx="291" cy="334" r="5" fill="#64737f"/>
+    <circle cx="291" cy="504" r="5" fill="#64737f"/>
+    <circle cx="291" cy="706" r="5" fill="#64737f"/>
+    <circle cx="291" cy="847" r="5" fill="#64737f"/>
+  </g>
+
+  <g id="experiment-owner">
+    <text x="66" y="211" class="role">Experiment owner</text>
+    <text x="66" y="238" class="muted">Approves and submits</text>
+    <text x="66" y="264" class="muted">User or agent may propose</text>
+    <text x="322" y="211" class="action">Freeze the comparison and preflight the job</text>
+    <text x="322" y="240" class="detail">Fix the task, thresholds, budget, control or holdout, and allowed changes.</text>
+    <text x="322" y="264" class="detail">Pin the checkpoint, token and reward inputs, group size, data, code, image, and precision.</text>
+    <text x="322" y="288" class="detail">Choose a same-family proxy or target replay. Pin actor/rollout topology, devices, and stop rules.</text>
+    <text x="1110" y="211" class="handoff">Pinned run package</text>
+    <text x="1110" y="240" class="muted">Manifest, proxy recipe, run lock</text>
+    <text x="1110" y="264" class="muted">Run ID, ranks, digest, milestones</text>
+  </g>
+
+  <g id="upstream-execution">
+    <text x="66" y="341" class="role">Training framework</text>
+    <text x="66" y="368" class="muted">Owns trainer and device</text>
+    <text x="66" y="391" class="muted">state and recovery</text>
+    <text x="322" y="341" class="action">Executes RL in verl or verl-omni</text>
+    <text x="322" y="373" class="term">Rollout sampling → Reward and rules → Actor update → Weight publication</text>
+    <text x="322" y="398" class="detail">The next batch uses the published policy version. The recipe may use reference scoring or KL.</text>
+    <text x="322" y="422" class="detail">PPO adds a critic and value update, with GAE as configured.</text>
+    <text x="322" y="449" class="muted">Capture GRPO and PPO receipts from your own stack. Slime recovery is a separate integration.</text>
+    <text x="1110" y="341" class="handoff">Raw run artifacts</text>
+    <text x="1110" y="370" class="muted">Policy versions, traces, tokens</text>
+    <text x="1110" y="394" class="muted">Scores, groups, loss, gradients</text>
+    <text x="1110" y="418" class="muted">Optimizer state and checkpoints</text>
+  </g>
+
+  <g id="evidence-adapters">
+    <text x="66" y="511" class="role">Evidence adapters</text>
+    <text x="66" y="538" class="muted">Import independent inputs</text>
+    <text x="322" y="511" class="action">Bind observations to the run and source artifacts</text>
+    <text x="322" y="542" class="term">Train–rollout parity</text>
+    <text x="322" y="566" class="detail">Per-token logprobs, precision and scales,</text>
+    <text x="322" y="588" class="detail">operator_gate and weight receipts</text>
+    <text x="322" y="608" class="muted">Caller-provided parity collector</text>
+    <text x="322" y="634" class="term">State and task quality</text>
+    <text x="322" y="654" class="detail">Checkpoint, optimizer, cursor, and paired results</text>
+    <text x="322" y="673" class="detail">from a separate evaluation process</text>
+    <text x="710" y="542" class="term">Performance and events</text>
+    <text x="710" y="566" class="detail">Profiler and event timelines by rollout, rank,</text>
+    <text x="710" y="588" class="detail">and stage, including recovery and publication</text>
+    <text x="710" y="608" class="muted">Caller runtime observer · import-events</text>
+    <text x="710" y="634" class="term">Resource accounting</text>
+    <text x="710" y="654" class="detail">Slurm parent jobs and all attempts, AllocTRES,</text>
+    <text x="710" y="673" class="detail">accelerator-hours, gaps · allocation-cost</text>
+    <text x="1110" y="511" class="handoff">Versioned run receipts</text>
+    <text x="1110" y="540" class="muted">Run ID, source digests, versions</text>
+    <text x="1110" y="564" class="muted">Collection scope and gaps</text>
+  </g>
+
+  <g id="runcheck-core">
+    <text x="66" y="713" class="role">RunCheck core</text>
+    <text x="66" y="740" class="muted">Development checks</text>
+    <text x="66" y="764" class="muted" style="font-size:16px">check-launch · select-probes</text>
+    <text x="66" y="788" class="muted">compare-performance</text>
+    <text x="322" y="713" class="action">Locate the first mismatch and check the whole run</text>
+    <text x="322" y="742" class="detail">Check launch, first update, gradients, resampling after publish, and complete groups.</text>
+    <text x="322" y="766" class="detail">Recompute task quality and end-to-end cost. Lock passing recipes and receipts.</text>
+    <text x="322" y="793" class="return-text">A failed check or evidence gap returns to the owner for more checks.</text>
+    <text x="1110" y="713" class="handoff">Frozen candidate</text>
+    <text x="1110" y="742" class="muted">Passing recipes and receipts</text>
+    <text x="1110" y="766" class="muted">go to the independent evaluator.</text>
+  </g>
+
+  <g id="evaluation-and-decision">
+    <text x="66" y="854" class="role-compact">Independent evaluator</text>
+    <text x="66" y="880" class="role-compact">and experiment owner</text>
+    <text x="322" y="854" class="action">Evaluate the frozen candidate, then decide what to run</text>
+    <text x="322" y="883" class="detail"><tspan font-weight="700">Evaluator</tspan><tspan dx="14">Uses heldout_once with fixed tasks and a healthy control.</tspan></text>
+    <text x="322" y="912" class="detail"><tspan font-weight="700">Owner</tspan><tspan dx="14">Keeps the baseline, asks for evidence, or retests a passing candidate on target hardware.</tspan></text>
+    <text x="322" y="938" class="detail">Target retests use the original model, topology, failure stage, and healthy control.</text>
+    <text x="322" y="965" class="detail">The owner decides whether to adopt after reviewing the target results.</text>
+    <text x="1110" y="854" class="handoff">Decision and next run</text>
+    <text x="1110" y="883" class="muted">Independent verdict and</text>
+    <text x="1110" y="907" class="muted">next-experiment recommendation</text>
+  </g>
+
+  <g id="feedback-to-owner">
+    <path d="M52 789 H31 M52 971 H31 V237 H61" class="return" marker-end="url(#back)"/>
+    <text x="66" y="1023" class="return-text">Feed missed faults, regressions, and candidate recipes into the next run.</text>
+  </g>
+  <text x="66" y="1056" class="muted">The preview ships synthetic checks. Native readback, late faults, cross-device behavior, and long-run quality need target evidence.</text>
+</svg>

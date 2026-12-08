@@ -1,0 +1,14 @@
+{
+  "model": {"id": "source-only-interface-replay", "revision": "no-checkpoint"},
+  "components": [{
+    "name": "vllm-ascend",
+    "role": "weights",
+    "git_checkout": ".",
+    "git_ref": "refs/tags/v0.23.0",
+    "dependency_files": ["requirements.txt"],
+    "source": [{
+      "path": "vllm_ascend/worker/worker.py",
+      "symbols": ["NPUWorker.start_weight_update", "NPUWorker.update_weights", "NPUWorker.finish_weight_update"]
+    }]
+  }]
+}

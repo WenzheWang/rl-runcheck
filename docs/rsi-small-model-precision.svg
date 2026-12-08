@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="840" viewBox="0 0 1440 840" role="img" aria-labelledby="title desc">
+  <title id="title">Choose a fault-preserving proxy and validate low precision</title>
+  <desc id="desc">First choose a smaller model, target-condition replay, or selective layer pruning based on which approach retains the fault trigger. Compare healthy, faulty, and fixed runs. From a fixed BF16 baseline, test MXFP8 and MXFP4 separately, and check native operators, weight readback, and an actual RL update before target acceptance.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#536171"/>
+    </marker>
+    <style>
+      text {font-family: Arial, sans-serif; fill: #1c2835}
+      .title {font-size: 39px; font-weight: 700}
+      .subtitle {font-size: 22px; fill: #465362}
+      .section {font-size: 23px; font-weight: 700}
+      .head {font-size: 20px; font-weight: 700}
+      .body {font-size: 17px; fill: #394958}
+      .small {font-size: 16px; fill: #394958}
+      .label {font-size: 15px; font-weight: 700; letter-spacing: .8px; fill: #536171}
+      .accent {fill: #9a3636}
+      .rule {stroke: #cbd3dd; stroke-width: 1.4}
+      .rail {fill: none; stroke: #536171; stroke-width: 1.8}
+      .edge {fill: none; stroke: #536171; stroke-width: 1.8; marker-end: url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1440" height="840" fill="#fff"/>
+  <text x="48" y="62" class="title">Choose a fault-preserving proxy and validate low precision</text>
+  <text x="48" y="100" class="subtitle">Select the smallest test that preserves the trigger, then verify the changed component on target.</text>
+
+  <g id="proxy-selection">
+    <rect x="48" y="128" width="1344" height="303" rx="12" fill="#f3f5f8"/>
+    <text x="72" y="166" class="section">Choose a test for each fault trigger</text>
+    <text x="72" y="193" class="body">Freeze stage, shape, routing and Top-K, precision, update scope, shards, topology, and long-run exposure.</text>
+
+    <text x="720" y="231" class="head" text-anchor="middle">Which conditions must survive?</text>
+    <path d="M720 240V255 M270 255H1170" class="rail"/>
+    <path d="M270 255V279" class="edge"/>
+    <path d="M720 255V279" class="edge"/>
+    <path d="M1170 255V279" class="edge"/>
+
+    <g id="same-architecture">
+      <text x="80" y="306" class="head">Same-architecture smaller model</text>
+      <text x="80" y="332" class="body">Reuse compatible weights or a LoRA recipe.</text>
+      <text x="80" y="357" class="body">Check that the updates and trigger survive.</text>
+    </g>
+    <g id="target-replay">
+      <text x="528" y="306" class="head">Replay required target conditions</text>
+      <text x="528" y="332" class="body">Retain original shapes, expert contention, ranks, and lengths.</text>
+      <text x="528" y="357" class="body">For late faults, resume from the pre-fault checkpoint.</text>
+    </g>
+    <g id="selective-cut">
+      <text x="1015" y="306" class="head">Prune nonessential layers</text>
+      <text x="1015" y="332" class="body">Retain implicated layers, experts, and maps.</text>
+      <text x="1015" y="357" class="body">Restore online behavior if replay falls short.</text>
+    </g>
+    <path d="M72 376H1368" class="rule"/>
+    <text x="72" y="405" class="small">Compare healthy, faulty, and fixed cases. If the trigger disappears, restore target conditions. Count proxy, diagnosis, and retest costs.</text>
+  </g>
+
+  <g id="precision-validation">
+    <text x="48" y="472" class="section">Test MXFP8 and MXFP4 separately against BF16</text>
+    <text x="48" y="500" class="body">Change one component at a time and preserve the control, even if the low-precision path fails.</text>
+
+    <g id="bf16-control">
+      <text x="48" y="556" class="head">BF16 control</text>
+      <text x="48" y="583" class="body">Fix tokens, masks, policy,</text>
+      <text x="48" y="606" class="body">and effective updates.</text>
+    </g>
+    <path d="M235 565H273V541 M273 565V595" class="rail"/>
+    <path d="M273 541H307" class="edge"/>
+    <path d="M273 595H307" class="edge"/>
+    <rect x="314" y="522" width="107" height="39" rx="6" fill="#f3f5f8"/>
+    <rect x="314" y="576" width="107" height="39" rx="6" fill="#f3f5f8"/>
+    <text x="367.5" y="548" class="head" text-anchor="middle">MXFP8</text>
+    <text x="367.5" y="602" class="head" text-anchor="middle">MXFP4</text>
+    <path d="M428 541H480" class="edge"/>
+    <path d="M428 595H480" class="edge"/>
+
+    <g id="checks-for-each-format">
+      <rect x="491" y="518" width="577" height="121" rx="7" fill="#f3f5f8"/>
+      <text x="511" y="547" class="head">Run the same checks for each format</text>
+      <text x="511" y="573" class="body">1. Verify layout, block and scale, forward, and required gradients.</text>
+      <text x="511" y="597" class="body">2. Compare sender and independent worker readback after weight swap.</text>
+      <text x="511" y="621" class="body">3. Check fixed-token logprobs, loss, reward, and a real update.</text>
+    </g>
+    <path d="M1080 578H1110" class="edge"/>
+
+    <g id="target-acceptance">
+      <text x="1121" y="550" class="head accent">Accept on target hardware</text>
+      <text x="1121" y="577" class="body">Require native kernels, real</text>
+      <text x="1121" y="601" class="body">shards, held-out quality, and</text>
+      <text x="1121" y="625" class="body">end-to-end cost to target.</text>
+    </g>
+
+    <text x="48" y="671" class="small">Record storage, multiply, accumulation, gradient, and optimizer precision, plus scale axis, granularity, and refresh.</text>
+    <text x="48" y="698" class="small">Keep raw tensors and digests, per-token comparisons, update receipts, and costs. On failure, revisit the first discrepant stage.</text>
+  </g>
+
+  <g id="measured-scope">
+    <rect x="48" y="721" width="1344" height="95" rx="7" fill="#f8eeed"/>
+    <text x="68" y="752" class="label accent">PREVIEW SCOPE</text>
+    <text x="259" y="751" class="body">Worker evidence · Check caller-supplied weight and scale readback and same-token scores.</text>
+    <text x="259" y="776" class="body">MXFP4 · Offline checks of weight blocks and scale layout.</text>
+    <text x="259" y="801" class="body">Native acceptance · Collect actor operands, independent worker readback, and a real RL update.</text>
+  </g>
+</svg>
