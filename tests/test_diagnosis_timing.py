@@ -35,6 +35,16 @@ class DiagnosisTimingTest(TestCase):
     def score(self):
         return score(self.protocol, json.dumps(self.report).encode(), self.accounting)
 
+    def set_v2_protocol(self, *, wall=30, device_seconds=12):
+        protocol = json.loads(self.protocol)
+        protocol["schema_version"] = 2
+        protocol["resource"] = "gres/gpu"
+        for case in protocol["cases"]:
+            case["limits"] = {"max_wall_s": wall, "max_device_seconds": device_seconds}
+        self.protocol = json.dumps(protocol).encode()
+        self.report["schema_version"] = 2
+        self.report["protocol_sha256"] = sha256(self.protocol).hexdigest()
+
     def test_distinguishes_alarm_localization_and_failed_job_cost(self):
         result = self.score()
         baseline = result["arms"]["baseline"]
@@ -104,3 +114,124 @@ class DiagnosisTimingTest(TestCase):
         self.report["runs"].pop()
         with self.assertRaisesRegex(ContractError, "exactly one record"):
             self.score()
+
+    def test_v1_report_has_no_budget_fields(self):
+        result = self.score()
+        self.assertEqual(result["schema_version"], 1)
+        self.assertNotIn("budget_status", result)
+        for arm in result["arms"].values():
+            self.assertNotIn("budget_status", arm)
+            for case in arm["cases"]:
+                self.assertTrue({"limits", "allocations", "budget_status", "budget_reasons"}.isdisjoint(case))
+
+    def test_v2_scores_each_arm_against_same_limits_and_excludes_shared_history(self):
+        self.set_v2_protocol()
+        result = self.score()
+        self.assertEqual(result["schema_version"], 2)
+        self.assertEqual(result["budget_status"], "within_limits")
+        self.assertEqual(result["shared_history"]["total_device_seconds"], 5)
+        for arm, used in (("baseline", 12), ("candidate", 1)):
+            with self.subTest(arm=arm):
+                summary = result["arms"][arm]
+                self.assertEqual(summary["budget_status"], "within_limits")
+                fault, healthy = summary["cases"]
+                self.assertEqual(fault["wall_s"], 30)
+                self.assertEqual(fault["limits"], {"max_wall_s": 30, "max_device_seconds": 12})
+                self.assertEqual(fault["allocations"]["total_device_seconds"], used)
+                self.assertEqual(fault["budget_status"], "within_limits")
+                self.assertEqual(fault["budget_reasons"], [])
+                self.assertEqual(healthy["allocations"]["total_device_seconds"], 0)
+
+    def test_v2_cannot_change_the_frozen_resource_on_replay(self):
+        self.set_v2_protocol(device_seconds=7)
+        self.assertEqual(self.score()["budget_status"], "over_limit")
+        with self.assertRaisesRegex(ContractError, "resource differs"):
+            score(self.protocol, json.dumps(self.report).encode(), self.accounting, resource="gres/npu")
+
+    def test_v2_reports_wall_breach_even_without_accounting(self):
+        self.set_v2_protocol(wall=29)
+        self.accounting = None
+        result = self.score()
+        baseline = result["arms"]["baseline"]
+        case = baseline["cases"][0]
+        self.assertEqual(result["budget_status"], "over_limit")
+        self.assertEqual(baseline["budget_status"], "over_limit")
+        self.assertEqual(case["budget_status"], "over_limit")
+        self.assertEqual(case["budget_reasons"], ["wall_s_exceeds_limit", "allocation_accounting_incomplete"])
+        self.assertEqual(case["first_correct_location_s"], 20)
+
+    def test_v2_reports_device_breach_from_complete_or_partial_accounting(self):
+        self.set_v2_protocol(device_seconds=7)
+        complete = self.accounting
+        for accounting, expected_total, reasons in (
+            (complete, 12, ["device_seconds_exceeds_limit"]),
+            (complete.replace(b"12|COMPLETED|2|cpu=1,gres/gpu=2", b"12|COMPLETED|2|Unknown"), None,
+             ["device_seconds_exceeds_limit", "allocation_accounting_incomplete"]),
+        ):
+            with self.subTest(expected_total=expected_total):
+                self.accounting = accounting
+                result = self.score()
+                self.assertEqual(result["budget_status"], "over_limit")
+                case = result["arms"]["baseline"]["cases"][0]
+                self.assertEqual(case["allocations"]["total_device_seconds"], expected_total)
+                self.assertEqual(case["budget_status"], "over_limit")
+                self.assertEqual(case["budget_reasons"], reasons)
+                self.assertEqual(result["arms"]["candidate"]["budget_status"], "within_limits")
+
+    def test_v2_incomplete_accounting_cannot_establish_compliance(self):
+        self.set_v2_protocol()
+        partial = self.accounting.replace(b"12|COMPLETED|2|cpu=1,gres/gpu=2", b"12|RUNNING|2|cpu=1,gres/gpu=2")
+        for accounting in (None, partial):
+            with self.subTest(accounting=accounting):
+                self.accounting = accounting
+                result = self.score()
+                self.assertEqual(result["budget_status"], "unverified")
+                baseline = result["arms"]["baseline"]
+                self.assertEqual(baseline["budget_status"], "unverified")
+                fault, healthy = baseline["cases"]
+                self.assertEqual(fault["budget_status"], "unverified")
+                self.assertEqual(fault["budget_reasons"], ["allocation_accounting_incomplete"])
+                self.assertIsNone(fault["allocations"]["total_device_seconds"])
+                self.assertEqual(healthy["budget_status"], "within_limits")
+
+    def test_v2_accepts_zero_device_limit_and_checks_frozen_bytes(self):
+        self.set_v2_protocol(device_seconds=0)
+        result = self.score()
+        for arm in result["arms"].values():
+            fault, healthy = arm["cases"]
+            self.assertEqual(fault["budget_reasons"], ["device_seconds_exceeds_limit"])
+            self.assertEqual(healthy["budget_status"], "within_limits")
+        self.protocol += b"\n"
+        with self.assertRaisesRegex(ContractError, "do not match"):
+            self.score()
+
+    def test_v2_rejects_malformed_versions_and_limits(self):
+        self.set_v2_protocol()
+        valid = self.protocol
+        for version in (True, 2.0, "2", 3):
+            with self.subTest(protocol_version=version):
+                protocol = json.loads(valid)
+                protocol["schema_version"] = version
+                with self.assertRaisesRegex(ContractError, "unsupported diagnosis protocol"):
+                    score(json.dumps(protocol).encode(), b"", None)
+        for version in (True, 1, 2.0, "2", 3):
+            with self.subTest(observation_version=version):
+                self.report["schema_version"] = version
+                with self.assertRaisesRegex(ContractError, "do not match"):
+                    self.score()
+        for key, values in (("max_wall_s", (0, -1, True, 1e309)),
+                            ("max_device_seconds", (-1, True, 1e309)),
+                            ("extra", (1,))):
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    protocol = json.loads(valid)
+                    protocol["cases"][0]["limits"][key] = value
+                    with self.assertRaises(ContractError):
+                        score(json.dumps(protocol).encode(), b"", None)
+        for key in ("limits", "max_wall_s", "max_device_seconds"):
+            with self.subTest(missing=key):
+                protocol = json.loads(valid)
+                case = protocol["cases"][0]
+                del (case if key == "limits" else case["limits"])[key]
+                with self.assertRaisesRegex(ContractError, "missing"):
+                    score(json.dumps(protocol).encode(), b"", None)

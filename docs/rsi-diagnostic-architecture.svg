@@ -69,7 +69,7 @@
   <path d="M985 284V368M985 398V488" class="rule"/>
   <circle cx="985" cy="279" r="4" fill="#566064"/>
   <text x="1007" y="285" class="head">Freeze the comparison</text>
-  <text x="1007" y="311" class="body">Lock original process, policy, and budget.</text>
+  <text x="1007" y="311" class="body">Lock process, policy, wall and card budgets.</text>
   <text x="1007" y="336" class="body">Split holdouts by source job and fault type.</text>
 
   <path d="M985 346V374" class="route planned"/>
@@ -81,7 +81,7 @@
   <path d="M985 456V481" class="route planned"/>
   <circle cx="985" cy="496" r="4" fill="#993c34"/>
   <text x="1007" y="502" class="head accent">Owner approves validated scope</text>
-  <text x="1007" y="529" class="body">Compare errors, localization time, and cost.</text>
+  <text x="1007" y="529" class="body">Verify budgets, then compare errors and time.</text>
   <text x="1007" y="554" class="body">Verify target quality before wider reuse.</text>
   <path d="M1202 563V672H784V607" class="feedback planned"/>
   <text x="1003" y="696" class="note accent" text-anchor="middle">Widen the recorded scope only after approval</text>

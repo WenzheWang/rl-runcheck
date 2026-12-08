@@ -2,6 +2,8 @@
 
 ## 0.2.0rc1 local candidate
 
+- Validate a predeclared wall-time and accelerator-seconds budget for each arm of a diagnosis comparison. Protocol v2 reports known breaches and incomplete accounting while preserving v1 replay.
+
 - Audit pinned RL-Kernel worker reports for recorded dispatch and fallback. Replay the 200-update Qwen3-8B H100 and MI300X archives to recompute exact-logprob mismatches and descriptive timing.
 - Reproduce a BF16 Qwen2.5-0.5B-Instruct long-context forward with physical CP2/TP2 on four A800 GPUs. Compare every response token with an unsharded reference and run a tail-error control.
 

@@ -31,6 +31,18 @@ These references identify integration boundaries. They establish neither cross-m
 
 ## Operator and engine baselines
 
+### Readouts to reuse
+
+| Upstream | What to import into RunCheck |
+| --- | --- |
+| [MindStudio msProbe UWC](https://mindstudio-docs-master.readthedocs.io/zh-cn/latest/msprobe/docs/zh/user_guide/rl_weight_consistency_verify/) | Reuse staged weight comparisons and load observations. Record the observed shard and coverage. Compare active weights on fresh requests and across refreshes when investigating late buffer reuse. |
+| [NVIDIA Dynamo 1.7.1](https://docs.nvidia.com/dynamo/v1.7.1/reinforcement-learning/rollout-weight-updates#validate-the-complete-update) | Use the selected-worker inventory, target version, refresh and first-request evidence. Correlate the trace with worker tensor receipts where version labels alone are insufficient. |
+| [verl RL-Insight 0.4.0](https://github.com/verl-project/rl-insight/releases/tag/v0.4.0) and [NeMo RL spans](https://docs.nvidia.com/nemo/rl/latest/observability/span-groups.html) | Reuse run identity, phase timestamps and rollout policy versions. Preserve their source and clock scope when pairing with a separate worker or scheduler receipt. |
+| [Ascend msprof-analyze](https://gitcode.com/Ascend/msprof-analyze) and [MindStudio Insight](https://msinsight.readthedocs.io/zh-cn/26.1.0/zh/user_guide/system_tuning.html) | Use operator, collective and RL phase profiling to choose a probe. Test a performance claim with matched complete updates and their actual workloads. |
+| [Microsoft Post-Training Toolkit](https://github.com/microsoft/post-training-toolkit) and [AutoRL](https://arxiv.org/html/2611.17790v1) | Compare alerts or recipe-repair decisions against a fixed troubleshooting procedure on shared held-out cases. Score intervention quality, time and allocation cost separately. |
+
+These are upstream interfaces or experimental baselines. A RunCheck adapter needs a pinned export, a representative clean and faulty pair, and a replay test with the intended runtime identity.
+
 | Project | What to use in an evaluation | Evidence boundary |
 |---|---|---|
 | [RL-Kernel v0.1.1](https://github.com/RL-Align/RL-Kernel/releases/tag/v0.1.1) with [vime](https://github.com/vllm-project/vime) | Hold the model, token IDs, and weight version fixed. Compare native execution with the selected kernel and record dispatch, fallback, operator accuracy, and complete update latency. | Qwen3-8B BF16 is a published vime/vLLM/Megatron reference. The [pinned 200-update archive replays](rl-kernel-acceptance.md) report separate H100 and MI300X results and disclose which performance comparisons the recorded conditions support. Target Ascend and MoE routes need their own evidence. |

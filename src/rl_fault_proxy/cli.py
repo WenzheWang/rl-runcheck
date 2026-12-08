@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     timing.add_argument("protocol", type=Path)
     timing.add_argument("submissions", type=Path)
     timing.add_argument("--sacct", type=Path)
-    timing.add_argument("--resource", default="gres/gpu")
+    timing.add_argument("--resource", help="allocation resource (default: v2 protocol resource or gres/gpu)")
     layout = commands.add_parser("plan-layout", help="check role topology, proxy alignment and rank HBM assumptions")
     layout.add_argument("spec", type=Path)
     canary = commands.add_parser("check-launch", help="check one ordered and version-bound RL startup canary")

@@ -8,16 +8,25 @@ from .contracts import ContractError, nonempty, number, object_keys, parse_json,
 
 
 def _cases(protocol):
-    object_keys(protocol, {"schema_version", "arms", "cases", "shared_parent_jobs"}, set(), "protocol")
-    if protocol["schema_version"] != 1:
+    version = protocol.get("schema_version")
+    if type(version) is not int or version not in (1, 2):
         raise ContractError("unsupported diagnosis protocol")
+    protocol_fields = {"schema_version", "arms", "cases", "shared_parent_jobs"}
+    if version == 2:
+        protocol_fields.add("resource")
+    object_keys(protocol, protocol_fields, set(), "protocol")
+    if version == 2 and protocol["resource"] not in ("gres/gpu", "gres/npu"):
+        raise ContractError("protocol.resource must be gres/gpu or gres/npu")
     string_list(protocol["arms"], "protocol.arms")
     string_list(protocol["shared_parent_jobs"], "protocol.shared_parent_jobs")
     if len(protocol["arms"]) < 2 or not isinstance(protocol["cases"], list) or not protocol["cases"]:
         raise ContractError("diagnosis requires a paired comparison and at least one case")
     cases = {}
+    fields = {"id", "family", "source_kind", "truth", "truth_location"}
+    if version == 2:
+        fields.add("limits")
     for row in protocol["cases"]:
-        object_keys(row, {"id", "family", "source_kind", "truth", "truth_location"}, set(), "protocol case")
+        object_keys(row, fields, set(), "protocol case")
         nonempty(row["id"], "case.id")
         nonempty(row["family"], "case.family")
         if row["id"] in cases or row["source_kind"] not in ("archive", "live", "injected", "synthetic"):
@@ -26,6 +35,14 @@ def _cases(protocol):
             nonempty(row["truth_location"], "case.truth_location")
         elif row["truth"] != "healthy" or row["truth_location"] is not None:
             raise ContractError("healthy case must have null truth location")
+        if version == 2:
+            limits = row["limits"]
+            location = f"case {row['id']}.limits"
+            object_keys(limits, {"max_wall_s", "max_device_seconds"}, set(), location)
+            number(limits["max_wall_s"], f"{location}.max_wall_s")
+            if limits["max_wall_s"] <= 0:
+                raise ContractError(f"{location}.max_wall_s: expected positive number")
+            number(limits["max_device_seconds"], f"{location}.max_device_seconds", nonnegative=True)
         cases[row["id"]] = row
     return cases
 
@@ -81,13 +98,51 @@ def _account(raw, jobs, resource):
     return allocation_cost(raw, jobs, resource=resource)["summary"]
 
 
-def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | None, *, resource="gres/gpu") -> dict:
+def _budget(wall, limits, allocations):
+    reasons = []
+    if wall > limits["max_wall_s"]:
+        reasons.append("wall_s_exceeds_limit")
+    device_seconds = allocations.get("known_device_seconds", allocations["total_device_seconds"])
+    if device_seconds is not None and device_seconds > limits["max_device_seconds"]:
+        reasons.append("device_seconds_exceeds_limit")
+    if reasons:
+        status = "over_limit"
+    elif allocations["complete"]:
+        status = "within_limits"
+    else:
+        status = "unverified"
+    if not allocations["complete"]:
+        reasons.append("allocation_accounting_incomplete")
+    return {
+        "limits": limits, "allocations": allocations,
+        "budget_status": status, "budget_reasons": reasons,
+    }
+
+
+def _budget_status(rows):
+    statuses = {row["budget_status"] for row in rows}
+    if "over_limit" in statuses:
+        return "over_limit"
+    if "unverified" in statuses:
+        return "unverified"
+    return "within_limits"
+
+
+def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | None, *, resource=None) -> dict:
     protocol = parse_json(protocol_bytes, "frozen diagnosis protocol")
     cases = _cases(protocol)
+    version = protocol["schema_version"]
+    if version == 2:
+        if resource is not None and resource != protocol["resource"]:
+            raise ContractError("resource differs from frozen diagnosis protocol")
+        resource = protocol["resource"]
+    elif resource is None:
+        resource = "gres/gpu"
     digest = sha256(protocol_bytes).hexdigest()
     observations = parse_json(observations_bytes, "diagnosis submissions")
     object_keys(observations, {"schema_version", "protocol_sha256", "runs"}, set(), "observations")
-    if observations["schema_version"] != 1 or observations["protocol_sha256"] != digest:
+    if (type(observations["schema_version"]) is not int or observations["schema_version"] != version
+            or observations["protocol_sha256"] != digest):
         raise ContractError("submissions do not match the frozen protocol bytes")
     if not isinstance(observations["runs"], list):
         raise ContractError("runs must be a list")
@@ -122,6 +177,10 @@ def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | 
     summaries = {}
     for arm, rows in arms.items():
         rows.sort(key=lambda row: row["case_id"])
+        if version == 2:
+            for row in rows:
+                row.update(_budget(row["wall_s"], cases[row["case_id"]]["limits"],
+                                   _account(accounting, row["parent_jobs"], resource)))
         located = [row["first_correct_location_s"] for row in rows if row["first_correct_location_s"] is not None]
         faults = sum(row["truth"] == "fault" for row in rows)
         final_correct = sum(row["final_location_correct"] for row in rows)
@@ -140,6 +199,8 @@ def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | 
             "median_first_correct_location_s": median(located) if located else None,
             "allocations": _account(accounting, [job for row in rows for job in row["parent_jobs"]], resource),
         }
+        if version == 2:
+            summaries[arm]["budget_status"] = _budget_status(rows)
     common = set(cases)
     for rows in arms.values():
         common.intersection_update(row["case_id"] for row in rows if row["first_correct_location_s"] is not None)
@@ -153,11 +214,14 @@ def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | 
             "median_delta_from_reference_s": median(time - reference[case_id] for case_id, time in times.items())
             if times else None,
         }
-    return {
-        "schema_version": 1, "protocol_sha256": digest, "observations_sha256": sha256(observations_bytes).hexdigest(),
+    result = {
+        "schema_version": version, "protocol_sha256": digest, "observations_sha256": sha256(observations_bytes).hexdigest(),
         "accounting_sha256": sha256(accounting).hexdigest() if accounting is not None else None,
         "resource": resource, "shared_history": _account(accounting, shared, resource),
         "cases_located_by_all_arms": sorted(common),
         "paired_timing_reference": named_arms[0], "paired_timing": paired_timing,
         "arms": summaries,
     }
+    if version == 2:
+        result["budget_status"] = _budget_status(summaries.values())
+    return result
