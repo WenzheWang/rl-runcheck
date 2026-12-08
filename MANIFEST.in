@@ -3,6 +3,8 @@ recursive-include docs *.md *.svg
 include examples/mock-healthy.json examples/mock-late-failure.json examples/mxfp4-synthetic.json
 include examples/rl-layout.json examples/operator-gate.json examples/migration-vllm-ascend.json
 include examples/rl-upstreams.json examples/study-qwen05b.json
+include examples/bf16-rollout-reload/README.md examples/bf16-rollout-reload/capture.py
+include examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
 include scripts/run_hf_trial.py scripts/validate_cpu.py scripts/validate_resilience.py
 include scripts/validate_torch_loop.py scripts/validate_verl_optimizer.py
 prune artifacts

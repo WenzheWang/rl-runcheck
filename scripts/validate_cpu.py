@@ -20,11 +20,14 @@ import tarfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BF16_CASE = ROOT / "examples/bf16-rollout-reload"
 
 
 def source_identity():
     files = sorted([*ROOT.glob("src/**/*.py"), *ROOT.glob("src/**/*.json"), *ROOT.glob("tests/**/*.py"),
-                    *ROOT.glob("examples/**/*.json"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
+                    *ROOT.glob("examples/*.json"), BF16_CASE / "README.md", BF16_CASE / "capture.py",
+                    BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
+                    *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
                     ROOT / "LICENSE", ROOT / "MANIFEST.in", ROOT / "CONTRIBUTING.md", ROOT / "CHANGELOG.md", ROOT / "SECURITY.md"])
@@ -113,6 +116,25 @@ def main():
         run("mock-healthy", cli + ["run", ROOT / "examples/mock-healthy.json", "--out", out / "mock-healthy"])
         run("mock-fault", cli + ["run", ROOT / "examples/mock-late-failure.json", "--scenario", "late_failure",
                                 "--out", out / "mock-fault"], expected=1)
+        bf16_receipt = BF16_CASE / "public-receipt.json"
+        bf16_check = [sys.executable, BF16_CASE / "check.py"]
+        bf16_replay = run("bf16-rollout-reload", bf16_check + [
+            bf16_receipt, "--packet", out / "bf16-weight-reload-packet.json"
+        ])
+        bf16_result = json.loads(bf16_replay.stdout)
+        if bf16_result["states"] != {"healthy": "aligned_weight", "fault": "stale_publication",
+                                     "repaired": "aligned_weight"}:
+            raise RuntimeError("BF16 reload case verdict mismatch")
+        incomplete = json.loads(bf16_receipt.read_text())
+        del incomplete["records"][1]["after_forward"]
+        incomplete_receipt = out / "bf16-incomplete-receipt.json"
+        incomplete_receipt.write_text(json.dumps(incomplete))
+        incomplete_packet = out / "bf16-incomplete-packet.json"
+        rejected = run("bf16-rollout-missing-readback", bf16_check + [
+            incomplete_receipt, "--packet", incomplete_packet
+        ], expected=2)
+        if "after_forward" not in rejected.stderr or incomplete_packet.exists():
+            raise RuntimeError("BF16 reload check did not reject the missing worker readback")
         for scenario, expected in (("healthy", 0), ("logprob_error", 1)):
             fixture, bundle = out / f"native-{scenario}", out / f"import-{scenario}"
             run(f"fixture-{scenario}", [sys.executable, "-m", "rl_fault_proxy.demo_probe", fixture,

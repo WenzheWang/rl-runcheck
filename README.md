@@ -87,6 +87,8 @@ python -m rl_fault_proxy.resilience run --scenario weight_interrupt --unsafe-tes
 
 For the implementation and acceptance contract, see the [simulation design](docs/resilience-design.md). For long-running resilience, reference implementations, and framework integration scope, see the [verl/slime adapters](docs/resilience-adapters.md). Run CPU validation with `python scripts/validate_resilience.py --out artifacts/resilience-validation` in an approved remote environment under the project's CPU routing policy.
 
+The [BF16 rollout reload case](examples/bf16-rollout-reload/README.md) reproduces a stale publication on a live vLLM worker and replays its receipt on CPU.
+
 ## Quick start
 
 Run these commands from the repository root with Python ≥ 3.10 and the standard library.

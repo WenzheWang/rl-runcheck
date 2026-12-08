@@ -1,0 +1,191 @@
+{
+  "schema": "bf16-rollout-reload/v1",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "config_sha256": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+  "checkpoint_sha256": {
+    "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+  },
+  "versions": {
+    "torch": "2.11.0+cu129",
+    "vllm": "0.24.0+cu129",
+    "transformers": "5.9.0",
+    "verl": "0.8.0.dev"
+  },
+  "verl_source_sha256": {
+    "sender": "83cb67d6911206d6456e8581828882ff622a254b6ba78ad82b9802d876083c86",
+    "receiver": "1b339aae30b723fc952f2a8c7220006739e8a8977c5d992c284ce64e37157060"
+  },
+  "parameter": "model.layers.0.mlp.down_proj.weight",
+  "prompt_ids": [
+    5598,
+    279,
+    2629,
+    315,
+    1378,
+    323,
+    2326,
+    25
+  ],
+  "response_ids": [
+    576,
+    4226,
+    374,
+    4236,
+    624
+  ],
+  "transport": "verl_bucketed_cuda_ipc",
+  "tp": 1,
+  "records": [
+    {
+      "case": "healthy",
+      "publication": 1,
+      "policy_version": 1,
+      "actor_sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+      "sent_sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+      "before": {
+        "worker_pid": 1,
+        "sha256": "195f2fd5f3bc96980f509c46b59180cfe3eacba58cb890381900d4c118157200",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "after": {
+        "worker_pid": 1,
+        "sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "after_forward": {
+        "worker_pid": 1,
+        "sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "logprob": {
+        "actor": [
+          -15.00959300994873,
+          -10.761747360229492,
+          -6.845602035522461,
+          -9.921384811401367,
+          -17.573253631591797
+        ],
+        "rollout": [
+          -14.97222900390625,
+          -10.725028038024902,
+          -6.839306831359863,
+          -9.997686386108398,
+          -17.696016311645508
+        ]
+      }
+    },
+    {
+      "case": "fault",
+      "publication": 2,
+      "policy_version": 1,
+      "actor_sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+      "sent_sha256": "195f2fd5f3bc96980f509c46b59180cfe3eacba58cb890381900d4c118157200",
+      "before": {
+        "worker_pid": 1,
+        "sha256": "195f2fd5f3bc96980f509c46b59180cfe3eacba58cb890381900d4c118157200",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "after": {
+        "worker_pid": 1,
+        "sha256": "195f2fd5f3bc96980f509c46b59180cfe3eacba58cb890381900d4c118157200",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "after_forward": {
+        "worker_pid": 1,
+        "sha256": "195f2fd5f3bc96980f509c46b59180cfe3eacba58cb890381900d4c118157200",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "logprob": {
+        "actor": [
+          -15.00959300994873,
+          -10.761747360229492,
+          -6.845602035522461,
+          -9.921384811401367,
+          -17.573253631591797
+        ],
+        "rollout": [
+          -2.7697091102600098,
+          -3.178945541381836,
+          -0.6055276393890381,
+          -5.702030181884766,
+          -1.609281301498413
+        ]
+      }
+    },
+    {
+      "case": "repaired",
+      "publication": 3,
+      "policy_version": 1,
+      "actor_sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+      "sent_sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+      "before": {
+        "worker_pid": 1,
+        "sha256": "195f2fd5f3bc96980f509c46b59180cfe3eacba58cb890381900d4c118157200",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "after": {
+        "worker_pid": 1,
+        "sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "after_forward": {
+        "worker_pid": 1,
+        "sha256": "06f353d0cc11c123afbd02c76490ee94be8c95bbb969cbd47b456bc5ef7abd63",
+        "dtype": "bfloat16",
+        "shape": [
+          896,
+          4864
+        ]
+      },
+      "logprob": {
+        "actor": [
+          -15.00959300994873,
+          -10.761747360229492,
+          -6.845602035522461,
+          -9.921384811401367,
+          -17.573253631591797
+        ],
+        "rollout": [
+          -14.97222900390625,
+          -10.725028038024902,
+          -6.839306831359863,
+          -9.997686386108398,
+          -17.696016311645508
+        ]
+      }
+    }
+  ]
+}
