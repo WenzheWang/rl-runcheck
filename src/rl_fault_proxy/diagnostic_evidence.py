@@ -6,14 +6,21 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 
 from .contracts import ContractError, nonempty, object_keys, parse_json
 from .forward_candidate import ProfileSource, decide
 from .launch_trace import audit_canary
+from .diffusion_step import diffusion_step_evidence
 
 
 _JOB_STATES = {"running", "completed", "failed", "cancelled", "timeout", "unknown"}
 _UNFINISHED = {"failed", "cancelled", "timeout"}
+_DIFFUSION_LEGACY = "verl-omni-diffusion-lora-a/v1"
+_DIFFUSION_BOUND = "verl-omni-diffusion-lora-a/v2"
+_DIFFUSION_MODE = "diffusion-unmerged-peft-tp1"
+_DIFFUSION_SCOPE = "one BF16 LoRA-A slice in a dense, unmerged, TP=1 adapter"
+_SAMPLE_FIELDS = {"update_id", "module", "shape", "row", "offset", "count"}
 
 
 def _read(path: Path) -> tuple[dict, str]:
@@ -104,6 +111,135 @@ def worker_evidence(receipt_path: Path, *, profile: ProfileSource = None) -> dic
                    last_verified_stage=last_verified, boundary=boundary)
 
 
+def _integer(value, where, minimum=0):
+    if type(value) is not int or value < minimum:
+        raise ContractError(f"{where}: expected integer >= {minimum}")
+
+
+def _digest(value, where):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+        raise ContractError(f"{where}: expected lowercase SHA-256")
+
+
+def _diffusion_sample(record, where):
+    for key in ("update_id", "module"):
+        nonempty(record[key], f"{where}.{key}")
+    shape = record["shape"]
+    if not isinstance(shape, list) or len(shape) != 2:
+        raise ContractError(f"{where}.shape: expected a matrix shape")
+    for dim in shape:
+        _integer(dim, f"{where}.shape dimension", 1)
+    row, offset, count = record["row"], record["offset"], record["count"]
+    _integer(row, f"{where}.row")
+    _integer(offset, f"{where}.offset")
+    _integer(count, f"{where}.count", 1)
+    if row >= shape[0] or offset + count > shape[1] or count > 64:
+        raise ContractError(f"{where}: sample is out of bounds or exceeds 64 elements")
+
+
+def diffusion_evidence(receipt_path: Path) -> dict:
+    """Replay the sampled CUDA IPC and active-adapter checks of a diffusion receipt."""
+    receipt, digest = _read(receipt_path)
+    sources = {"receipt": digest}
+    adapter = "diffusion_lora_worker"
+    for key in ("schema", "mode"):
+        nonempty(receipt.get(key), f"receipt.{key}")
+    if receipt["schema"] not in (_DIFFUSION_LEGACY, _DIFFUSION_BOUND) or receipt["mode"] != _DIFFUSION_MODE:
+        return _result(adapter, sources, "unsupported", "use_original_workflow",
+                       f"This adapter checks {_DIFFUSION_SCOPE}.")
+    bound = receipt["schema"] == _DIFFUSION_BOUND
+    mandatory = _SAMPLE_FIELDS | {"schema", "mode", "request_id", "stage_id", "adapter_id"}
+    optional = {"actor", "publisher", "active_worker", "latent_sha256", "latent_shape"}
+    if bound:
+        mandatory |= {"transfer_id", "worker_instance"}
+        optional.add("receiver")
+    else:
+        optional.add("ipc_receiver_sha256")
+    object_keys(receipt, mandatory, optional, "receipt")
+    _diffusion_sample(receipt, "receipt")
+    nonempty(receipt["request_id"], "receipt.request_id")
+    _integer(receipt["stage_id"], "receipt.stage_id")
+    _integer(receipt["adapter_id"], "receipt.adapter_id", 1)
+    if bound:
+        nonempty(receipt["transfer_id"], "receipt.transfer_id")
+        nonempty(receipt["worker_instance"], "receipt.worker_instance")
+
+    sampled = {}
+    roles = ("actor", "publisher", "receiver", "active_worker") if bound else ("actor", "publisher", "active_worker")
+    for name in roles:
+        observation = receipt.get(name)
+        sampled[name] = None
+        if observation is None:
+            continue
+        fields = _SAMPLE_FIELDS | {"dtype", "sha256", "adapter_id"}
+        if bound:
+            fields |= {"transfer_id", "stage_id"}
+        if name == "active_worker":
+            fields |= {"stage_id", "request_id", "worker_instance", "read_at"}
+        if name == "receiver":
+            fields |= {"worker_instance", "read_at"}
+        object_keys(observation, fields, set(), name)
+        _diffusion_sample(observation, name)
+        if any(observation[key] != receipt[key] for key in _SAMPLE_FIELDS) or observation["dtype"] != "bfloat16":
+            raise ContractError(f"{name}: sample coordinates or BF16 dtype do not match the receipt")
+        _digest(observation["sha256"], f"{name}.sha256")
+        if bound:
+            _integer(observation["stage_id"], f"{name}.stage_id")
+            if (observation["transfer_id"], observation["stage_id"]) != (receipt["transfer_id"], receipt["stage_id"]):
+                raise ContractError(f"{name}: transfer or stage does not match the receipt")
+            if name in ("receiver", "active_worker") and observation["worker_instance"] != receipt["worker_instance"]:
+                raise ContractError(f"{name}: worker instance does not match the receipt")
+        if name == "receiver" and observation["read_at"] != "ipc_bucket_callback":
+            raise ContractError("receiver: incompatible capture position")
+        if name == "active_worker":
+            _integer(observation["stage_id"], f"{name}.stage_id")
+            nonempty(observation["worker_instance"], f"{name}.worker_instance")
+            if observation["adapter_id"] is not None:
+                _integer(observation["adapter_id"], f"{name}.adapter_id", 1)
+            if (observation["stage_id"], observation["request_id"], observation["read_at"]) != (
+                    receipt["stage_id"], receipt["request_id"], "after_activation_before_forward"):
+                raise ContractError("active_worker: incompatible stage, request or readback position")
+        else:
+            _integer(observation["adapter_id"], f"{name}.adapter_id", 1)
+            if observation["adapter_id"] != receipt["adapter_id"]:
+                raise ContractError(f"{name}: adapter ID does not match the receipt")
+        sampled[name] = observation["sha256"]
+
+    received = sampled["receiver"] if bound else receipt.get("ipc_receiver_sha256")
+    if received is not None:
+        _digest(received, "receipt.ipc_receiver_sha256")
+    checks = (
+        ("actor_expected", sampled["actor"], None, "/actor", ""),
+        ("publisher_payload", sampled["publisher"], sampled["actor"], "/publisher/sha256",
+         "Check which adapter snapshot the publisher selected."),
+        ("ipc_receiver", received, sampled["publisher"], "/receiver/sha256" if bound else "/ipc_receiver_sha256",
+         "Inspect the CUDA IPC transfer and the tensor lifetime in the receive callback."),
+        ("active_adapter", None if receipt.get("active_worker") is None else receipt["active_worker"]["adapter_id"],
+         receipt["adapter_id"], "/active_worker/adapter_id", "Inspect the request's active adapter selection."),
+        ("worker_readback", sampled["active_worker"], received, "/active_worker/sha256",
+         "Inspect the adapter slot binding and active GPU buffer."),
+    )
+    last = None
+    for stage, observed, expected, path, detail in checks:
+        absent = (receipt.get("active_worker") is None if stage == "active_adapter" else observed is None)
+        if absent:
+            return _result(adapter, sources, "awaiting_evidence", "collect_stage_evidence",
+                           f"Capture {stage} for the same update and sample.", last_verified_stage=last,
+                           boundary={"stage": stage, "kind": "missing_evidence", "path": path})
+        if stage != "actor_expected" and observed != expected:
+            if not bound:
+                detail += " The legacy receipt does not record transfer identity for each observation."
+            return _result(adapter, sources, "blocked", "repair_boundary", detail, last_verified_stage=last,
+                           boundary={"stage": stage, "kind": "failed_check", "path": path})
+        last = stage
+    if not bound:
+        return _result(adapter, sources, "sample_hashes_agree", "collect_stage_evidence",
+                       f"Matching hashes for {_DIFFUSION_SCOPE}. Capture v2 to check transfer and worker identity.",
+                       last_verified_stage=last)
+    return _result(adapter, sources, "worker_observed", "none",
+                   f"Matching captured transfer identities and bytes for {_DIFFUSION_SCOPE}.", last_verified_stage=last)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="adapter", required=True)
@@ -114,10 +250,20 @@ def main() -> None:
     worker = commands.add_parser("worker", help="check a registered stock worker receipt")
     worker.add_argument("receipt", type=Path)
     worker.add_argument("--profile", type=Path, help="explicit trusted admission profile JSON")
+    diffusion = commands.add_parser("diffusion", help="check an unmerged BF16 diffusion LoRA-A receipt")
+    diffusion.add_argument("receipt", type=Path)
+    diffusion_step = commands.add_parser("diffusion-step", help="replay FlowGRPO step-1 LoRA B publication and a later rollout")
+    diffusion_step.add_argument("run_dir", type=Path)
     args = parser.parse_args()
     try:
-        output = (launch_evidence(args.spec, args.trace, args.job) if args.adapter == "launch"
-                  else worker_evidence(args.receipt, profile=args.profile))
+        if args.adapter == "launch":
+            output = launch_evidence(args.spec, args.trace, args.job)
+        elif args.adapter == "worker":
+            output = worker_evidence(args.receipt, profile=args.profile)
+        elif args.adapter == "diffusion-step":
+            output = diffusion_step_evidence(args.run_dir)
+        else:
+            output = diffusion_evidence(args.receipt)
         print(json.dumps(output, ensure_ascii=False, indent=2, allow_nan=False))
     except (OSError, ValueError, OverflowError) as exc:
         parser.exit(2, f"error: {exc}\n")

@@ -5,6 +5,8 @@ include examples/rl-layout.json examples/operator-gate.json examples/migration-v
 include examples/rl-upstreams.json examples/study-qwen05b.json
 include examples/bf16-rollout-reload/README.md examples/bf16-rollout-reload/capture.py
 include examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
+include examples/diffusion-lora-reload/README.md examples/diffusion-lora-reload/exit-code
+include examples/diffusion-lora-reload/trace/pid-1001.jsonl examples/diffusion-lora-reload/trace/pid-2002.jsonl
 include scripts/run_hf_trial.py scripts/validate_cpu.py scripts/validate_resilience.py
 include scripts/validate_torch_loop.py scripts/validate_verl_optimizer.py
 prune artifacts

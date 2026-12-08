@@ -184,6 +184,33 @@ class AdmissionProfileTest(unittest.TestCase):
         self.assertEqual(no_profile["round"]["assessment"]["decision"], "inspect_evidence")
 
     @patch.object(forward_candidate, "inspect", side_effect=healthy_transport)
+    def test_reviewed_selection_reuses_real_round_and_honors_current_revocation(self, _inspect):
+        matched_path = self.write("matched.json", self.matched)
+        record = forward_loop.run_round(
+            self.stock_path, self.state, candidate_path=matched_path, profile=self.profile,
+        )["round"]
+        self.assertEqual(record["selected_for_this_case"], "matched_forward")
+        self.assertEqual(forward_loop.plan_reviewed(self.stock_path, self.state, profile=self.profile)["recipe"],
+                         "stock_forward")
+        decision = {
+            "schema_version": 1, "action": "approve", "scope_sha256": record["scope_sha256"],
+            "judge_sha256": record["judge_sha256"], "round_id": record["id"],
+            "round_sha256": canonical_hash(record), "evidence_ref": "synthetic review",
+            "evidence_sha256": digest("synthetic independent evidence"),
+        }
+        owner_path = self.write("current-owner-decision.json", decision)
+        result = forward_loop.plan_reviewed(
+            self.stock_path, self.state, owner_decision=owner_path, profile=self.profile,
+        )
+        self.assertEqual((result["recipe"], result["reviewed_round_id"]), ("matched_forward", record["id"]))
+        self.write(owner_path.name, {**decision, "action": "revoke"})
+        result = forward_loop.plan_reviewed(
+            self.stock_path, self.state, owner_decision=owner_path, profile=self.profile,
+        )
+        self.assertEqual((result["recipe"], result["review_status"]), ("stock_forward", "revoked"))
+        self.assertFalse(result["production_promotion"])
+
+    @patch.object(forward_candidate, "inspect", side_effect=healthy_transport)
     def test_candidate_must_match_admitted_source_and_fresh_token_evidence(self, inspect):
         receipt = deepcopy(self.matched)
         receipt["matched_forward"]["paged_config"]["num_splits"] = True

@@ -1,4 +1,13 @@
-# RL RunCheck 0.1.0 Public Preview
+# RL RunCheck release notes
+
+## 0.2.0rc1 local candidate
+
+- Replay diffusion LoRA worker receipts through the existing diagnostic CLI, including v1 hash-only receipts and transaction-bound v2 observations.
+- Select an evaluated forward probe with a separate operator approval tied to one reviewed round. Withdrawing that approval restores the stock probe when its receipt is admissible.
+- Replay a FlowGRPO step-1 LoRA B publication, linking a prior optimizer sample to CUDA IPC, adapter installation and a later captured rollout using reported digests.
+- Replay an editable synthetic trace from the source distribution without a GPU. No archived training traces or model weights are bundled.
+
+## 0.1.0 public preview
 
 This release is for engineers diagnosing RL runs with verl. On CPU, it recomputes lifecycle receipts, checks training and rollout observations from the same trajectory, totals accelerator-hours for Slurm parent jobs, and compares troubleshooting workflows using frozen cases and time to first answer.
 

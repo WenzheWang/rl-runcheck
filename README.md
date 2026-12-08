@@ -6,13 +6,13 @@ The repository is named `rl-runcheck`. The installable package and CLI use `rl-f
 
 RL RunCheck helps RL engineers identify where a small experiment failed and decide what to retest on the target model and hardware. It reads evidence from training and rollout frameworks and checks versions, numerical results, quality, and accelerator-hours across all attempts at the same task. The core requires Python 3.10 or later.
 
-**The 0.1 public preview supports offline replay, fault localization, and resource accounting.** The package ships with two runnable synthetic cases. Existing verl setups can import receipts from actual runs. Hardware and strategy coverage is documented in the [release notes](CHANGELOG.md).
+**The CPU tools support offline replay, fault localization, and resource accounting.** The package ships with two runnable synthetic cases. Existing verl setups can import receipts from actual runs. Hardware and strategy coverage is documented in the [release notes](CHANGELOG.md).
 
 See how training, rollout, small-scale validation, and RSI diagnostics fit together in the [architecture overview](docs/rl-run-overview.svg). For tool coverage and receipt formats, see [compatibility](docs/compatibility.md). For inputs and acceptance criteria at each stage, see the [end-to-end architecture](docs/rl-rsi-end-to-end.md).
 
 ## Replay a PPO startup fault on CPU
 
-Run the command below from the source repository root. For a wheel install, run `python3 -m pip install /path/to/rl_fault_proxy-0.1.0-py3-none-any.whl` and then run the replay command directly. Both paths work without downloading models, training frameworks, or data.
+Run the command below from the source repository root. For a wheel install, follow the [installed quickstart](docs/quickstart.md#run-an-installed-wheel). Both paths work without downloading models, training frameworks, or data.
 
 ```bash
 export PYTHONPATH="$PWD/src"
@@ -50,16 +50,24 @@ python -m rl_fault_proxy.forward_loop "$stock" --profile "$profile" --next-recip
 
 The first command checks weights, scales, versions, and token-level readings to choose the next diagnostic step. The second compares the same checkpoint, update, and fixed response and records the decision. The third returns the diagnostic approach to prioritize for the next trajectory in the same environment. A missing profile yields an unsupported result. Establish fresh evidence when changing checkpoints, probes, or the runtime.
 
+For a policy reviewed outside the trial history, use `--reviewed-diagnostic --owner-decision /path/to/current-owner-decision.json` in place of `--next-recipe`. This reads the operator's current decision for an exact evaluated round. Without a matching approval it selects the stock probe when the receipt supports one. [Review and withdrawal contract](docs/architecture.md#reviewed-diagnostic-selection).
+
 ### Use a single receipt to decide what to check first
 
 ```bash
 PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence launch spec.json trace.json --job job.json
 PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence worker /path/to/stock-receipt.json --profile /path/to/admission-profile.json
+PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence diffusion /path/to/diffusion-lora-receipt.json
+PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence diffusion-step /path/to/flowgrpo-run
 ```
 
-Both commands return the same fields. The launch check uses the `check-launch` spec and trace formats. The caller can generate an optional `job.json` from scheduler records. It includes a unique attempt `run_id`, the `config_sha256` matching the spec, the `trace_sha256` of the original trace file, and a lowercase `state` such as `cancelled`. If the scheduler state is omitted, `job_state` is `unknown`. The worker check requires a profile that matches the stock receipt. A missing profile yields an unsupported result.
+All four commands return the same fields. The launch check uses the `check-launch` spec and trace formats. The caller can generate an optional `job.json` from scheduler records. It includes a unique attempt `run_id`, the `config_sha256` matching the spec, the `trace_sha256` of the original trace file, and a lowercase `state` such as `cancelled`. If the scheduler state is omitted, `job_state` is `unknown`. The `worker` check requires a profile that matches the stock receipt. A missing profile yields an unsupported result.
 
-Read `job_state` for the job status, `last_verified_stage` for the last stage that passed, and `observed_boundary` to distinguish `missing_evidence` from `failed_check`. Both v1 paths leave `root_cause: null` pending independent evidence of causality. If the canary passed and the parent job failed, start with the saved artifacts and final acceptance checks. If the first weight swap has no readings, check whether that stage started and finished. The output records the SHA-256 of the input files. Both commands read files only. Run strategy experiments with the `forward_loop` command above. [Modules and data flow](docs/rsi-module-architecture.svg).
+Use `diffusion` to replay one unmerged BF16 LoRA-A slice from a TP=1 worker. It checks the actor's intended bytes, publisher payload, CUDA IPC receiver, active adapter ID, and actual worker readback in order. The input contract and collection points are described in [Diffusion LoRA readback](docs/diffusion-lora-readback.md).
+
+Use `diffusion-step` to replay FlowGRPO step-1 publication from a directory containing `exit-code` and `trace/pid-*.jsonl`. It links the observed optimizer sample to the published BF16 rank-8 LoRA B bytes, checks CUDA IPC receipt and installation, and compares the active GPU projection from a later captured request. The association is based on the recorded process, order, tensor and digest. The [synthetic replay](examples/diffusion-lora-reload/README.md) ships with the source distribution and requires no training library. See the [trace guide](docs/diffusion-lora-readback.md#replay-a-first-flowgrpo-lora-b-step) for evidence limits.
+
+Read `job_state` for job status, `last_verified_stage` for the last stage that passed, and `observed_boundary` to distinguish `missing_evidence` from `failed_check`. All four leave `root_cause: null` pending independent evidence of causality. If the canary passed and the parent job failed, start with the saved artifacts and final acceptance checks. If the first weight swap has no readings, check whether that stage started and finished. The commands are read-only and hash the input files. Run text forward strategy experiments with the `forward_loop` command above. [Modules and data flow](docs/rsi-module-architecture.svg).
 
 ## Simulate faults in long-running training
 

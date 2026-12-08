@@ -4,11 +4,11 @@ RL RunCheck checks RL training and rollout evidence. It can replay a failure, lo
 
 ## Run an installed wheel
 
-In an empty directory with the wheel, run:
+Copy the wheel you want to verify into an empty directory. Run:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.1.0-py3-none-any.whl
+.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-*-py3-none-any.whl
 .venv/bin/python -m rl_fault_proxy replay-example critic-backend
 .venv/bin/python -m rl_fault_proxy replay-example small-to-large
 ```

@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import sqlite3
 
 from . import contracts, forward_candidate, worker_readback
@@ -14,6 +15,11 @@ from .contracts import canonical_hash
 
 DEFAULT = "stock_forward"
 MATCHED = "matched_forward"
+_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def _round_id(judge, baseline_sha, candidate_sha):
+    return hashlib.sha256(":".join([judge, baseline_sha, candidate_sha or "none"]).encode()).hexdigest()
 
 
 def _receipt(path):
@@ -97,6 +103,119 @@ def plan_next(baseline_path, state_dir, *, profile: forward_candidate.ProfileSou
             "launched_jobs": 0, "production_promotion": False}
 
 
+def _owner_decision(path):
+    """Parse metadata supplied by the operator, outside experimental history.
+
+    The operator/evaluator owns this file, its review process, and its ACL. A
+    valid schema or matching digest does not prove independent approval and
+    never activates a production recipe. The caller pins the current decision
+    file location; this read-only API treats a revoke or no file as no approval.
+    Replaying an archived approval from another caller-chosen path requires an
+    external authority to prevent. The evidence reference is descriptive;
+    this planner neither opens it nor performs external side effects.
+    """
+    if path is None:
+        return None
+    try:
+        decision, _ = _receipt(path)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"invalid owner decision: {exc}") from exc
+    required = {"schema_version", "action", "scope_sha256", "judge_sha256",
+                "round_id", "round_sha256", "evidence_ref", "evidence_sha256"}
+    if set(decision) != required or type(decision["schema_version"]) is not int or decision["schema_version"] != 1:
+        raise ValueError("invalid owner decision: expected exact schema_version 1 fields")
+    if not isinstance(decision["action"], str) or decision["action"] not in {"approve", "revoke"}:
+        raise ValueError("invalid owner decision: action must be approve or revoke")
+    for key in ("scope_sha256", "judge_sha256", "round_id", "round_sha256", "evidence_sha256"):
+        if not isinstance(decision[key], str) or not _SHA256.fullmatch(decision[key]):
+            raise ValueError(f"invalid owner decision: {key} must be lowercase SHA-256")
+    ref = decision["evidence_ref"]
+    if not isinstance(ref, str) or not ref.strip() or any(ord(char) < 32 for char in ref):
+        raise ValueError("invalid owner decision: evidence_ref must be nonempty printable text")
+    return decision
+
+
+def _admitted_reviewed_round(row, decision, scope, judge):
+    if row is None:
+        return False
+    round_judge, baseline_sha, round_scope, settled, update, payload = row
+    try:
+        record = json.loads(payload)
+        if not isinstance(record, dict) or not isinstance(record.get("assessment"), dict):
+            return False
+        candidate_sha = record.get("candidate_sha256")
+        if any(not isinstance(value, str) or not _SHA256.fullmatch(value)
+               for value in (baseline_sha, candidate_sha)):
+            return False
+        return (round_judge == judge and round_scope == scope and settled == 1
+                and update == MATCHED and record.get("id") == decision["round_id"]
+                and record.get("judge_sha256") == judge
+                and record.get("baseline_sha256") == baseline_sha
+                and record.get("scope_sha256") == scope
+                and _round_id(judge, baseline_sha, candidate_sha) == decision["round_id"]
+                and canonical_hash(record) == decision["round_sha256"]
+                and record.get("selected_for_this_case") == MATCHED
+                and record["assessment"].get("decision") == "adopt_for_diagnostics")
+    except (TypeError, ValueError):
+        # Corrupt local history is never interpreted as owner authorization.
+        return False
+
+
+def plan_reviewed(baseline_path, state_dir, *, owner_decision=None,
+                  profile: forward_candidate.ProfileSource = None):
+    """Read-only diagnostic plan pinned to an exact locally evaluated round.
+
+    This is opt-in and independent of the newest experimental preference. The
+    caller must supply a separately held owner decision for matched selection.
+    """
+    decision = _owner_decision(owner_decision)
+    receipt, digest = _receipt(baseline_path)
+    profile = forward_candidate.load_profile(profile)
+    assessment = forward_candidate.decide(receipt, digest, profile=profile)
+    scope = assessment["scope_sha256"]
+    judge = _implementation(profile)
+    usable = profile is not None and bool(scope) and assessment["decision"] in {
+        "request_matched_replay", "keep_default"}
+    recipe, selected_round, status = DEFAULT, None, "no_owner_decision"
+    if decision is not None:
+        status = "revoked" if decision["action"] == "revoke" else "scope_or_judge_mismatch"
+        if decision["action"] == "approve" and usable and assessment["decision"] != "keep_default" \
+                and decision["scope_sha256"] == scope and decision["judge_sha256"] == judge:
+            path = Path(state_dir) / "forward-rounds.sqlite3"
+            if path.exists():
+                try:
+                    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+                    try:
+                        row = db.execute(
+                            "SELECT judge,baseline,scope,settled,update_policy,payload FROM rounds WHERE id=?",
+                            (decision["round_id"],)).fetchone()
+                    finally:
+                        db.close()
+                except sqlite3.Error:
+                    status = "history_unreadable"
+                else:
+                    if _admitted_reviewed_round(row, decision, scope, judge):
+                        recipe, selected_round, status = MATCHED, decision["round_id"], "approved_round"
+                    else:
+                        status = "round_not_admitted" if row is not None else "round_not_found"
+            else:
+                status = "round_not_found"
+        elif decision["action"] == "approve" and assessment["decision"] == "keep_default":
+            status = "stock_baseline"
+        elif decision["action"] == "approve" and not usable:
+            status = "unsupported_anchor"
+    probe = None if not usable else profile["matched_probe" if recipe == MATCHED else "stock_probe"]
+    return {"scope_sha256": scope, "anchor_sha256": digest,
+            "reviewed_round_id": selected_round, "review_status": status,
+            "next_action": "score_new_trajectory" if usable else assessment["next_action"],
+            "recipe": recipe if usable else None, "probe": probe,
+            "required_new_evidence": "same-policy worker readback and fresh per-token scores" if usable else assessment["reason"],
+            "fault_boundary": assessment["evidence"].get("first_boundary"),
+            "launched_jobs": 0, "production_promotion": False}
+
+
 def run_round(baseline_path, state_dir, *, candidate_path=None, archive=None,
               profile: forward_candidate.ProfileSource = None):
     """Evaluate an observed experiment. Identical evidence never advances history twice."""
@@ -111,7 +230,7 @@ def run_round(baseline_path, state_dir, *, candidate_path=None, archive=None,
         candidate_path = archive / "matched-forward.json"
     candidate, candidate_sha = _receipt(candidate_path) if candidate_path is not None else (None, None)
     judge = _implementation(profile)
-    key = hashlib.sha256(":".join([judge, baseline_sha, candidate_sha or "none"]).encode()).hexdigest()
+    key = _round_id(judge, baseline_sha, candidate_sha)
     directory = Path(state_dir)
     directory.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(directory / "forward-rounds.sqlite3"), timeout=30)
@@ -161,9 +280,18 @@ def add_arguments(parser):
     sources.add_argument("--candidate", type=Path, help="receipt from a matched forward run")
     sources.add_argument("--archive", type=Path, help="search this run directory for matched-forward.json")
     sources.add_argument("--next-recipe", action="store_true", help="select a probe for a new trajectory using this stack as anchor")
+    sources.add_argument("--reviewed-diagnostic", action="store_true",
+                         help="read-only diagnostic plan gated by a separate owner decision")
+    parser.add_argument("--owner-decision", type=Path,
+                        help="strict v1 owner decision JSON; only used with --reviewed-diagnostic")
 
 
 def execute(args):
+    if args.owner_decision is not None and not args.reviewed_diagnostic:
+        raise ValueError("--owner-decision requires --reviewed-diagnostic")
+    if args.reviewed_diagnostic:
+        return plan_reviewed(args.baseline, args.state_dir, owner_decision=args.owner_decision,
+                             profile=args.profile)
     if args.next_recipe:
         return plan_next(args.baseline, args.state_dir, profile=args.profile)
     return run_round(args.baseline, args.state_dir, candidate_path=args.candidate,

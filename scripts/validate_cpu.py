@@ -21,12 +21,15 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BF16_CASE = ROOT / "examples/bf16-rollout-reload"
+DIFFUSION_CASE = ROOT / "examples/diffusion-lora-reload"
+DIFFUSION_CASE_FILES = ("README.md", "exit-code", "trace/pid-1001.jsonl", "trace/pid-2002.jsonl")
 
 
 def source_identity():
     files = sorted([*ROOT.glob("src/**/*.py"), *ROOT.glob("src/**/*.json"), *ROOT.glob("tests/**/*.py"),
                     *ROOT.glob("examples/*.json"), BF16_CASE / "README.md", BF16_CASE / "capture.py",
                     BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
+                    *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
@@ -235,6 +238,25 @@ def main():
                                      ".is_relative_to(Path(sys.argv[1]).resolve())",
                                      target], child_env=installed_env, workdir=workdir)
             run("installed-help", [entrypoint, "--help"], child_env=installed_env, workdir=workdir)
+            example_dir = workdir / "diffusion-lora-reload"
+            with tarfile.open(archive) as contents:
+                for name in DIFFUSION_CASE_FILES:
+                    suffix = f"/examples/{example_dir.name}/{name}"
+                    member = next(item for item in contents.getmembers() if item.name.endswith(suffix))
+                    destination = example_dir / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes(contents.extractfile(member).read())
+            diffusion_step = run(
+                "installed-diffusion-step",
+                [sys.executable, "-m", "rl_fault_proxy.diagnostic_evidence", "diffusion-step", example_dir],
+                child_env=installed_env,
+                workdir=workdir,
+            )
+            diffusion_report = json.loads(diffusion_step.stdout)
+            if (diffusion_report.get("check_status"), diffusion_report.get("last_verified_stage")) != (
+                "worker_observed", "rollout_consumption",
+            ):
+                raise RuntimeError("installed diffusion-step did not verify the synthetic rollout")
             for pattern in ("test_verl_lifecycle.py", "test_diagnosis_timing.py"):
                 run(f"installed-{pattern}", [sys.executable, "-m", "unittest", "discover", "-s", ROOT / "tests",
                     "-p", pattern, "-v"], child_env=installed_env, workdir=workdir)
