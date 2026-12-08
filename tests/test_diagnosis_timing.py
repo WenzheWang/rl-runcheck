@@ -105,6 +105,77 @@ class DiagnosisTimingTest(TestCase):
         self.assertEqual(candidate["final_location_accuracy"], 0.0)
         self.assertEqual(baseline["final_location_accuracy"], 1.0)
 
+    def test_quality_transitions_compare_each_arm_with_its_predecessor(self):
+        protocol = json.loads(self.protocol)
+        protocol["arms"].append("third")
+        self.protocol = json.dumps(protocol).encode()
+        self.report["protocol_sha256"] = sha256(self.protocol).hexdigest()
+        self.report["runs"][0]["submissions"] = [
+            {"elapsed_s": 5, "prediction": "fault", "location": "kernel"}]
+        self.report["runs"][2]["submissions"] = [
+            {"elapsed_s": 6, "prediction": "fault", "location": "scale"}]
+        self.report["runs"][3]["submissions"] = [
+            {"elapsed_s": 4, "prediction": "healthy", "location": None}]
+        self.report["runs"].extend([
+            {"arm": "third", "case_id": "bad", "wall_s": 10, "parent_jobs": [], "submissions": [
+                {"elapsed_s": 7, "prediction": "fault", "location": "kernel"}]},
+            {"arm": "third", "case_id": "good", "wall_s": 10, "parent_jobs": [], "submissions": [
+                {"elapsed_s": 8, "prediction": "healthy", "location": None}]},
+        ])
+
+        transitions = self.score()["quality_transitions"]
+        self.assertEqual([(row["previous_arm"], row["arm"]) for row in transitions],
+                         [("baseline", "candidate"), ("candidate", "third")])
+        self.assertEqual(transitions[0]["regressed_case_ids"], [])
+        self.assertEqual(transitions[1]["regressed_case_ids"], ["bad"])
+        self.assertEqual(transitions[1]["cases"], [
+            {"case_id": "bad", "degradations": ["new_wrong_location", "lost_correct_final_location"]},
+            {"case_id": "good", "degradations": []},
+        ])
+
+    def test_equal_aggregate_accuracy_can_hide_a_case_regression(self):
+        protocol = json.loads(self.protocol)
+        protocol["cases"].append({"id": "other", "family": "weight", "source_kind": "synthetic",
+                                  "truth": "fault", "truth_location": "scale"})
+        self.protocol = json.dumps(protocol).encode()
+        self.report["protocol_sha256"] = sha256(self.protocol).hexdigest()
+        self.report["runs"][2]["submissions"] = [
+            {"elapsed_s": 12, "prediction": "fault", "location": "kernel"}]
+        self.report["runs"].extend([
+            {"arm": "baseline", "case_id": "other", "wall_s": 10, "parent_jobs": [], "submissions": [
+                {"elapsed_s": 5, "prediction": "fault", "location": "kernel"}]},
+            {"arm": "candidate", "case_id": "other", "wall_s": 10, "parent_jobs": [], "submissions": [
+                {"elapsed_s": 5, "prediction": "fault", "location": "scale"}]},
+        ])
+
+        result = self.score()
+        self.assertEqual(result["arms"]["baseline"]["final_location_accuracy"], 0.5)
+        self.assertEqual(result["arms"]["candidate"]["final_location_accuracy"], 0.5)
+        transition = result["quality_transitions"][0]
+        self.assertEqual(transition["regressed_case_ids"], ["bad", "good"])
+        self.assertEqual(transition["cases"][0], {"case_id": "bad", "degradations": [
+            "new_wrong_location", "lost_correct_final_location"]})
+
+    def test_quality_transitions_distinguish_final_and_ever_alarms(self):
+        baseline_bad, baseline_good, candidate_bad, candidate_good = self.report["runs"]
+        baseline_bad["submissions"] = [{"elapsed_s": 5, "prediction": "fault", "location": "scale"}]
+        baseline_good["submissions"] = [{"elapsed_s": 5, "prediction": "healthy", "location": None}]
+        candidate_bad["submissions"] = [{"elapsed_s": 5, "prediction": "healthy", "location": None}]
+        candidate_good["submissions"] = [
+            {"elapsed_s": 3, "prediction": "fault", "location": None},
+            {"elapsed_s": 5, "prediction": "healthy", "location": None}]
+
+        cases = self.score()["quality_transitions"][0]["cases"]
+        self.assertEqual(cases[0]["degradations"], [
+            "new_unlocalized_fault", "new_explicit_false_negative", "lost_correct_final_location"])
+        self.assertEqual(cases[1]["degradations"], ["new_ever_false_alarm"])
+        candidate_bad["submissions"] = [{"elapsed_s": 5, "prediction": "unknown", "location": None}]
+        candidate_good["submissions"] = [{"elapsed_s": 5, "prediction": "fault", "location": None}]
+        cases = self.score()["quality_transitions"][0]["cases"]
+        self.assertEqual(cases[0]["degradations"], [
+            "new_unlocalized_fault", "new_unresolved", "lost_correct_final_location"])
+        self.assertEqual(cases[1]["degradations"], ["new_false_positive", "new_ever_false_alarm"])
+
     def test_jobs_are_exclusive_to_one_arm_and_case(self):
         self.report["runs"][2]["parent_jobs"] = ["11"]
         with self.assertRaisesRegex(ContractError, "disjoint"):

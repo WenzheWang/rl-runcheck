@@ -128,6 +128,32 @@ def _budget_status(rows):
     return "within_limits"
 
 
+def _quality_transitions(named_arms, arms):
+    flags = (
+        ("mislocalized_fault", "new_wrong_location"),
+        ("unlocalized_fault", "new_unlocalized_fault"),
+        ("false_negative", "new_explicit_false_negative"),
+        ("false_positive", "new_false_positive"),
+        ("ever_false_alarm", "new_ever_false_alarm"),
+        ("unresolved", "new_unresolved"),
+    )
+    transitions = []
+    for previous_arm, arm in zip(named_arms, named_arms[1:]):
+        previous = {row["case_id"]: row for row in arms[previous_arm]}
+        cases = []
+        for row in arms[arm]:
+            before = previous[row["case_id"]]
+            degradations = [name for flag, name in flags if row[flag] and not before[flag]]
+            if before["final_location_correct"] and not row["final_location_correct"]:
+                degradations.append("lost_correct_final_location")
+            cases.append({"case_id": row["case_id"], "degradations": degradations})
+        transitions.append({
+            "previous_arm": previous_arm, "arm": arm, "cases": cases,
+            "regressed_case_ids": [case["case_id"] for case in cases if case["degradations"]],
+        })
+    return transitions
+
+
 def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | None, *, resource=None) -> dict:
     protocol = parse_json(protocol_bytes, "frozen diagnosis protocol")
     cases = _cases(protocol)
@@ -220,6 +246,7 @@ def score(protocol_bytes: bytes, observations_bytes: bytes, accounting: bytes | 
         "resource": resource, "shared_history": _account(accounting, shared, resource),
         "cases_located_by_all_arms": sorted(common),
         "paired_timing_reference": named_arms[0], "paired_timing": paired_timing,
+        "quality_transitions": _quality_transitions(named_arms, arms),
         "arms": summaries,
     }
     if version == 2:
