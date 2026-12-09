@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "spec_sha256": "42a73e1c1d8a391f7247ac9e3432c0b1d20f072216a4bef41599e869a23839c5",
+  "pairs": {
+    "prefill_decode": [
+      {
+        "stage": "layer00.input_norm",
+        "position_max_abs": [
+          0,
+          0
+        ]
+      },
+      {
+        "stage": "layer00.qkv",
+        "position_max_abs": [
+          0,
+          0.125
+        ]
+      }
+    ],
+    "prefill_actor": [
+      {
+        "stage": "layer00.input_norm",
+        "position_max_abs": [
+          0,
+          0
+        ]
+      },
+      {
+        "stage": "layer00.qkv",
+        "position_max_abs": [
+          0,
+          0
+        ]
+      }
+    ],
+    "decode_actor": [
+      {
+        "stage": "layer00.input_norm",
+        "position_max_abs": [
+          0,
+          0
+        ]
+      },
+      {
+        "stage": "layer00.qkv",
+        "position_max_abs": [
+          0,
+          0.125
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "stage": "layer00.qkv",
+      "position": 1,
+      "changed_variable": "operator_input_row_count",
+      "shared_input_max_abs": 0,
+      "observed_output_max_abs": 0.125,
+      "replayed_output_max_abs": 0.125,
+      "prefill_replay_residual": 0,
+      "decode_replay_residual": 0
+    }
+  ]
+}

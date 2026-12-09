@@ -97,6 +97,8 @@ Account for resources by parent job and retain unknown values for missing AllocT
 
 ## Code boundaries for the first open-source release
 
+The [layer trace workflow](layer-trace.md) follows weight readback when token scores still differ. Its [fixed-token ablation case](../examples/qwen3-fixed-token-ablation/README.md) tests suspected causes through the complete scoring paths and records paired differences and coverage.
+
 **The public interface submits evidence, recomputes results, and selects the next check.** Keep one installable repository and one CLI. The core uses the standard library for device-independent contracts, evaluation, and policy logic. Framework collectors map framework-specific versions, stages, and raw artifacts to common evidence. Each adapter owns its framework dependencies. This allows third parties to verify cases on CPU and contribute a backend independently.
 
 | Order | Current implementation | Minimum change and acceptance criteria |

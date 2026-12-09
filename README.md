@@ -61,6 +61,10 @@ If collection has not started, run `python -m rl_fault_proxy rsi-forward "$prefl
 
 For a policy reviewed outside the trial history, use `--reviewed-diagnostic --owner-decision /path/to/current-owner-decision.json` in place of `--next-recipe`. This reads the operator's current decision for an exact evaluated round. Without a matching approval it selects the stock probe when the receipt supports one. [Review and withdrawal contract](docs/architecture.md#reviewed-diagnostic-selection).
 
+### Localize and test a fixed-token mismatch
+
+When active weights match and token scores still differ, [locate the first monitored layer difference](docs/layer-trace.md). The [A800 fixed-token case](examples/qwen3-fixed-token-ablation/README.md) uses native trace replay and quantifies the separate and combined effects of two BF16 interventions.
+
 ### Use a single receipt to decide what to check first
 
 ```bash

@@ -4,6 +4,10 @@ include examples/mock-healthy.json examples/mock-late-failure.json examples/mxfp
 include examples/rl-layout.json examples/operator-gate.json examples/migration-vllm-ascend.json
 include examples/rl-upstreams.json examples/study-qwen05b.json
 include examples/vllm-weight-spec.json examples/vllm-weight-evidence.json
+include examples/layer-trace-spec.json examples/layer-trace-evidence.json
+include examples/qwen3-fixed-token-ablation/README.md examples/qwen3-fixed-token-ablation/receipt.json
+include examples/qwen3-fixed-token-ablation/ablation_replay.py examples/qwen3-fixed-token-ablation/ablation_worker.py
+include examples/qwen3-fixed-token-ablation/fixed_capture.py
 include examples/rl-kernel-h100.json examples/rl-kernel-mi300x.json
 include examples/empty-ep-rank/README.md examples/empty-ep-rank/check.py
 include examples/long-context-tail/README.md examples/long-context-tail/check.py

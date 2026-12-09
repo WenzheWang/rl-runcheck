@@ -24,6 +24,7 @@ BF16_CASE = ROOT / "examples/bf16-rollout-reload"
 DIFFUSION_CASE = ROOT / "examples/diffusion-lora-reload"
 DIFFUSION_CASE_FILES = ("README.md", "exit-code", "trace/pid-1001.jsonl", "trace/pid-2002.jsonl")
 PAIRED_CASES = ("empty-ep-rank", "long-context-tail")
+LOGPROB_CASE = ROOT / "examples/qwen3-fixed-token-ablation"
 
 
 def source_identity():
@@ -33,6 +34,7 @@ def source_identity():
                     *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
                     *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
                     ROOT / "examples/long-context-tail/capture_cptp.py",
+                    *LOGPROB_CASE.glob("*.py"), LOGPROB_CASE / "README.md", LOGPROB_CASE / "receipt.json",
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
@@ -256,6 +258,19 @@ def main():
                            child_env=installed_env, workdir=workdir)
             if json.loads(rejected.stdout)["first_boundary"] != "requests":
                 raise RuntimeError("installed CLI did not localize the stale vLLM request")
+            layer_trace = [entrypoint, "check-layer-trace", ROOT / "examples/layer-trace-spec.json",
+                           ROOT / "examples/layer-trace-evidence.json"]
+            trace = run("installed-layer-trace", layer_trace, child_env=installed_env, workdir=workdir)
+            if json.loads(trace.stdout)["status"] != "divergence_reproduced":
+                raise RuntimeError("installed CLI did not reproduce the synthetic layer trace")
+            ablation = run("installed-logprob-ablation",
+                           [entrypoint, "check-logprob-ablation", LOGPROB_CASE / "receipt.json"],
+                           child_env=installed_env, workdir=workdir)
+            result = json.loads(ablation.stdout)
+            if (result["position_count"] != 8
+                    or result["arms"]["projection"]["decode_prefill"]["max_abs"] != 0.0
+                    or result["comparisons"]["decode_actor"]["reductions"]["rmsnorm"]["mean_abs"] >= 0):
+                raise RuntimeError("installed CLI did not reproduce the fixed-token ablation results")
             for case, healthy_status, fault_status, field, expected in (
                 ("empty-ep-rank", "healthy", "fault_observed", "first_boundary", "dispatch.rank_1_participation"),
                 ("long-context-tail", "pass", "fail", "tail_max_violation_position", 4095),

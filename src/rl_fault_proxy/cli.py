@@ -106,6 +106,11 @@ def main(argv: list[str] | None = None) -> int:
     canary = commands.add_parser("check-launch", help="check one ordered and version-bound RL startup canary")
     canary.add_argument("spec", type=Path)
     canary.add_argument("trace", type=Path)
+    layer_trace = commands.add_parser("check-layer-trace", help="localize divergence in a frozen layer trace")
+    layer_trace.add_argument("spec", type=Path)
+    layer_trace.add_argument("evidence", type=Path)
+    logprob_ablation = commands.add_parser("check-logprob-ablation", help="compare four fixed-token logprob arms")
+    logprob_ablation.add_argument("observations", type=Path)
     weight_check = commands.add_parser("check-vllm-weight-update",
                                        help="audit vLLM weights and the first request versions")
     weight_check.add_argument("spec", type=Path)
@@ -145,6 +150,16 @@ def main(argv: list[str] | None = None) -> int:
             result = audit(load_json(args.spec), load_json(args.evidence))
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
             return int(result["status"] != "verified")
+        if args.command == "check-layer-trace":
+            from .layer_trace import audit
+            result = audit(load_json(args.spec), load_json(args.evidence))
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
+            return 0
+        if args.command == "check-logprob-ablation":
+            from .logprob_ablation import audit
+            result = audit(load_json(args.observations))
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
+            return 0
         if args.command == "rsi-forward":
             from .forward_loop import execute
             print(json.dumps(execute(args), ensure_ascii=False, sort_keys=True, allow_nan=False))

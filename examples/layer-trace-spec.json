@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "checkpoint_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "trajectory_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "positions": 2,
+  "stages": [
+    "layer00.input_norm",
+    "layer00.qkv"
+  ],
+  "absolute_tolerance": 0.0
+}
