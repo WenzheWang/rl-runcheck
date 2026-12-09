@@ -1,11 +1,16 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from rl_fault_proxy.contracts import ContractError
-from rl_fault_proxy.launcher_update import audit
+from rl_fault_proxy.cli import main
+from rl_fault_proxy.launcher_inspection import inspect_capture
+from rl_fault_proxy.launcher_update import audit, inspect_update
 
 
 class LauncherUpdateTests(unittest.TestCase):
@@ -208,3 +213,125 @@ class LauncherUpdateTests(unittest.TestCase):
         (self.bundle / "actor.json").symlink_to(self.root / "foreign.json")
         with self.assertRaisesRegex(ContractError, "symlink"):
             self.check()
+
+    def inspect(self):
+        return inspect_capture(self.root, "42")
+
+    def expose_update(self):
+        target = self.root / "update-00000007"
+        self.bundle.rename(target)
+        self.bundle = target
+
+    def test_inspection_reads_an_empty_run_and_ignores_unpublished_files(self):
+        (self.root / ".write-in-progress").write_text("{")
+        result = self.inspect()
+        self.assertEqual(result["updates"], [])
+        self.assertEqual(result["counts"], dict.fromkeys(("aligned", "mismatch", "pending", "invalid"), 0))
+
+    def test_live_update_transitions_from_pending_to_aligned_without_bill(self):
+        self.expose_update()
+        self.sacct.unlink()
+        last = self.bundle / "trajectory-1.json"
+        trajectory = last.read_text()
+        last.unlink()
+        before = self.inspect()
+        self.assertEqual(before["updates"][0]["status"], "pending")
+        self.assertEqual(before["updates"][0]["missing"], [last.name])
+        last.write_text(trajectory)
+        after = self.inspect()
+        self.assertEqual(after["accounting"], "deferred")
+        self.assertEqual(after["counts"]["aligned"], 1)
+        self.assertEqual(after["updates"][0]["observed_trajectories"], 2)
+        self.assertEqual(after, self.inspect())
+
+    def test_live_cli_mismatch_exit_and_explicit_coverage_error(self):
+        self.expose_update()
+        request = json.loads((self.bundle / "request-0.json").read_text())
+        self.write("request-0.json", {**request, "policy_version": "6"})
+        args = ["inspect-launcher-capture", str(self.root), "--job-id", "42"]
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(args), 1)
+        result = json.loads(output.getvalue())
+        self.assertEqual(result["updates"][0]["diagnosis"], "policy_marker_mismatch")
+        self.write("request-coverage-error.json", {**self.identity, "reason": "unbound request"})
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(args), 2)
+        self.assertEqual(json.loads(output.getvalue())["updates"][0]["reason"], "request_coverage_error")
+
+    def test_live_inspection_handles_foreign_and_malformed_updates_individually(self):
+        self.expose_update()
+        foreign = self.root / "update-00000006"
+        self.prior_bundle().rename(foreign)
+        plan_path = foreign / "plan.json"
+        plan = json.loads(plan_path.read_text())
+        plan_path.write_text(json.dumps({**plan, "job_id": "99"}))
+        broken = self.root / "update-00000008"
+        broken.mkdir()
+        (broken / "plan.json").write_text("{")
+        result = self.inspect()
+        self.assertEqual([(item["step"], item["status"]) for item in result["updates"]],
+                         [(6, "invalid"), (7, "aligned"), (8, "invalid")])
+        self.assertNotIn(str(self.root), result["updates"][-1]["reason"])
+
+    def test_live_inspection_rejects_plan_step_from_another_directory(self):
+        self.expose_update()
+        self.write("plan.json", {**self.plan, "step": 8})
+        self.assertEqual(self.inspect()["updates"][0]["status"], "invalid")
+
+    def test_live_prior_worker_requires_an_aligned_adjacent_receipt(self):
+        self.prior_bundle().rename(self.root / "update-00000006")
+        self.expose_update()
+        for stage in ("actor", "wire", "transfer"):
+            path = self.bundle / f"{stage}.json"
+            row = json.loads(path.read_text())
+            self.write(path.name, {**row, "digest": "b" * 64})
+        result = self.inspect()
+        self.assertEqual(result["updates"][1]["diagnosis"], "stale_worker_weight")
+        self.assertEqual(result["updates"][1]["prior_worker"]["step"], 6)
+        (self.root / "update-00000006" / "trajectory-1.json").unlink()
+        self.assertEqual(self.inspect()["updates"][1]["diagnosis"], "worker_weight_mismatch")
+
+    def test_prior_published_mid_scan_is_only_used_in_the_next_scan(self):
+        prior = self.root / "update-00000006"
+        self.prior_bundle().rename(prior)
+        self.expose_update()
+        for stage in ("actor", "wire", "transfer"):
+            path = self.bundle / f"{stage}.json"
+            row = json.loads(path.read_text())
+            self.write(path.name, {**row, "digest": "b" * 64})
+        last = prior / "trajectory-1.json"
+        trajectory = last.read_text()
+        last.unlink()
+
+        def publish_after_first_read(*args, **kwargs):
+            result = inspect_update(*args, **kwargs)
+            if kwargs["expected_step"] == 6:
+                last.write_text(trajectory)
+            return result
+
+        with patch("rl_fault_proxy.launcher_inspection.inspect_update", side_effect=publish_after_first_read):
+            rows = self.inspect()["updates"]
+        self.assertEqual(rows[0]["status"], "pending")
+        self.assertEqual(rows[1]["diagnosis"], "worker_weight_mismatch")
+        rows = self.inspect()["updates"]
+        self.assertEqual(rows[0]["status"], "aligned")
+        self.assertEqual(rows[1]["diagnosis"], "stale_worker_weight")
+        self.assertEqual(rows[1]["prior_worker"]["bundle_sha256"], rows[0]["bundle_sha256"])
+
+    def test_one_invalid_unicode_receipt_does_not_hide_another_update(self):
+        prior = self.root / "update-00000006"
+        self.prior_bundle().rename(prior)
+        self.expose_update()
+        request = json.loads((self.bundle / "request-0.json").read_text())
+        self.write("request-0.json", {**request, "policy_version": "6"})
+        plan_path = prior / "plan.json"
+        plan = json.loads(plan_path.read_text())
+        plan_path.write_text(json.dumps({**plan, "parameter": "\ud800"}))
+        args = ["inspect-launcher-capture", str(self.root), "--job-id", "42"]
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(args), 2)
+        rows = json.loads(output.getvalue())["updates"]
+        self.assertEqual([row["status"] for row in rows], ["invalid", "mismatch"])

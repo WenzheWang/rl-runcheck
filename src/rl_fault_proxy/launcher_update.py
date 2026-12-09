@@ -6,6 +6,7 @@ themselves prove wall-clock ordering or that the collector was trustworthy.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import math
 from pathlib import Path
@@ -89,30 +90,39 @@ def _different(rows, left, right):
     return left in rows and right in rows and rows[left]["digest"] != rows[right]["digest"]
 
 
-def _matched_prior_worker(previous_update_dir: Path | None, sacct: Path, plan: dict,
-                          current_digest: str) -> dict | None:
-    """Attribute a worker readback only to a verified, adjacent prior update."""
+@dataclass(frozen=True)
+class WorkerReadback:
+    """Identity and digests from a complete, aligned update."""
+
+    job_id: str
+    worker_id: str
+    parameter: str
+    update_id: str
+    step: int
+    digest: str
+    bundle_sha256: str
+
+    def match_prior(self, plan: dict, digest: str) -> dict | None:
+        if (self.job_id == plan["job_id"] and self.worker_id == plan["worker_id"]
+                and self.parameter == plan["parameter"] and self.update_id != plan["update_id"]
+                and self.step + 1 == plan["step"] and self.digest == digest):
+            return {"step": self.step, "bundle_sha256": self.bundle_sha256}
+        return None
+
+
+def _terminal_prior_worker(previous_update_dir: Path | None, sacct: Path, job_id: str) -> WorkerReadback | None:
+    """A failed parent may still have a complete earlier readback."""
     if previous_update_dir is None:
         return None
     try:
-        previous = Path(previous_update_dir)
-        receipt = audit(previous, sacct, plan["job_id"])
-        failed_after_capture = (receipt["first_boundary"] == "allocation"
-                                and receipt["allocation"]["status"] == "failed"
-                                and receipt["allocation"]["device_count"] == 1)
-        if receipt["status"] != "verified" and not failed_after_capture:
-            return None
-        prior_plan = load_json(_file(previous, "plan.json"))
-        if (prior_plan["job_id"] != plan["job_id"]
-                or prior_plan["worker_id"] != plan["worker_id"]
-                or prior_plan["parameter"] != plan["parameter"]
-                or prior_plan["update_id"] == plan["update_id"]
-                or prior_plan["step"] + 1 != plan["step"]):
-            return None
-        if load_json(_file(previous, "worker.json"))["digest"] == current_digest:
-            return {"step": prior_plan["step"], "bundle_sha256": receipt["bundle_sha256"]}
-    except (ContractError, OSError, TypeError, ValueError, KeyError):
+        receipt, readback = _audit_update(Path(previous_update_dir), sacct, job_id)
+    except (OSError, TypeError, ValueError, KeyError):
         return None
+    failed_after_capture = (receipt["first_boundary"] == "allocation"
+                            and receipt["allocation"]["status"] == "failed"
+                            and receipt["allocation"]["device_count"] == 1)
+    if receipt["status"] == "verified" or failed_after_capture:
+        return readback
     return None
 
 
@@ -123,16 +133,29 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
     Missing files produce ``incomplete`` and the earliest absent stage. A
     present but malformed or foreign JSON file raises ``ContractError``.
     """
-    update_dir, sacct = Path(update_dir), Path(sacct)
+    result, _ = _audit_update(Path(update_dir), Path(sacct), job_id, previous_update_dir=previous_update_dir)
+    return result
+
+
+def inspect_update(update_dir: Path, job_id: str, *, expected_step: int,
+                   previous_worker: WorkerReadback | None = None) -> tuple[dict, WorkerReadback | None]:
+    """Check the receipt without requiring the Slurm parent to have finished."""
+    return _audit_update(update_dir, None, job_id, expected_step=expected_step,
+                         previous_worker=previous_worker)
+
+
+def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
+                  expected_step: int | None = None, previous_update_dir: Path | None = None,
+                  previous_worker: WorkerReadback | None = None) -> tuple[dict, WorkerReadback | None]:
     if not isinstance(job_id, str) or not job_id.isdecimal():
         raise ContractError("job_id: expected decimal whole-job ID")
     if update_dir.is_symlink() or not update_dir.is_dir():
         raise ContractError("update_dir: expected real directory")
-    allocation = _allocation(sacct, job_id)
+    allocation = _allocation(sacct, job_id) if sacct is not None else {"status": "deferred", "job_id": job_id}
     plan_path = _file(update_dir, "plan.json")
     if plan_path is None:
         return {"status": "incomplete", "first_boundary": "plan", "missing": ["plan.json"],
-                "allocation": allocation, "bundle_sha256": None}
+                "allocation": allocation, "bundle_sha256": None}, None
     plan = load_json(plan_path)
     object_keys(plan, {"schema_version", "job_id", "step", "worker_id", "update_id",
                        "policy_version", "parameter", "requests"}, set(), "plan")
@@ -143,6 +166,8 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
         raise ContractError("plan.job_id: does not match requested job")
     if type(plan["step"]) is not int or plan["step"] < 0:
         raise ContractError("plan.step: expected nonnegative integer")
+    if expected_step is not None and plan["step"] != expected_step:
+        raise ContractError("plan.step: does not match update directory")
     if type(plan["requests"]) is not int or not 1 <= plan["requests"] <= 8:
         raise ContractError("plan.requests: expected integer in 1..8")
     if ":" in plan["parameter"]:
@@ -246,7 +271,7 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
         ) if failed)
         return {"status": "incomplete", "first_boundary": first, "missing": missing,
                 "allocation": allocation, "bundle_sha256": bundle_hash,
-                "trajectories": trajectories, "request_coverage_error": coverage_path is not None}
+                "trajectories": trajectories, "request_coverage_error": coverage_path is not None}, None
     spec = {"schema_version": 1, "worker_id": plan["worker_id"], "update_id": plan["update_id"],
             "policy_version": plan["policy_version"], "rank": _RANK,
             "parameters": [plan["parameter"]],
@@ -263,7 +288,11 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
         first = "transfer"
     if first is None and stale:
         first = "requests"
-    if first is None and allocation["status"] != "verified":
+    readback = None
+    if first is None:
+        readback = WorkerReadback(plan["job_id"], plan["worker_id"], plan["parameter"],
+                                  plan["update_id"], plan["step"], rows["worker.json"]["digest"], bundle_hash)
+    if first is None and sacct is not None and allocation["status"] != "verified":
         first = "allocation"
     diagnosis = None
     prior_worker = None
@@ -272,7 +301,10 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
     elif first == "worker":
         diagnosis = "worker_weight_mismatch"
         if not stale:
-            prior_worker = _matched_prior_worker(previous_update_dir, sacct, plan, rows["worker.json"]["digest"])
+            if sacct is not None:
+                previous_worker = _terminal_prior_worker(previous_update_dir, sacct, job_id)
+            if previous_worker is not None:
+                prior_worker = previous_worker.match_prior(plan, rows["worker.json"]["digest"])
         if prior_worker is not None:
             diagnosis = "stale_worker_weight"
     elif first == "requests":
@@ -285,4 +317,4 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
                        "evidence_sha256": weight["evidence_sha256"]},
             "request_weight_mismatches": stale, "trajectories": trajectories,
             "wire_matches_bf16_digest": None if wire["dtype"] != "torch.bfloat16" else not wire_mismatch,
-            "stage_order_basis": "collector_declared_fixed_filenames"}
+            "stage_order_basis": "collector_declared_fixed_filenames"}, readback

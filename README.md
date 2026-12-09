@@ -64,7 +64,7 @@ For a policy reviewed outside the trial history, use `--reviewed-diagnostic --ow
 
 ### Inspect a live rollout update
 
-Use [launcher update capture](docs/launcher-update-capture.md) to join the actor export, actual IPC buffer, post-load worker, first scheduled requests, token trajectories and Slurm parent receipt.
+Use [offline inspection during training](docs/launcher-update-capture.md#inspect-a-capture-while-training-runs) to check existing update files on CPU. Use [launcher update capture](docs/launcher-update-capture.md) to join the actor export, actual IPC buffer, post-load worker, first scheduled requests, token trajectories and Slurm parent receipt.
 
 ### Localize and test a fixed-token mismatch
 

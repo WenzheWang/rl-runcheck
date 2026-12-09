@@ -15,6 +15,29 @@ The current collector targets synchronous, co-located BF16 Qwen3, one GPU, nativ
 
 Set `RUN_CHECK_CAPTURE_DIR` to a private, precreated attempt directory. The emitter creates a new subdirectory for each update and writes one immutable file per event. Task-specific hooks must retain worker and step ownership during publication. Source and attempt identities belong with the run's effective configuration and original artifacts. For device or framework changes, first confirm actual routing and use clean, fault, and repaired controls.
 
+## Inspect a capture while training runs
+
+Point the CPU inspector at the attempt's update-capture directory and pass the decimal job ID of the training parent. Each invocation reads the numbered update directories once. It uses the same launcher receipt validation as the terminal audit and can run wherever the saved files are readable. It leaves the attempt directory and training job untouched.
+
+```sh
+rl-fault-proxy inspect-launcher-capture CAPTURE_DIR --job-id TRAIN_PARENT_ID
+```
+
+![The GPU capture hooks publish immutable receipts. The CPU inspector reads the available receipts while training runs. The terminal audit joins the saved receipts with the parent Slurm accounting export.](launcher-evidence-flow.svg)
+
+The `launcher-capture-inspection/v1` JSON report includes `job_id`, status `counts`, and `updates` ordered by numeric `step`. Each update includes its status and reports `first_boundary` and `diagnosis` where available.
+
+| Status | Meaning |
+| --- | --- |
+| `aligned` | The required receipts are present and agree. |
+| `mismatch` | The required receipts are present and disagree. |
+| `pending` | Required receipt files are still missing. An early discrepancy stays pending until all required files arrive. |
+| `invalid` | A receipt is malformed, has a foreign identity, or records a first-request coverage error. |
+
+The command exits with code 0 when the scan is empty or contains only aligned and pending updates. It exits with code 1 for a mismatch when there are no invalid updates, and with code 2 for invalid evidence or a scan or input contract failure.
+
+The report sets `accounting` to `"deferred"` independently of the exit code. The inspection uses saved files and requires no live Slurm access. After the training parent reaches a terminal state, use the terminal audit below to join the same evidence with its accounting export.
+
 ## Audit a terminal receipt
 
 Export the exact Slurm parent with `sacct -X -P` and columns `JobIDRaw,State,ElapsedRaw,AllocTRES,Start,End,ExitCode`. Pass the parent's decimal job ID explicitly.

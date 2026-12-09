@@ -12,6 +12,8 @@ The top half shows how diagnostics use raw receipts to select the next check and
 
 ![Read-only diagnostics and separately reviewed text probe selection](rsi-module-architecture.svg)
 
+The launcher collector publishes immutable records. `launcher_inspection` scans a single attempt, and `launcher_update` validates the same records for inspection and final audit. Only the terminal audit attaches Slurm accounting. [Capture and inspection flow](launcher-evidence-flow.svg) · [Command and status contract](launcher-update-capture.md#inspect-a-capture-while-training-runs)
+
 Launch, text worker, and diffusion LoRA evidence produce the same read-only diagnostic record. A separate text forward experiment compares stock and matched scoring under the pinned profile and records the result in SQLite. The experimental preference can change after another trial. The reviewed choice uses the current operator decision for one exact evaluated round.
 
 An independent evaluator can freeze a probe combination for held-out and target checks. The operator uses those results to decide whether to submit a retest or reuse a probe. The portable [empty EP rank](../examples/empty-ep-rank/README.md) and [long-context tail](../examples/long-context-tail/README.md) pairs feed local regression only: the former removes one zero-count dispatch row, and the latter changes one tail logprob at response index 4095 after logical CP2/TP2 mapping. Neither proves native device behavior. [Supported evidence and scope](compatibility.md)

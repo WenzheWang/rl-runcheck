@@ -122,6 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     launcher_update.add_argument("--job-id", required=True)
     launcher_update.add_argument("--previous-update", type=Path,
                                  help="verified adjacent update from the same parent and worker")
+    launcher_capture = commands.add_parser(
+        "inspect-launcher-capture", help="inspect local rollout capture files before Slurm settlement")
+    launcher_capture.add_argument("capture_dir", type=Path)
+    launcher_capture.add_argument("--job-id", required=True)
     archive = commands.add_parser("check-rl-kernel-archive", help="recompute a pinned RL-Kernel paired archive")
     archive.add_argument("spec", type=Path)
     archive.add_argument("rounds", type=Path)
@@ -162,6 +166,13 @@ def main(argv: list[str] | None = None) -> int:
             result = audit(args.update_dir, args.sacct, args.job_id, previous_update_dir=args.previous_update)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
             return int(result["status"] != "verified")
+        if args.command == "inspect-launcher-capture":
+            from .launcher_inspection import inspect_capture
+            result = inspect_capture(args.capture_dir, args.job_id)
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
+            if result["counts"]["invalid"]:
+                return 2
+            return int(result["counts"]["mismatch"] > 0)
         if args.command == "check-layer-trace":
             from .layer_trace import audit
             result = audit(load_json(args.spec), load_json(args.evidence))

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="412" viewBox="0 0 750 412" lang="en" role="img" aria-labelledby="title desc">
+  <title id="title">Launcher capture, offline inspection, and terminal audit</title>
+  <desc id="desc">During training, GPU worker hooks capture the actor export, the bytes written to IPC, the loaded worker weight, and the first two requests with their token trajectories. The hooks publish immutable receipts in numbered update directories. One read-only CPU scan can inspect the available receipts while training runs. It returns aligned, mismatch, pending, or invalid for each update and defers accounting. After the training parent is terminal, a separate CPU audit joins saved update receipts with the Slurm sacct export for the exact parent job to report update evidence and allocated GPU seconds.</desc>
+  <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
+       saved-receipts follows attempt-owned immutable files in the capture guide.
+       receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
+       receipts-to-audit and terminal-audit follow Audit a terminal receipt. -->
+  <defs>
+    <style>
+      text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#182330}
+      .title{font-size:25px;font-weight:750;letter-spacing:-.35px}
+      .heading{font-size:17px;font-weight:720}
+      .body{font-size:15px;fill:#334155}
+      .command{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;fill:#182330}
+      .card{fill:#fff;stroke:#64748b;stroke-width:1.25}
+      .receipts{fill:#edf1f4;stroke:#64748b;stroke-width:1.25}
+      .flow{stroke:#475569;stroke-width:1.6;fill:none}
+      .arrowhead{fill:#475569}
+    </style>
+  </defs>
+
+  <rect width="750" height="412" fill="#f8fafc"/>
+  <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
+
+  <g id="gpu-capture">
+    <rect x="24" y="56" width="702" height="72" rx="8" class="card"/>
+    <text x="42" y="83" class="heading">GPU worker hooks during training</text>
+    <text x="42" y="108" class="body">Actor export, IPC buffer bytes, loaded worker weight, first two requests and token trajectories</text>
+  </g>
+  <g id="capture-publishes">
+    <path d="M375 128 V146" class="flow"/>
+    <path d="M370 144 L375 153 L380 144 Z" class="arrowhead"/>
+  </g>
+
+  <g id="saved-receipts">
+    <rect x="24" y="154" width="702" height="69" rx="8" class="receipts"/>
+    <text x="42" y="181" class="heading">Immutable event receipts in numbered update directories</text>
+    <text x="42" y="204" class="command">CAPTURE_DIR/update-00000001/</text>
+  </g>
+  <g id="receipts-to-inspection">
+    <path d="M193 223 V248" class="flow"/>
+    <path d="M188 246 L193 255 L198 246 Z" class="arrowhead"/>
+  </g>
+  <g id="receipts-to-audit">
+    <path d="M557 223 V248" class="flow"/>
+    <path d="M552 246 L557 255 L562 246 Z" class="arrowhead"/>
+  </g>
+
+  <g id="cpu-inspection">
+    <rect x="24" y="256" width="338" height="132" rx="8" class="card"/>
+    <text x="42" y="283" class="heading">CPU inspection while training runs</text>
+    <text x="42" y="305" class="command">inspect-launcher-capture</text>
+    <text x="42" y="332" class="body">One read-only scan of available receipts</text>
+    <text x="42" y="352" class="body">Aligned, mismatch, pending, or invalid</text>
+    <text x="42" y="372" class="body">Accounting deferred</text>
+  </g>
+  <g id="terminal-audit">
+    <rect x="388" y="256" width="338" height="132" rx="8" class="card"/>
+    <text x="406" y="283" class="heading">CPU audit after the parent job ends</text>
+    <text x="406" y="305" class="command">check-launcher-update</text>
+    <text x="406" y="332" class="body">Joins receipts with the saved parent</text>
+    <text x="406" y="352" class="body"><tspan class="command">sacct</tspan> export to report update evidence</text>
+    <text x="406" y="372" class="body">and allocated GPU seconds</text>
+  </g>
+</svg>
