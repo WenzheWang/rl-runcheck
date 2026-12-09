@@ -1,0 +1,109 @@
+{
+  "schema": "autorlbench-cuda-ipc-buckets/v1",
+  "runtime": {
+    "device": "NVIDIA A800 80GB PCIe",
+    "capability": [
+      8,
+      0
+    ],
+    "torch": "2.11.0+cu129",
+    "cuda": "12.9",
+    "zmq": "27.1.0"
+  },
+  "sender_sha256": "06386ae7c04a67295d96548cf11045532c15d6c2b5e1205f44c7b6037e20e290",
+  "records": [
+    {
+      "case": "healthy",
+      "receiver_sha256": "be71c1e0accd41b1ea54d38409c8ae92e91eef0fa70998f286a79d6db7cedeb3",
+      "before": {
+        "first.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e",
+        "last.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e"
+      },
+      "actor": {
+        "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2",
+        "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+      },
+      "acknowledged": [
+        {
+          "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2"
+        },
+        {
+          "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+        }
+      ],
+      "applied": [
+        [
+          "first.weight"
+        ],
+        [
+          "last.weight"
+        ]
+      ],
+      "active": {
+        "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2",
+        "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+      }
+    },
+    {
+      "case": "fault",
+      "receiver_sha256": "06386ae7c04a67295d96548cf11045532c15d6c2b5e1205f44c7b6037e20e290",
+      "before": {
+        "first.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e",
+        "last.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e"
+      },
+      "actor": {
+        "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2",
+        "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+      },
+      "acknowledged": [
+        {
+          "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2"
+        },
+        {
+          "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+        }
+      ],
+      "applied": [
+        [
+          "last.weight"
+        ]
+      ],
+      "active": {
+        "first.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e",
+        "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+      }
+    },
+    {
+      "case": "repaired",
+      "receiver_sha256": "be71c1e0accd41b1ea54d38409c8ae92e91eef0fa70998f286a79d6db7cedeb3",
+      "before": {
+        "first.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e",
+        "last.weight": "e2c7d4059f88c277bb7b500b097f035475067fb68402f823134b8d57d76da81e"
+      },
+      "actor": {
+        "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2",
+        "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+      },
+      "acknowledged": [
+        {
+          "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2"
+        },
+        {
+          "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+        }
+      ],
+      "applied": [
+        [
+          "first.weight"
+        ],
+        [
+          "last.weight"
+        ]
+      ],
+      "active": {
+        "first.weight": "f2da5a49f5e789ea32b4c5efc2afeeca09500c3c7cddb9d4d4b4e2bfd7a41fa2",
+        "last.weight": "8f5b4e77594fad423856dc6fb570a68f236e7c6bee287d1d5490eb5967202422"
+      }
+    }
+  ]
+}

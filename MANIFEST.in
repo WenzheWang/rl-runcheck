@@ -14,6 +14,8 @@ include examples/long-context-tail/README.md examples/long-context-tail/check.py
 include examples/long-context-tail/capture_cptp.py
 include examples/bf16-rollout-reload/README.md examples/bf16-rollout-reload/capture.py
 include examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
+include examples/autorlbench-bucket-sync/README.md examples/autorlbench-bucket-sync/capture.py
+include examples/autorlbench-bucket-sync/check.py examples/autorlbench-bucket-sync/receipt.json
 include examples/diffusion-lora-reload/README.md examples/diffusion-lora-reload/exit-code
 include examples/diffusion-lora-reload/trace/pid-1001.jsonl examples/diffusion-lora-reload/trace/pid-2002.jsonl
 include scripts/audit_launcher_capture.py

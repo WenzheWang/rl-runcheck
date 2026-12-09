@@ -25,6 +25,8 @@ DIFFUSION_CASE = ROOT / "examples/diffusion-lora-reload"
 DIFFUSION_CASE_FILES = ("README.md", "exit-code", "trace/pid-1001.jsonl", "trace/pid-2002.jsonl")
 PAIRED_CASES = ("empty-ep-rank", "long-context-tail")
 LOGPROB_CASE = ROOT / "examples/qwen3-fixed-token-ablation"
+BUCKET_CASE = ROOT / "examples/autorlbench-bucket-sync"
+BUCKET_CASE_FILES = ("README.md", "capture.py", "check.py", "receipt.json")
 
 
 def source_identity():
@@ -35,6 +37,7 @@ def source_identity():
                     *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
                     ROOT / "examples/long-context-tail/capture_cptp.py",
                     *LOGPROB_CASE.glob("*.py"), LOGPROB_CASE / "README.md", LOGPROB_CASE / "receipt.json",
+                    *(BUCKET_CASE / name for name in BUCKET_CASE_FILES),
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",

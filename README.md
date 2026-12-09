@@ -25,6 +25,7 @@ Both cases return `synthetic_packet_consistent`. The first shows a PPO critic lo
 | Trace a BF16 vLLM update through the first rollout requests | [Audit native Weight Checker evidence](docs/architecture.md#audit-a-vllm-weight-update) |
 | Check an empty expert rank or run a four-GPU long-context logprob comparison | [Run the paired development probes](#run-paired-development-probes) |
 | Verify RL-Kernel dispatch, fallback and update measurements | [Audit worker receipts and replay pinned 200-update archives](docs/rl-kernel-acceptance.md) |
+| Diagnose acknowledged CUDA IPC weights that never loaded | [Replay the AutoRLBench two-bucket case](examples/autorlbench-bucket-sync/README.md) |
 | Compare troubleshooting strategies on independent cases | [Score localization time and cost](docs/replay-acceptance.md#time-an-independent-comparison) |
 | Share a reproducible case | [Contribute a case](CONTRIBUTING.md) |
 
