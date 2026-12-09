@@ -13,6 +13,7 @@ from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
+from .vllm_weight_check import audit as audit_vllm_weight_update
 
 
 _JOB_STATES = {"running", "completed", "failed", "cancelled", "timeout", "unknown"}
@@ -157,6 +158,61 @@ def launcher_evidence(capture_dir: Path, job_id: str, step: int) -> dict:
     return result
 
 
+def vllm_weight_update_evidence(spec_path: Path, evidence_path: Path) -> dict:
+    """Project one rank-local, sampled weight update audit into schema v1."""
+    spec, spec_sha = _read(spec_path)
+    evidence, evidence_sha = _read(evidence_path)
+    checked = audit_vllm_weight_update(spec, evidence)
+    sources = {"spec": spec_sha, "evidence": evidence_sha}
+    adapter = "vllm_weight_update"
+    scope = "selected parameter checksums and the first completed request batch on one vLLM rank"
+
+    # A malformed or foreign capture must not become a diagnosis, even if an
+    # earlier checksum differs. The audit validates the field shapes first.
+    actor, transfer, worker = (evidence[name] for name in ("actor", "transfer", "worker"))
+    for name, row in (("actor", actor), ("transfer", transfer), ("worker", worker)):
+        if any(row[field] != spec[field] for field in ("update_id", "worker_id", "policy_version")):
+            raise ContractError(f"{name}: foreign update, worker, or policy identity")
+    if not actor["sequence"] < transfer["sequence"] < worker["sequence"]:
+        raise ContractError("weight observations: invalid sequence order")
+    requests = evidence["requests"]
+    expected = set(spec["first_requests"])
+    ids = [row["request_id"] for row in requests]
+    if len(set(ids)) != len(ids) or any(row["update_id"] != spec["update_id"] for row in requests) or not set(ids) <= expected:
+        raise ContractError("requests: duplicate or foreign request/update identity")
+    sequences = [row["sequence"] for row in requests]
+    if sequences != sorted(set(sequences)) or any(sequence <= worker["sequence"] for sequence in sequences):
+        raise ContractError("requests: invalid execution observation order")
+
+    last = None
+    for stage in ("actor", "transfer", "worker"):
+        row = checked["boundaries"][stage]
+        if row.get("mismatches"):
+            return _result(adapter, sources, "blocked", "inspect_failed_check",
+                           f"Inspect the {stage} checksum boundary for {scope}.",
+                           last_verified_stage=last,
+                           boundary={"stage": stage, "kind": "failed_check"})
+        if row["missing"]:
+            return _result(adapter, sources, "awaiting_evidence", "collect_stage_evidence",
+                           f"Collect the missing {stage} sampled checksums for {scope}.",
+                           last_verified_stage=last,
+                           boundary={"stage": stage, "kind": "missing_evidence"})
+        last = stage
+
+    if checked["boundaries"]["requests"]["wrong_policy_or_worker"]:
+        return _result(adapter, sources, "blocked", "inspect_failed_check",
+                       f"Inspect the execution-side policy version and worker binding for {scope}.",
+                       last_verified_stage=last,
+                       boundary={"stage": "requests", "kind": "failed_check"})
+    if set(ids) != expected:
+        return _result(adapter, sources, "awaiting_evidence", "collect_stage_evidence",
+                       f"Collect the remaining first completed request observations for {scope}.",
+                       last_verified_stage=last,
+                       boundary={"stage": "requests", "kind": "missing_evidence"})
+    return _result(adapter, sources, "worker_observed", "none",
+                   f"The captured checks agree for {scope}.", last_verified_stage="requests")
+
+
 def _digest(value, where):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
         raise ContractError(f"{where}: expected lowercase SHA-256")
@@ -299,6 +355,9 @@ def main() -> None:
     diffusion.add_argument("receipt", type=Path)
     diffusion_step = commands.add_parser("diffusion-step", help="replay FlowGRPO step-1 LoRA B publication and a later rollout")
     diffusion_step.add_argument("run_dir", type=Path)
+    vllm_weight = commands.add_parser("vllm-weight-update", help="project one rank-local vLLM weight update audit")
+    vllm_weight.add_argument("spec", type=Path)
+    vllm_weight.add_argument("evidence", type=Path)
     args = parser.parse_args()
     try:
         if args.adapter == "launch":
@@ -309,6 +368,8 @@ def main() -> None:
             output = worker_evidence(args.receipt, profile=args.profile)
         elif args.adapter == "diffusion-step":
             output = diffusion_step_evidence(args.run_dir)
+        elif args.adapter == "vllm-weight-update":
+            output = vllm_weight_update_evidence(args.spec, args.evidence)
         else:
             output = diffusion_evidence(args.receipt)
         print(json.dumps(output, ensure_ascii=False, indent=2, allow_nan=False))

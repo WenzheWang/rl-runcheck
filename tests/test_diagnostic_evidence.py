@@ -7,7 +7,8 @@ import tempfile
 import unittest
 
 from rl_fault_proxy.contracts import ContractError
-from rl_fault_proxy.diagnostic_evidence import diffusion_evidence, launch_evidence, launcher_evidence
+from rl_fault_proxy.diagnostic_evidence import (diffusion_evidence, launch_evidence, launcher_evidence,
+                                                vllm_weight_update_evidence)
 from rl_fault_proxy.launcher_inspection import inspect_capture
 
 
@@ -343,3 +344,117 @@ class LauncherEvidenceTests(unittest.TestCase):
                 invocation = self.run_cli(*args)
                 self.assertEqual(invocation.returncode, 2)
                 self.assertEqual(invocation.stdout, "")
+
+
+class VllmWeightUpdateEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = Path(directory.name)
+        rank = "dp0:pp0:pcp0:tp0"
+        self.key = f"{rank}:model.norm.weight"
+        identity = {"update_id": "update-2", "worker_id": "rollout-0", "policy_version": "2"}
+        self.spec = {"schema_version": 1, **identity, "rank": rank,
+                     "parameters": ["model.norm.weight"], "first_requests": ["a", "b"]}
+        self.evidence = {
+            "schema_version": 1,
+            "actor": {**identity, "sequence": 1, "checksums": {self.key: "a" * 64}},
+            "transfer": {**identity, "sequence": 2, "checksums": {self.key: "a" * 64}},
+            "worker": {**identity, "sequence": 3, "response": {"checksums": {self.key: "a" * 64}}},
+            "requests": [{**identity, "sequence": index, "request_id": name}
+                         for index, name in enumerate(("a", "b"), 4)],
+        }
+
+    def project(self):
+        spec = self.directory / "spec.json"
+        evidence = self.directory / "evidence.json"
+        spec.write_text(json.dumps(self.spec))
+        evidence.write_text(json.dumps(self.evidence))
+        return vllm_weight_update_evidence(spec, evidence), spec, evidence
+
+    def test_healthy_projection_has_bounded_scope_and_exact_file_hashes(self):
+        result, spec, evidence = self.project()
+        self.assertEqual(set(result), {"schema_version", "adapter", "source_sha256", "run_id",
+                                       "job_state", "check_status", "last_verified_stage",
+                                       "observed_boundary", "root_cause", "next_action"})
+        self.assertEqual(result["schema_version"], 1)
+        self.assertEqual(result["adapter"], "vllm_weight_update")
+        self.assertEqual(result["check_status"], "worker_observed")
+        self.assertEqual(result["last_verified_stage"], "requests")
+        self.assertIsNone(result["observed_boundary"])
+        self.assertIsNone(result["root_cause"])
+        self.assertEqual(result["next_action"]["kind"], "none")
+        self.assertIn("one vLLM rank", result["next_action"]["detail"])
+        self.assertEqual(result["source_sha256"], {
+            "spec": hashlib.sha256(spec.read_bytes()).hexdigest(),
+            "evidence": hashlib.sha256(evidence.read_bytes()).hexdigest(),
+        })
+
+    def test_transfer_and_worker_mismatch_name_the_observed_boundary(self):
+        for stage, last in (("transfer", "actor"), ("worker", "transfer")):
+            with self.subTest(stage=stage):
+                self.evidence[stage]["checksums" if stage == "transfer" else "response"] = (
+                    {self.key: "b" * 64} if stage == "transfer" else
+                    {"checksums": {self.key: "b" * 64}})
+                result, _, _ = self.project()
+                self.assertEqual(result["check_status"], "blocked")
+                self.assertEqual(result["observed_boundary"], {"stage": stage, "kind": "failed_check"})
+                self.assertEqual(result["last_verified_stage"], last)
+                self.assertIsNone(result["root_cause"])
+                self.evidence[stage]["checksums" if stage == "transfer" else "response"] = (
+                    {self.key: "a" * 64} if stage == "transfer" else
+                    {"checksums": {self.key: "a" * 64}})
+
+    def test_stale_request_policy_and_worker_are_failed_checks(self):
+        for field, value in (("policy_version", "1"), ("worker_id", "old-worker")):
+            with self.subTest(field=field):
+                self.evidence["requests"][0][field] = value
+                result, _, _ = self.project()
+                self.assertEqual(result["check_status"], "blocked")
+                self.assertEqual(result["last_verified_stage"], "worker")
+                self.assertEqual(result["observed_boundary"], {"stage": "requests", "kind": "failed_check"})
+                self.evidence["requests"][0][field] = self.spec[field]
+
+    def test_missing_checksums_and_incomplete_requests_await_evidence(self):
+        del self.evidence["worker"]["response"]["checksums"][self.key]
+        result, _, _ = self.project()
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["observed_boundary"], {"stage": "worker", "kind": "missing_evidence"})
+        self.evidence["worker"]["response"]["checksums"][self.key] = "a" * 64
+        self.evidence["requests"].pop()
+        result, _, _ = self.project()
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["observed_boundary"], {"stage": "requests", "kind": "missing_evidence"})
+
+    def test_foreign_update_and_request_order_never_become_diagnoses(self):
+        self.evidence["transfer"]["checksums"][self.key] = "b" * 64
+        self.evidence["requests"][0]["update_id"] = "another-update"
+        with self.assertRaises(ContractError):
+            self.project()
+        self.evidence["requests"][0]["update_id"] = self.spec["update_id"]
+        self.evidence["requests"].reverse()
+        with self.assertRaises(ContractError):
+            self.project()
+
+    def test_malformed_or_foreign_weight_capture_fails_closed(self):
+        self.evidence["transfer"]["checksums"][self.key] = "b" * 64
+        self.evidence["worker"]["update_id"] = "another-update"
+        with self.assertRaises(ContractError):
+            self.project()
+        self.evidence["worker"]["update_id"] = self.spec["update_id"]
+        self.evidence["transfer"]["checksums"][self.key] = "not-a-digest"
+        with self.assertRaises(ContractError):
+            self.project()
+
+    def test_cli_end_to_end_preserves_schema_and_failure_exit(self):
+        _, spec, evidence = self.project()
+        command = [sys.executable, "-B", "-m", "rl_fault_proxy.diagnostic_evidence",
+                   "vllm-weight-update", str(spec), str(evidence)]
+        invocation = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(invocation.returncode, 0, invocation.stderr)
+        self.assertEqual(json.loads(invocation.stdout)["check_status"], "worker_observed")
+        self.evidence["requests"][0]["update_id"] = "foreign"
+        evidence.write_text(json.dumps(self.evidence))
+        invocation = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(invocation.returncode, 2)
+        self.assertEqual(invocation.stdout, "")

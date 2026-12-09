@@ -2,7 +2,21 @@
 
 Diagnose RL training and rollout failures from saved evidence. RL RunCheck helps engineers identify the last verified stage, choose the next check, and count accelerator time across retries.
 
-## Run two offline replays
+## Replay a stale BF16 publication
+
+An A800 worker acknowledged a transfer and served requests with the previous policy's weights in a controlled three-way experiment. The captured receipt compares the actor's intended parameter, the bytes actually sent, and the live worker readback. The first difference is at publication. The same fixed response scores recover after the correct weight is republished. [Case and collection method](examples/bf16-rollout-reload/README.md)
+
+Download the `rl_fault_proxy-0.2.0rc1.tar.gz` source distribution and `SHA256SUMS` from the [v0.2.0rc1 release](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc1). Verify the archive digest and use Python 3.10 or later to replay the captured result offline.
+
+```sh
+tar -xzf rl_fault_proxy-0.2.0rc1.tar.gz
+cd rl_fault_proxy-0.2.0rc1/examples/bf16-rollout-reload
+python3 check.py public-receipt.json
+```
+
+The healthy, injected-fault and repaired observations report `aligned_weight`, `stale_publication` and `aligned_weight` respectively.
+
+## Verify an offline wheel installation
 
 Download the `rl_fault_proxy-*-py3-none-any.whl` asset into an empty directory. With Python 3.10 or later, install the wheel and run both cases offline. [GitHub Releases](https://github.com/WenzheWang/rl-runcheck/releases)
 
