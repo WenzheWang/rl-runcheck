@@ -26,10 +26,10 @@
   <rect x="24" y="88" width="702" height="258" rx="10" class="panel"/>
   <text x="40" y="115" class="section">Read saved evidence · diagnose</text>
   <rect x="40" y="129" width="211" height="105" rx="8" class="card"/>
-  <text x="54" y="155" class="head">Launch and worker</text>
-  <text x="54" y="177" class="command">launch / worker</text>
-  <text x="54" y="201" class="body">Spec, trace, and job state</text>
-  <text x="54" y="220" class="body">or worker receipt and profile</text>
+  <text x="54" y="155" class="head">Launcher and worker</text>
+  <text x="54" y="177" class="command">capture / launch / worker</text>
+  <text x="54" y="201" class="body">Resolve the capture job and step</text>
+  <text x="54" y="220" class="body">or read an explicit receipt</text>
 
   <rect x="269" y="129" width="211" height="105" rx="8" class="card"/>
   <text x="283" y="155" class="head">LoRA A reload</text>

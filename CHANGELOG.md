@@ -1,6 +1,12 @@
 # RL RunCheck release notes
 
-## 0.2.0rc1 local candidate
+## 0.2.0rc2
+
+- Diagnose a saved launcher output directory without constructing a separate specification. When more than one update is present, select the intended step explicitly. Partial reports list the missing receipts.
+- Use the `rl-runcheck diagnose` command to read the same versioned diagnosis as JSON or text. Inspect each declared vLLM rank, including missing ranks, for a single synchronized update.
+- Replay the A800 BF16 stale-publication case and its healthy and repaired controls from the source distribution.
+
+## 0.2.0rc1
 
 - Validate a predeclared wall-time and accelerator-seconds budget for each arm of a diagnosis comparison. Protocol v2 reports known breaches and incomplete accounting while preserving v1 replay.
 

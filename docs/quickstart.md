@@ -34,7 +34,7 @@ The timing, allocation, and model observations come from synthetic packets. Use 
 
 ## Replay the editable LoRA trace from the source distribution
 
-This example needs a wheel and matching source archive that include `diffusion-step`, introduced in `0.2.0rc1`. For the public `0.1.0` preview, use the two bundled replays above. To try the LoRA fixture from `main` today, [run from a source checkout](#run-from-a-source-checkout). With the matching `0.2.0rc1` assets, install the wheel as above and run:
+Install the wheel and unpack the source archive from the same version. The following commands use the public `0.2.0rc1` assets. To use this example from a checkout, see [Run from a source checkout](#run-from-a-source-checkout).
 
 ```sh
 tar -xzf rl_fault_proxy-0.2.0rc1.tar.gz
@@ -57,13 +57,14 @@ python3 -m rl_fault_proxy.diagnostic_evidence diffusion-step examples/diffusion-
 
 ## Check your own run
 
-Wheels built from the current checkout expose both `rl-runcheck` and `rl-fault-proxy`. Use the `diagnose` subcommand with an explicit evidence type. A launcher directory and a specific job and step are sufficient when the launcher produced RunCheck's capture layout.
+Wheels built from the `0.2.0rc2` source expose both `rl-runcheck` and `rl-fault-proxy`. Point the capture command at an attempt directory containing `update-capture/`, or at the capture directory itself.
 
 ```sh
-rl-runcheck diagnose --format text launcher ./update-capture --job-id 12345 --step 20
+rl-runcheck diagnose --format text capture ./run-output
+rl-runcheck diagnose --format text capture ./run-output --step 20
 ```
 
-Use the next check in the result to locate a missing receipt or inspect a measured discrepancy. The default output is JSON. For archived commands, including the module entry point, see [compatibility and evidence](compatibility.md).
+The first command selects an update only when the directory contains one. The second selects step 20 explicitly. Use the next check in the result to locate a missing receipt or inspect a measured discrepancy. The default output is JSON. For archived commands, including the module entry point, see [compatibility and evidence](compatibility.md).
 
 - Recompute GRPO or PPO updates and reconcile Slurm parent allocations. [Import a verl run](replay-acceptance.md#recompute-observed-rl-updates)
 - Locate the last verified stage in launch, worker, or diffusion evidence. [Pick a command for your receipt](compatibility.md)

@@ -144,26 +144,21 @@ def inspect_update(update_dir: Path, job_id: str, *, expected_step: int,
                          previous_worker=previous_worker)
 
 
-def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
-                  expected_step: int | None = None, previous_update_dir: Path | None = None,
-                  previous_worker: WorkerReadback | None = None) -> tuple[dict, WorkerReadback | None]:
-    if not isinstance(job_id, str) or not job_id.isdecimal():
-        raise ContractError("job_id: expected decimal whole-job ID")
-    if update_dir.is_symlink() or not update_dir.is_dir():
-        raise ContractError("update_dir: expected real directory")
-    allocation = _allocation(sacct, job_id) if sacct is not None else {"status": "deferred", "job_id": job_id}
+def read_plan(update_dir: Path, job_id: str | None, expected_step: int | None) -> dict | None:
+    """Validate launcher metadata before selecting or auditing an update."""
     plan_path = _file(update_dir, "plan.json")
     if plan_path is None:
-        return {"status": "incomplete", "first_boundary": "plan", "missing": ["plan.json"],
-                "allocation": allocation, "bundle_sha256": None}, None
+        return None
     plan = load_json(plan_path)
     object_keys(plan, {"schema_version", "job_id", "step", "worker_id", "update_id",
                        "policy_version", "parameter", "requests"}, set(), "plan")
     if type(plan["schema_version"]) is not int or plan["schema_version"] != 1:
         raise ContractError("plan.schema_version: expected 1")
     _text(plan, ("job_id", "worker_id", "update_id", "policy_version", "parameter"), "plan")
-    if plan["job_id"] != job_id:
+    if job_id is not None and plan["job_id"] != job_id:
         raise ContractError("plan.job_id: does not match requested job")
+    if job_id is None and not plan["job_id"].isdecimal():
+        raise ContractError("plan.job_id: expected decimal whole-job ID")
     if type(plan["step"]) is not int or plan["step"] < 0:
         raise ContractError("plan.step: expected nonnegative integer")
     if expected_step is not None and plan["step"] != expected_step:
@@ -172,6 +167,21 @@ def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
         raise ContractError("plan.requests: expected integer in 1..8")
     if ":" in plan["parameter"]:
         raise ContractError("plan.parameter: rank prefix is not accepted")
+    return plan
+
+
+def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
+                  expected_step: int | None = None, previous_update_dir: Path | None = None,
+                  previous_worker: WorkerReadback | None = None) -> tuple[dict, WorkerReadback | None]:
+    if not isinstance(job_id, str) or not job_id.isdecimal():
+        raise ContractError("job_id: expected decimal whole-job ID")
+    if update_dir.is_symlink() or not update_dir.is_dir():
+        raise ContractError("update_dir: expected real directory")
+    allocation = _allocation(sacct, job_id) if sacct is not None else {"status": "deferred", "job_id": job_id}
+    plan = read_plan(update_dir, job_id, expected_step)
+    if plan is None:
+        return {"status": "incomplete", "first_boundary": "plan", "missing": ["plan.json"],
+                "allocation": allocation, "bundle_sha256": None}, None
     count = plan["requests"]
     names = ["actor.json", "wire.json", "transfer.json", "worker.json"]
     names += [f"request-{index}.json" for index in range(count)]

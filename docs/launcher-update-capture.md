@@ -38,6 +38,17 @@ The command exits with code 0 when the scan is empty or contains only aligned an
 
 The report sets `accounting` to `"deferred"` independently of the exit code. The inspection uses saved files and requires no live Slurm access. After the training parent reaches a terminal state, use the terminal audit below to join the same evidence with its accounting export.
 
+### Diagnose a saved directory
+
+Use the `0.2.0rc2` CLI on a capture root containing `update-00000000/`-style directories, or on an attempt directory with one direct `update-capture/` child. RunCheck reads job identity from `plan.json`. It asks for a step when several are present and rejects mixed job identities. It leaves the directory untouched.
+
+```sh
+rl-runcheck diagnose --format text capture ./run-output
+rl-runcheck diagnose --format text capture ./run-output --step 20
+```
+
+Use `--job-id` to require a particular whole-job ID. If no plan has arrived, supply both the job ID and step to request a pending result. For a partial update, the report lists missing files. With JSON output, `capture_missing` lists those files and `observed_update.step` identifies the selected update. Exit status 0 means a report was produced, including when it reports a fault or missing evidence. Exit status 2 means the directory or selection could not be resolved.
+
 ### Export a diagnostic record for one update
 
 A caller that needs the shared diagnostic envelope can select a single numbered update.

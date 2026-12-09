@@ -246,6 +246,9 @@ def main():
                                      ".is_relative_to(Path(sys.argv[1]).resolve())",
                                      target], child_env=installed_env, workdir=workdir)
             run("installed-help", [entrypoint, "--help"], child_env=installed_env, workdir=workdir)
+            run("installed-runcheck-capture-help",
+                [target / "bin/rl-runcheck", "diagnose", "capture", "--help"],
+                child_env=installed_env, workdir=workdir)
             weight_spec = ROOT / "examples/vllm-weight-spec.json"
             weight_evidence = ROOT / "examples/vllm-weight-evidence.json"
             weight_check = [entrypoint, "check-vllm-weight-update", weight_spec]
@@ -308,7 +311,7 @@ def main():
                 "worker_observed", "rollout_consumption",
             ):
                 raise RuntimeError("installed diffusion-step did not verify the synthetic rollout")
-            for pattern in ("test_verl_lifecycle.py", "test_diagnosis_timing.py"):
+            for pattern in ("test_verl_lifecycle.py", "test_diagnosis_timing.py", "test_diagnostic_evidence.py"):
                 run(f"installed-{pattern}", [sys.executable, "-m", "unittest", "discover", "-s", ROOT / "tests",
                     "-p", pattern, "-v"], child_env=installed_env, workdir=workdir)
             run("installed-evaluator-tests", [sys.executable, "-m", "unittest", "discover",

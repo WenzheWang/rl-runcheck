@@ -284,6 +284,101 @@ class LauncherEvidenceTests(unittest.TestCase):
             capture_output=True, text=True, check=False,
         )
 
+    def run_capture(self, path=None, *args):
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose", "capture",
+             str(path or self.capture), *args],
+            capture_output=True, text=True, check=False,
+        )
+
+    def test_capture_discovers_single_update_and_attempt_child(self):
+        update = self.write_update(7)
+        legacy = json.loads(self.run_cli("--step", "7").stdout)
+        direct = self.run_capture()
+        self.assertEqual(direct.returncode, 0, direct.stderr)
+        self.assertEqual(json.loads(direct.stdout), legacy)
+        child = self.capture / "update-capture"
+        child.mkdir()
+        update.rename(child / update.name)
+        (self.capture / "update-audit.json").write_text("{}")
+        nested = self.run_capture()
+        self.assertEqual(nested.returncode, 0, nested.stderr)
+        self.assertEqual(json.loads(nested.stdout), legacy)
+
+    def test_capture_requires_step_for_multiple_updates(self):
+        self.write_update(6)
+        self.write_update(7)
+        ambiguous = self.run_capture()
+        self.assertEqual(ambiguous.returncode, 2)
+        self.assertIn("6, 7", ambiguous.stderr)
+        selected = self.run_capture(None, "--step", "7")
+        self.assertEqual(selected.returncode, 0, selected.stderr)
+        self.assertEqual(json.loads(selected.stdout)["observed_update"]["step"], 7)
+
+    def test_capture_rejects_conflicting_jobs_and_malformed_plan(self):
+        self.write_update(6)
+        update = self.write_update(7)
+        plan = update / "plan.json"
+        data = json.loads(plan.read_text())
+        plan.write_text(json.dumps(dict(data, job_id="99")))
+        for args in ((), ("--job-id", "42", "--step", "6")):
+            result = self.run_capture(None, *args)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("conflicting job IDs", result.stderr)
+        plan.write_text('{"private": "secret"')
+        malformed = self.run_capture()
+        self.assertEqual(malformed.returncode, 2)
+        self.assertIn("malformed or unreadable plan.json", malformed.stderr)
+        self.assertNotIn("secret", malformed.stderr)
+
+    def test_capture_missing_plan_and_partial_file_guidance(self):
+        update = self.write_update(7)
+        (update / "trajectory-0.json").unlink()
+        pending = self.run_capture()
+        self.assertEqual(pending.returncode, 0, pending.stderr)
+        report = json.loads(pending.stdout)
+        self.assertEqual(report["capture_missing"], ["trajectory-0.json"])
+        self.assertIn("trajectory-0.json", report["next_action"]["detail"])
+        (update / "plan.json").unlink()
+        missing = self.run_capture()
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("no readable plan.json", missing.stderr)
+        selected = self.run_capture(None, "--job-id", "42", "--step", "7")
+        self.assertEqual(selected.returncode, 0, selected.stderr)
+        self.assertEqual(json.loads(selected.stdout)["capture_missing"], ["plan.json"])
+
+    def test_capture_does_not_infer_identity_for_planless_step(self):
+        self.write_update(6)
+        update = self.write_update(7)
+        (update / "plan.json").unlink()
+        missing = self.run_capture(None, "--step", "7")
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("step 7: no readable plan.json", missing.stderr)
+        selected = self.run_capture(None, "--job-id", "42", "--step", "7")
+        self.assertEqual(selected.returncode, 0, selected.stderr)
+        self.assertEqual(json.loads(selected.stdout)["capture_missing"], ["plan.json"])
+
+    def test_capture_rejects_symlinks_and_competing_layouts(self):
+        update = self.write_update(7)
+        child = self.capture / "update-capture"
+        child.symlink_to(self.capture, target_is_directory=True)
+        self.assertEqual(self.run_capture().returncode, 2)
+        child.unlink()
+        child.mkdir()
+        (child / "update-00000008").symlink_to(update, target_is_directory=True)
+        self.assertEqual(self.run_capture().returncode, 2)
+        (child / "update-00000008").unlink()
+        (child / "update-00000008").mkdir()
+        self.assertIn("both direct and update-capture", self.run_capture().stderr)
+        (child / "update-00000008").rmdir()
+        (update / "plan.json").unlink()
+        (update / "plan.json").symlink_to(self.capture / "missing.json")
+        self.assertIn("plan.json symlink", self.run_capture().stderr)
+
+    def test_legacy_launcher_keeps_required_flags(self):
+        self.write_update(7)
+        self.assertEqual(self.run_cli().returncode, 2)
+
     def test_aligned_cli_projects_the_exact_step_and_measured_bundle(self):
         self.write_update(0)
         self.write_update(1, expected_digest="b")

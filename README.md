@@ -17,7 +17,17 @@ python3 check.py public-receipt.json
 
 The healthy, injected-fault and repaired observations report `aligned_weight`, `stale_publication` and `aligned_weight` respectively.
 
-The release installs the `rl-fault-proxy` command. New builds from this checkout also install `rl-runcheck`. [Release, checkout, and case selection](docs/quickstart.md)
+The `0.2.0rc1` release installs `rl-fault-proxy`. Version `0.2.0rc2` also installs `rl-runcheck` and can diagnose a launcher capture directly. [Installation and case selection](docs/quickstart.md)
+
+## Check your own rollout update
+
+Point RunCheck at the saved launcher output. The capture contains the job and step identities. If it contains several recorded updates, select one with `--step`.
+
+```sh
+rl-runcheck diagnose --format text capture ./run-output
+```
+
+The report identifies a failed check or lists the receipts to collect next. [Supported directory layout and examples](docs/launcher-update-capture.md#diagnose-a-saved-directory)
 
 ## Verify an offline wheel installation
 

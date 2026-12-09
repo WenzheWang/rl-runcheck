@@ -10,7 +10,7 @@ import re
 
 from .contracts import ContractError, nonempty, object_keys, parse_json
 from .forward_candidate import ProfileSource, decide
-from .launcher_inspection import inspect_capture
+from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from .vllm_weight_check import audit as audit_vllm_weight_update, validate_spec as validate_vllm_spec
@@ -123,6 +123,10 @@ def launcher_evidence(capture_dir: Path, job_id: str, step: int) -> dict:
     _integer(step, "step")
     capture = inspect_capture(capture_dir, job_id)
     update = next((row for row in capture["updates"] if row["step"] == step), {})
+    return _launcher_result(capture, update, step)
+
+
+def _launcher_result(capture: dict, update: dict, step: int) -> dict:
     status = update.get("status")
     bundle = update.get("bundle_sha256")
     sources = {} if bundle is None else {"bundle": bundle}
@@ -155,6 +159,19 @@ def launcher_evidence(capture_dir: Path, job_id: str, step: int) -> dict:
     }
     if update.get("prior_worker") is not None:
         result["observed_update"]["prior_worker"] = update["prior_worker"]
+    return result
+
+
+def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None) -> dict:
+    """Discover one update and project it through the existing launcher contract."""
+    capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)
+    capture = inspect_capture(capture_dir, selected_job)
+    update = next((row for row in capture["updates"] if row["step"] == selected_step), {})
+    result = _launcher_result(capture, update, selected_step)
+    missing = update.get("missing", [])
+    if missing:
+        result["capture_missing"] = missing
+        result["next_action"]["detail"] += " Missing files: " + ", ".join(missing) + "."
     return result
 
 
@@ -405,6 +422,10 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     launcher.add_argument("capture_dir", type=Path)
     launcher.add_argument("--job-id", required=True)
     launcher.add_argument("--step", type=int, required=True)
+    capture = commands.add_parser("capture", help="discover one captured launcher update")
+    capture.add_argument("path", type=Path)
+    capture.add_argument("--job-id")
+    capture.add_argument("--step", type=int)
     worker = commands.add_parser("worker", help="check a registered stock worker receipt")
     worker.add_argument("receipt", type=Path)
     worker.add_argument("--profile", type=Path, help="explicit trusted admission profile JSON")
@@ -425,6 +446,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return launch_evidence(args.spec, args.trace, args.job)
     if args.adapter == "launcher":
         return launcher_evidence(args.capture_dir, args.job_id, args.step)
+    if args.adapter == "capture":
+        return capture_evidence(args.path, args.job_id, args.step)
     if args.adapter == "worker":
         return worker_evidence(args.receipt, profile=args.profile)
     if args.adapter == "diffusion-step":
@@ -439,6 +462,8 @@ def diagnose(args: argparse.Namespace) -> dict:
 def render_text(result: dict) -> str:
     lines = [f"Status: {result['check_status']}",
              f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
+    if result["adapter"] == "launcher_update":
+        lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:
