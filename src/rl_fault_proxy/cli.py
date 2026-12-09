@@ -115,6 +115,11 @@ def main(argv: list[str] | None = None) -> int:
                                        help="audit vLLM weights and the first request versions")
     weight_check.add_argument("spec", type=Path)
     weight_check.add_argument("evidence", type=Path)
+    launcher_update = commands.add_parser("check-launcher-update",
+                                          help="audit a live rollout update and its Slurm parent receipt")
+    launcher_update.add_argument("update_dir", type=Path)
+    launcher_update.add_argument("--sacct", required=True, type=Path)
+    launcher_update.add_argument("--job-id", required=True)
     archive = commands.add_parser("check-rl-kernel-archive", help="recompute a pinned RL-Kernel paired archive")
     archive.add_argument("spec", type=Path)
     archive.add_argument("rounds", type=Path)
@@ -148,6 +153,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check-vllm-weight-update":
             from .vllm_weight_check import audit
             result = audit(load_json(args.spec), load_json(args.evidence))
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
+            return int(result["status"] != "verified")
+        if args.command == "check-launcher-update":
+            from .launcher_update import audit
+            result = audit(args.update_dir, args.sacct, args.job_id)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
             return int(result["status"] != "verified")
         if args.command == "check-layer-trace":
