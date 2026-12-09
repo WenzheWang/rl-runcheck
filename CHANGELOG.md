@@ -1,12 +1,14 @@
 # RL RunCheck release notes
 
-## 0.2.0rc2
+Use the [preview release history](docs/releases.md) to find the matching commit, CLI, and artifacts for each published version.
+
+## [0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2)
 
 - Diagnose a saved launcher output directory without constructing a separate specification. When more than one update is present, select the intended step explicitly. Partial reports list the missing receipts.
 - Use the `rl-runcheck diagnose` command to read the same versioned diagnosis as JSON or text. Inspect each declared vLLM rank, including missing ranks, for a single synchronized update.
-- Replay the A800 BF16 stale-publication case and its healthy and repaired controls from the source distribution.
+- Verify the installed wheel and the existing A800 BF16 publication replay on Linux, Intel macOS, and Windows. Device collection has its own runtime requirements.
 
-## 0.2.0rc1
+## [0.2.0rc1](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc1)
 
 - Validate a predeclared wall-time and accelerator-seconds budget for each arm of a diagnosis comparison. Protocol v2 reports known breaches and incomplete accounting while preserving v1 replay.
 
@@ -20,27 +22,28 @@
 - Replay paired CPU cases for a missing zero-count expert-rank dispatch receipt and a late logprob outlier after logical CP/TP reconstruction. The source distribution checks both pairs with no accelerator dependencies.
 - Replay a FlowGRPO step-1 LoRA B publication, linking a prior optimizer sample to CUDA IPC, adapter installation and a later captured rollout using reported digests.
 - Replay an editable synthetic trace from the source distribution without a GPU. No archived training traces or model weights are bundled.
+- Replay the recorded A800 BF16 stale-publication experiment from the source distribution, including healthy and repaired controls.
 
-## 0.1.0 public preview
+## [0.1.0 public preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.1.0)
 
 This release is for engineers diagnosing RL runs with verl. On CPU, it recomputes lifecycle receipts, checks training and rollout observations from the same trajectory, totals accelerator-hours for Slurm parent jobs, and compares troubleshooting workflows using frozen cases and time to first answer.
 
-## Getting started
+### Getting started with 0.1.0
 
 - Install from the wheel and replay the two offline cases from an empty directory. The cases cover PPO startup failure and small-to-large validation. [Installation and expected output](docs/replay-acceptance.md#install-and-verify-the-preview).
 - Recompute GRPO or PPO runs where the original events and Slurm accounting records are available. The tool reports reconciled updates, trajectories, tokens, and allocations. [Lifecycle input contract](docs/replay-acceptance.md#recompute-observed-rl-updates).
 - When contributing a case, include the smallest reproducible input, the expected first point of divergence, and accounting records for failures and retries. [Contribution guide](CONTRIBUTING.md).
 
-## Supported scope
+### Scope of 0.1.0
 
 | Scenario | Public preview coverage |
 |---|---|
-| Offline installation and replay | The CPU core uses only the Python standard library. The packaged examples use synthetic data. The Linux CI matrix covers Python 3.10 and 3.12. |
+| Offline installation and replay | The CPU core uses the Python standard library. The two 0.1.0 wheel demos use synthetic data. The Linux CI matrix covers Python 3.10 and 3.12. |
 | Import from actual training | Supports caller-supplied single-node verl observer v1 receipts that follow the documented contract. |
 | Forward diagnostics | Pass `--profile PATH` with an independently pinned local admission profile for `rsi-forward`, `forward_loop`, and `diagnostic_evidence worker`. A missing profile yields an unsupported result. |
 | Fault scoring | Uses frozen ground truth and timestamped submissions to score localization and incorrect judgments and recompute parent-job costs. Quantifying time savings and reduced retry accelerator-hours for online strategies requires new comparisons on actual hardware. |
 | Framework and device extensions | Native low precision, cross-backend extensions, and promotion of distributed strategies each require acceptance evidence from the matching hardware and software versions, with original receipts. |
 
-The source code and project-generated synthetic examples use [Apache-2.0](LICENSE). The bundled replay cases use synthetic evidence.
+The source code and project-generated synthetic examples use [Apache-2.0](LICENSE). Later versions also ship the recorded BF16 case in the source archive.
 
 See the receipt scopes and validation requirements for each entry point. [Compatibility](docs/compatibility.md).

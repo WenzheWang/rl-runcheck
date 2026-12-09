@@ -1,7 +1,9 @@
 # Workflow and CLI examples
 
-Start with the [quickstart](quickstart.md) for wheel installation and synthetic replays. The workflows here cover source examples, receipt imports, configuration migration, and decisions from paired experiments. Use these commands from the repository root unless the section says otherwise.
+Start with the [quickstart](quickstart.md) to replay a recorded fault and its repair. The workflows here cover evidence checks, receipt imports, configuration migration, and decisions from paired experiments. Use these commands from the repository root unless the section says otherwise.
 
+- [Diagnose one receipt](#diagnose-one-receipt)
+- [Compare two forward probes](#compare-two-forward-probes)
 - [Simulate a resilience failure](#simulate-faults-in-long-running-training)
 - [Run source examples and import evidence](#run-source-examples-and-importers)
 - [Interpret validation results](#validation-semantics)
@@ -10,7 +12,34 @@ Start with the [quickstart](quickstart.md) for wheel installation and synthetic 
 
 ## Start with an existing record
 
-Pick the closest supported input in the [compatibility table](compatibility.md). The [single-receipt commands](../README.md#use-a-single-receipt-to-decide-what-to-check-first) identify the last verified stage. The [text forward comparison](../README.md#use-prior-results-to-choose-the-next-parity-experiment) pairs observations on the same trajectory and can record a candidate probe.
+The [case index](cases.md) matches common symptoms to examples. The [compatibility table](compatibility.md) lists supported receipt layouts.
+
+## Diagnose one receipt
+
+Use `rl-runcheck diagnose --help` with the RC2 wheel. For a saved launcher directory, start with `diagnose capture`. For a synchronized vLLM update, use a spec declaring the expected ranks and the observed rank receipts:
+
+```sh
+rl-runcheck diagnose --format text vllm-weight-update-group group-spec.json group-evidence.json
+```
+
+The group report lists expected, observed, and missing ranks. For each observed rank, it reports the last verified stage or first failed check. Omit `--format text` to read `check_status` and `observed_boundary` in JSON. A valid diagnostic report exits 0 even when it describes a fault or missing evidence. An invalid input exits 2. [Rank receipt contract](architecture.md#audit-a-vllm-weight-update)
+
+## Compare two forward probes
+
+If the weight and scale readbacks agree but the actor and rollout logprobs differ, hold the checkpoint, update, and token positions fixed. Compare the stock actor scorer with one that uses the rollout forward implementation. Bind both receipts to a profile supplied by the experiment owner.
+
+```sh
+export PYTHONPATH="$PWD/src"
+stock=stock-receipt.json
+matched=matched-receipt.json
+profile=admission-profile.json
+history=artifacts/forward-history
+python -m rl_fault_proxy rsi-forward "$stock" --profile "$profile" --state-dir "$history"
+python -m rl_fault_proxy.forward_loop "$stock" --profile "$profile" --candidate "$matched" --state-dir "$history"
+python -m rl_fault_proxy.forward_loop "$stock" --profile "$profile" --next-recipe --state-dir "$history"
+```
+
+The first command reads the stock evidence and names the next check. The second records a paired comparison. The third reads the experimental preference for the admitted scope. Before collection, the [read-only preflight](architecture.md#select-an-experimental-probe-before-collection) can select a first probe from prior evidence. Operational reuse requires the separate [reviewed diagnostic decision](architecture.md#reviewed-diagnostic-selection). Independent comparisons of strategy reuse are described in [the case index](cases.md#compare-troubleshooting-strategies).
 
 ## Simulate faults in long-running training
 

@@ -1,68 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="606" viewBox="0 0 750 606" lang="en" role="img" aria-labelledby="title desc">
-  <title id="title">RL RunCheck workflow from run records to the next experiment</title>
-  <desc id="desc">The experiment owner pins the baseline and test conditions. Frameworks and schedulers run workloads and export records. RL RunCheck replays supported records or synthetic paired development cases, diagnoses the last verified stage, and measures localization time and total cost from paired records. An external evaluator freezes new cases and ground truth before scoring. The owner authorizes target retests and any reuse. Synthetic replays do not establish native execution.</desc>
-  <defs>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M0 0 L8 4 L0 8 Z" fill="#465b72"/>
-    </marker>
-    <style>
-      text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#16273a}
-      .title{font-size:30px;font-weight:750;letter-spacing:-.55px}
-      .subtitle,.body{font-size:15px;fill:#334c63}
-      .label{font-size:14px;font-weight:700;fill:#335168}
-      .heading{font-size:19px;font-weight:750}
-      .external{fill:#fff;stroke:#a5b4c2}
-      .workspace{fill:#ecf5fc;stroke:#83a7c3}
-      .card{fill:#fff;stroke:#a1bace}
-      .flow{stroke:#465b72;stroke-width:1.7;fill:none;marker-end:url(#arrow)}
-    </style>
-  </defs>
-
-  <rect width="750" height="606" fill="#f7fafc"/>
-  <text x="24" y="42" class="title">From run records to the next experiment</text>
-  <text x="24" y="68" class="subtitle">Use saved RL evidence to decide what to check or measure next.</text>
-
-  <text x="24" y="103" class="label">Evidence producers and evaluator</text>
-  <rect x="24" y="115" width="222" height="100" rx="9" class="external"/>
-  <text x="40" y="144" class="heading">Set the baseline</text>
-  <text x="40" y="171" class="body">Pin task, model, and budget.</text>
-  <text x="40" y="193" class="body">Choose a proxy or target run.</text>
-  <path d="M246 165 H262" class="flow"/>
-  <rect x="264" y="115" width="222" height="100" rx="9" class="external"/>
-  <text x="280" y="144" class="heading">Run and capture</text>
-  <text x="280" y="171" class="body">Run jobs on the target stack.</text>
-  <text x="280" y="193" class="body">Export evidence and costs.</text>
-  <rect x="504" y="115" width="222" height="100" rx="9" class="external"/>
-  <text x="520" y="144" class="heading">Freeze evaluation</text>
-  <text x="520" y="171" class="body">The evaluator sets cases</text>
-  <text x="520" y="193" class="body">and truth before scoring.</text>
-
-  <rect x="24" y="258" width="702" height="183" rx="10" class="workspace"/>
-  <text x="40" y="286" class="label">RL RunCheck · offline analysis</text>
-  <rect x="40" y="300" width="202" height="125" rx="8" class="card"/>
-  <text x="55" y="328" class="heading">Import</text>
-  <text x="55" y="354" class="body">Read logs, receipts,</text>
-  <text x="55" y="376" class="body">Slurm records, and</text>
-  <text x="55" y="398" class="body">paired fixtures.</text>
-  <path d="M242 362 H272" class="flow"/>
-  <rect x="274" y="300" width="202" height="125" rx="8" class="card"/>
-  <text x="289" y="328" class="heading">Diagnose</text>
-  <text x="289" y="354" class="body">Find the last verified</text>
-  <text x="289" y="376" class="body">stage, evidence gaps,</text>
-  <text x="289" y="398" class="body">and the next check.</text>
-  <rect x="508" y="300" width="202" height="125" rx="8" class="card"/>
-  <text x="523" y="328" class="heading">Measure</text>
-  <text x="523" y="354" class="body">Score paired submissions</text>
-  <text x="523" y="376" class="body">and count allocations</text>
-  <text x="523" y="398" class="body">across all attempts.</text>
-  <path d="M375 215 V234 H254 V292 H141 V298" class="flow"/>
-  <path d="M615 215 V298" class="flow"/>
-  <path d="M375 425 V480" class="flow"/>
-  <path d="M609 425 V480" class="flow"/>
-
-  <text x="24" y="469" class="label">Independent evaluator and experiment owner</text>
-  <rect x="24" y="482" width="702" height="100" rx="9" class="external"/>
-  <text x="42" y="511" class="heading">Review and decide</text>
-  <text x="42" y="537" class="body">The evaluator checks the results, including quality, localization time, and cost.</text>
-  <text x="42" y="559" class="body">The owner authorizes target-device retests and decides whether to reuse the strategy.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" lang="en" role="img" aria-labelledby="title desc">
+<title id="title">RL RunCheck: saved run observations to the next check</title>
+<desc id="desc">A framework captures run observations. RunCheck reads and compares saved records offline. An engineer acts on the first difference or evidence gap. For a rollout update, compare actor intent, actual transfer, worker readback and first executed requests. In a controlled public BF16 A800 case, an old payload was sent at transfer despite new actor intent. Device collection and coverage depend on the producer.</desc>
+<defs><style>
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3a}.title{font-size:30px;font-weight:750}.sub{font-size:16px;fill:#49616e}.label{font-size:13px;font-weight:750;letter-spacing:1px;fill:#346276}.head{font-size:21px;font-weight:740}.body{font-size:15px;fill:#435b68}.chip{font-size:15px;font-weight:650}.card{fill:#fff;stroke:#b9cbd3;stroke-width:1.5}.focus{fill:#eaf5f7;stroke:#78aab5;stroke-width:1.5}.chipbox{fill:#f5f8fa;stroke:#c8d7dd;stroke-width:1.2}.note{fill:#fff7ec;stroke:#d9b887;stroke-width:1.5}.case{font-size:15px;font-weight:700;fill:#704326}.flow{fill:none;stroke:#427587;stroke-width:2.4}
+</style></defs>
+<rect width="960" height="560" fill="#fbfdfe"/>
+<text x="32" y="64" class="title">Find where a rollout update first differs</text>
+<text x="32" y="102" class="sub">Use saved observations to decide what to check next.</text>
+<g id="framework-captures"><rect x="32" y="147" width="266" height="153" rx="13" class="card"/><text x="51" y="177" class="label">FRAMEWORK</text><text x="51" y="211" class="head">Captures the run</text><text x="51" y="240" class="body">Launcher, transport, worker</text><text x="51" y="263" class="body">and request observations</text><text x="51" y="286" class="body">from the actual runtime</text></g>
+<g id="records-to-runcheck"><path d="M298 224 H329" class="flow"/><path d="M328 219 L339 224 L328 229 Z" fill="#427587"/></g>
+<g id="runcheck-offline"><rect x="341" y="147" width="278" height="153" rx="13" class="focus"/><text x="360" y="177" class="label">RL RUNCHECK</text><text x="360" y="211" class="head">Checks saved records</text><text x="360" y="240" class="body">Reports the first difference</text><text x="360" y="263" class="body">or missing observation</text><text x="360" y="286" class="body">with an offline CPU check</text></g>
+<g id="finding-to-engineer"><path d="M619 224 H650" class="flow"/><path d="M649 219 L660 224 L649 229 Z" fill="#427587"/></g>
+<g id="engineer-acts"><rect x="662" y="147" width="266" height="153" rx="13" class="card"/><text x="681" y="177" class="label">ENGINEER</text><text x="681" y="211" class="head">Chooses the next check</text><text x="681" y="240" class="body">Inspect the named stage,</text><text x="681" y="263" class="body">collect the missing receipt,</text><text x="681" y="286" class="body">or retest on the target</text></g>
+<text x="32" y="344" class="label">ONE UPDATE, FOUR OBSERVATIONS</text>
+<g id="rollout-observations">
+  <rect x="32" y="360" width="210" height="56" rx="9" class="chipbox"/><text x="48" y="395" class="chip">Actor intent</text>
+  <path d="M242 388 H254" class="flow"/><path d="M253 383 L263 388 L253 393 Z" fill="#427587"/>
+  <rect x="265" y="360" width="210" height="56" rx="9" class="chipbox"/><text x="281" y="395" class="chip">Actual transfer</text>
+  <path d="M475 388 H487" class="flow"/><path d="M486 383 L496 388 L486 393 Z" fill="#427587"/>
+  <rect x="498" y="360" width="210" height="56" rx="9" class="chipbox"/><text x="514" y="395" class="chip">Worker readback</text>
+  <path d="M708 388 H720" class="flow"/><path d="M719 383 L729 388 L719 393 Z" fill="#427587"/>
+  <rect x="731" y="360" width="197" height="56" rx="9" class="chipbox"/><text x="747" y="395" class="chip">First requests</text>
+</g>
+<g id="controlled-bf16-case"><rect x="32" y="443" width="896" height="66" rx="11" class="note"/><text x="51" y="471" class="case">Controlled BF16 A800 case · first mismatch at transfer</text><text x="51" y="495" class="body">The actor expected new weights. The worker loaded the old payload and used it to score requests.</text></g>
+<text x="32" y="539" class="body">Each report applies to the saved observations and the device coverage recorded by the collector.</text>
 </svg>

@@ -1,6 +1,15 @@
 # Related work and reuse boundaries
 
-This repository implements a small evidence contract and standard-library core. It does not include training engines or algorithms copied from the projects below. Pin the target revision and verify its license before adapting it.
+RunCheck uses a standard-library core to diagnose saved RL training and rollout receipts. Choose the upstream tool that owns the measurement, then keep the original observation and its scope with the diagnosis. Pin the source revision and verify its license before adapting an exporter.
+
+| Investigation | Tool and handoff |
+| --- | --- |
+| Find silent failures during training | [TrainCheck](https://www.usenix.org/conference/osdi25/presentation/jiang) infers and checks training invariants. Its paper reports detection on 18 of 20 reproduced training errors. That result applies to its own evaluation set. |
+| Read active worker parameters after an update | [vLLM Weight Checker](https://docs.vllm.ai/en/stable/training/weight_updates/weight_checker/) can provide the worker checksum. RunCheck checks it against the recorded actor intent, sent payload, and request observations. |
+| Compare stage-specific weights on Ascend | [msProbe UWC](https://mindstudio-docs-master.readthedocs.io/zh-cn/latest/msprobe/docs/zh/user_guide/rl_weight_consistency_verify/) owns its collection and precision checks. Verify the sampled weights and their coverage before passing a receipt to a downstream audit. |
+| Investigate a historical step-time regression | [RL-Insight offline degradation analysis](https://github.com/verl-project/rl-insight/pull/168) locates time ranges and associated monitoring signals from a local Prometheus TSDB. Use run and step identity to correlate those signals with saved worker and scheduler receipts. |
+
+The published RunCheck [cases](cases.md) demonstrate specific failure boundaries. A comparative detection rate or reduction in retry card-hours needs the same independent cases and resource budget across the tools being compared.
 
 | Project | What to reuse or learn from | Current integration |
 |---|---|---|
@@ -8,7 +17,6 @@ This repository implements a small evidence contract and standard-library core. 
 | [msProbe](https://github.com/Ascend/msprobe) | Precision observations, anomaly localization and comparison | The integration boundary converts its measurements to evidence. msProbe is optional. |
 | [verl checkpoint](https://verl.readthedocs.io/en/latest/advance/checkpoint.html) | Ownership and restoration of model, optimizer and extra state | No recovery adapter. Driver callbacks do not replace rank-local capture. |
 | [verl FileLogger](https://github.com/verl-project/verl/blob/dc709afb7a74fd2645640a4e5f2fdf40166b4fbb/verl/utils/tracking.py#L529) | Aggregate scalar JSONL from the file backend | Independent import and verification. See the [file contract](verl-file-import.md) for rank and synchronization limits. |
-| [TrainCheck, OSDI 2025](https://www.usenix.org/conference/osdi25/presentation/jiang) | Organize checks around training invariants | This tool uses configured metric bounds. |
 | [Hypothesis stateful testing](https://hypothesis.readthedocs.io/en/latest/stateful.html) | Generate and shrink valid state-machine traces | Optional future integration. |
 | [Optuna multi-objective](https://optuna.readthedocs.io/en/stable/tutorial/20_recipes/002_multi_objective.html) | Record candidate objectives and constraints | Optional future integration. Avoid pruning late-failure trials based only on early reward. |
 | [ShinkaEvolve](https://github.com/SakanaAI/ShinkaEvolve) | Program search and strategy versioning | Design reference. Freeze the checker before evaluating search. |

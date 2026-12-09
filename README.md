@@ -1,115 +1,40 @@
 # RL RunCheck
 
-Diagnose RL training and rollout failures from saved evidence. Trace which weights the actor intended to publish, what the transport sent, what the rollout worker loaded, and which version served the first requests. RunCheck reports the first evidence gap or discrepancy and the next check. It can also count accelerator time across retries.
+**Find the first discrepancy in an RL rollout update from saved evidence.** RunCheck compares the parameter the actor intended to publish, the payload sent, the worker's active weight, and the policy that served the first requests. The offline CLI reports what it checked, what is missing, and what to inspect next. Python 3.10 or later is sufficient for offline replay.
 
-## Replay a stale BF16 publication
+[Download v0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
 
-An A800 worker acknowledged a transfer and served requests with the previous policy's weights in a controlled three-way experiment. The captured receipt compares the actor's intended parameter, the bytes actually sent, and the live worker readback. The first difference is at publication. The same fixed response scores recover after the correct weight is republished. [Case and collection method](examples/bf16-rollout-reload/README.md)
+![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
-Download the `rl_fault_proxy-0.2.0rc1.tar.gz` source distribution and `SHA256SUMS` from the [v0.2.0rc1 release](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc1). Verify the archive digest and use Python 3.10 or later to replay the captured result offline.
+## See a fault and its repair
 
-```sh
-awk '$2 == "./rl_fault_proxy-0.2.0rc1.tar.gz"' SHA256SUMS | shasum -a 256 -c
-tar -xzf rl_fault_proxy-0.2.0rc1.tar.gz
-cd rl_fault_proxy-0.2.0rc1/examples/bf16-rollout-reload
-python3 check.py public-receipt.json
+In a controlled Qwen2.5-0.5B-Instruct experiment on one A800, the actor intended to publish a new BF16 parameter and the sender transmitted the previous value. The worker loaded that payload and acknowledged the update. RunCheck located the first mismatch at publication. After republishing the intended parameter, all five fixed-token rollout logprobs matched the healthy control again. [Case, inputs, and CUDA IPC reproduction](examples/bf16-rollout-reload/README.md)
+
+Follow the [offline tutorial](docs/quickstart.md) to replay the three saved outcomes in this order:
+
+```text
+healthy   aligned_weight
+fault     stale_publication
+repaired  aligned_weight
 ```
-
-The healthy, injected-fault and repaired observations report `aligned_weight`, `stale_publication` and `aligned_weight` respectively.
-
-The `0.2.0rc1` release installs `rl-fault-proxy`. Version `0.2.0rc2` also installs `rl-runcheck` and can diagnose a launcher capture directly. [Installation and case selection](docs/quickstart.md)
 
 ## Check your own rollout update
 
-Point RunCheck at the saved launcher output. The capture contains the job and step identities. If it contains several recorded updates, select one with `--step`.
+With the [RC2 wheel installed](docs/quickstart.md#run-an-installed-wheel), pass the attempt or capture directory to the CLI.
 
 ```sh
 rl-runcheck diagnose --format text capture ./run-output
 ```
 
-The report identifies a failed check or lists the receipts to collect next. [Supported directory layout and examples](docs/launcher-update-capture.md#diagnose-a-saved-directory)
+If the directory contains several updates, pass `--step STEP`. The report identifies the selected job and update and names missing receipts. Use the JSON output by omitting `--format text` in an integration. [Supported directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory)
 
-## Verify an offline wheel installation
+## Pick the next check
 
-Download the `rl_fault_proxy-*-py3-none-any.whl` asset into an empty directory. With Python 3.10 or later, install the wheel and run both cases offline. [GitHub Releases](https://github.com/WenzheWang/rl-runcheck/releases)
+- <a id="use-a-single-receipt-to-decide-what-to-check-first"></a> **Audit one rank or a synchronized set of ranks.** [Choose a diagnostic input](docs/workflows.md#diagnose-one-receipt).
+- <a id="localize-and-test-a-fixed-token-mismatch"></a><a id="use-prior-results-to-choose-the-next-parity-experiment"></a> **Weights agree but token scores differ.** [Find the first monitored layer mismatch](docs/layer-trace.md) and [compare two forward probes](docs/workflows.md#compare-two-forward-probes).
+- <a id="inspect-a-live-rollout-update"></a> **Check a live capture or final allocation cost.** [Inspect an ongoing update](docs/launcher-update-capture.md#inspect-a-capture-while-training-runs) or [recompute verl updates and Slurm accounting](docs/replay-acceptance.md#recompute-observed-rl-updates).
+- <a id="run-paired-development-probes"></a> **Replay a different failure.** [Find a case by symptom](docs/cases.md).
+- **Check what a result covers.** [Evidence formats and platform support](docs/compatibility.md) · [Architecture and evaluation boundaries](docs/architecture.md).
+- **Choose a tool for collecting evidence.** [TrainCheck, vLLM, msProbe, and RL-Insight](docs/related-work.md).
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-*-py3-none-any.whl
-.venv/bin/rl-fault-proxy replay-example critic-backend
-.venv/bin/rl-fault-proxy replay-example small-to-large
-```
-
-Both cases return `synthetic_packet_consistent`. The first shows a PPO critic loader overriding SDPA with FlashAttention 2. The second compares a 24-layer model and an 8-layer proxy across healthy and injected-fault attempts. The replays use synthetic evidence and require no model weights or accelerator. [Expected output, source checkout, and editable fixture](docs/quickstart.md)
-
-## Choose a workflow
-
-| If you want to… | Start here |
-| --- | --- |
-| Recompute observed GRPO or PPO updates and Slurm allocation cost | [Import a verl run](docs/replay-acceptance.md#recompute-observed-rl-updates) |
-| Trace a startup failure or compare train and rollout logprobs | [Inspect launch and worker receipts](#use-a-single-receipt-to-decide-what-to-check-first) |
-| Trace a diffusion LoRA reload or FlowGRPO publication | [Check diffusion LoRA evidence](docs/diffusion-lora-readback.md) |
-| Trace a BF16 update and check which vLLM ranks were observed | [Diagnose rollout weight evidence](docs/architecture.md#audit-a-vllm-weight-update) |
-| Check an empty expert rank or run a four-GPU long-context logprob comparison | [Run the paired development probes](#run-paired-development-probes) |
-| Verify RL-Kernel dispatch, fallback and update measurements | [Audit worker receipts and replay pinned 200-update archives](docs/rl-kernel-acceptance.md) |
-| Diagnose acknowledged CUDA IPC weights that never loaded | [Replay the AutoRLBench two-bucket case](examples/autorlbench-bucket-sync/README.md) |
-| Compare troubleshooting strategies on independent cases | [Score localization time and cost](docs/replay-acceptance.md#time-an-independent-comparison) |
-| Share a reproducible case | [Contribute a case](CONTRIBUTING.md) |
-
-![RL RunCheck workflow from external run evidence through offline import, diagnosis and measurement to evaluator and owner review](docs/rl-run-overview.svg)
-
-The CPU tools replay supported receipts and report evidence gaps. Frameworks and schedulers run the workloads. Independent evaluators control held-out cases. Experiment owners authorize target retests and strategy changes. Support depends on the receipt, runtime, and precision path. [Compatibility](docs/compatibility.md) · [Release notes](CHANGELOG.md) · [End-to-end architecture](docs/rl-rsi-end-to-end.md)
-
-### Run paired development probes
-
-From a source checkout, run `python3 examples/empty-ep-rank/check.py --case pair` and `python3 examples/long-context-tail/check.py`. Each makes a healthy and one-fault synthetic receipt, then reports the outcome and fault location. The [empty EP rank case](examples/empty-ep-rank/README.md) omits only the zero-count dispatch row for one logical rank. The [long-context tail case](examples/long-context-tail/README.md) changes one rollout logprob at response index 4095 among 4096 valid positions; its CP2/TP2 mapping is logical. These are portable local regression cases, not evidence that native distributed execution or a target training run passed.
-
-The [physical CP2/TP2 case](examples/long-context-tail/README.md#physical-cp2tp2-validation) also runs Qwen2.5-0.5B-Instruct with NCCL on four A800 GPUs and checks all 4,096 response logprobs against an unsharded reference.
-
-## Use prior results to choose the next parity experiment
-
-When weight and scale readback agrees but actor and rollout logprobs differ, hold the weights and trajectory fixed and compare two actor scoring methods. Use the stock scorer as the baseline. Evaluate a candidate that uses the same forward implementation as rollout to help locate the first discrepancy.
-
-Run the following commands from the repository root. Set `stock` to the original worker receipt and `matched` to the candidate receipt from the same comparison. Retain `history` across trials. Set `profile` to the local admission profile that the data owner pinned independently of both receipts. The comparison and queries run on CPU. [Admission profile and comparison criteria](docs/architecture.md#how-diagnostic-policies-carry-forward).
-
-```bash
-export PYTHONPATH="$PWD/src"
-stock=/path/to/stock-receipt.json
-matched=/path/to/matched-receipt.json
-profile=/path/to/admission-profile.json
-history=artifacts/forward-history
-python -m rl_fault_proxy rsi-forward "$stock" --profile "$profile" --state-dir "$history"
-python -m rl_fault_proxy.forward_loop "$stock" --profile "$profile" --candidate "$matched" --state-dir "$history"
-python -m rl_fault_proxy.forward_loop "$stock" --profile "$profile" --next-recipe --state-dir "$history"
-```
-
-The first command checks weights, scales, versions, and token-level readings to choose the next diagnostic step. The second compares the same checkpoint, update, and fixed response and records the decision. The third returns the diagnostic approach to prioritize for the next trajectory in the same environment. A missing profile yields an unsupported result. Establish fresh evidence when changing checkpoints, probes, or the runtime.
-
-If collection has not started, run `python -m rl_fault_proxy rsi-forward "$preflight" --preflight --profile "$profile" --state-dir "$history"`. This read-only preflight consults exact-scope settled history to select an eligible matched or stock first probe. After collection, obtain fresh worker receipts and per-token scores before comparing or reusing a result. [Preflight evidence and fallback](docs/architecture.md#select-an-experimental-probe-before-collection)
-
-For a policy reviewed outside the trial history, use `--reviewed-diagnostic --owner-decision /path/to/current-owner-decision.json` in place of `--next-recipe`. This reads the operator's current decision for an exact evaluated round. Without a matching approval it selects the stock probe when the receipt supports one. [Review and withdrawal contract](docs/architecture.md#reviewed-diagnostic-selection).
-
-### Inspect a live rollout update
-
-Use [offline inspection during training](docs/launcher-update-capture.md#inspect-a-capture-while-training-runs) to check existing update files on CPU. Use [launcher update capture](docs/launcher-update-capture.md) to join the actor export, actual IPC buffer, post-load worker, first scheduled requests, token trajectories and Slurm parent receipt.
-
-### Localize and test a fixed-token mismatch
-
-When active weights match and token scores still differ, [locate the first monitored layer difference](docs/layer-trace.md). The [A800 fixed-token case](examples/qwen3-fixed-token-ablation/README.md) uses native trace replay and quantifies the separate and combined effects of two BF16 interventions.
-
-### Use a single receipt to decide what to check first
-
-With a wheel built from this checkout, use `rl-runcheck diagnose --help` to select the command that matches your evidence. The group check displays which ranks supplied a receipt, which are missing, and where each observed rank first disagrees.
-
-```sh
-rl-runcheck diagnose --format text vllm-weight-update-group group-spec.json group-evidence.json
-```
-
-Omit `--format text` for the versioned JSON record. Check `check_status` or `observed_boundary` in CI. The diagnosis command exits successfully when it produces a valid report, including reports of faults and missing evidence. Invalid inputs exit with status 2. See the [supported evidence formats](docs/compatibility.md) and [diagnostic data flow](docs/rsi-module-architecture.svg).
-
-## Explore more
-
-- [Workflow and CLI examples](docs/workflows.md) covers source examples, imports, resilience simulation, component migration, and target retests.
-- [Diagnostic and probe-selection architecture](docs/architecture.md) explains evidence ownership, exact-round approval, withdrawal, and fallback.
-- [End-to-end RL workflow](docs/rl-rsi-end-to-end.md) places evidence collection, small-model validation, and low precision in the training loop.
-- [Contributing](CONTRIBUTING.md) explains how to share a minimal replay and run validation. [Security reports](SECURITY.md) describes how to report sensitive issues privately.
+Use the [case contribution guide](CONTRIBUTING.md#contribute-a-reproducible-fault) to report a reproducible failure with a healthy or repaired control. Use the [security policy](SECURITY.md) for reports that contain sensitive information.

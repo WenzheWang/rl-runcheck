@@ -1,74 +1,90 @@
 # Quickstart
 
-Use RL RunCheck to inspect saved training and rollout evidence, identify the last verified stage, and account for accelerator allocations across attempts. The offline CLI requires Python 3.10 or newer.
-
-## Choose a diagnosis to reproduce
-
-| Question | Case | Evidence |
-| --- | --- | --- |
-| Did the sender publish an older parameter? | [BF16 stale publication](../examples/bf16-rollout-reload/README.md) | Captured on one A800 with a controlled fault and repair. The `0.2.0rc1` source distribution includes a CPU replay. |
-| Can a worker acknowledge a bucket and leave its weights unchanged? | [AutoRLBench two-bucket case](../examples/autorlbench-bucket-sync/README.md) | Upstream receiver defect reproduced through CUDA IPC using synthetic BF16 tensors. Run from a checkout or a source distribution containing the case. |
-| Which operation caused the score mismatch? | [Fixed-token ablation](../examples/qwen3-fixed-token-ablation/README.md) | A800 worker readback and two controlled interventions on the same token positions. |
-
-Use the release assets together with the checksum list for the same tag. The commands on this page were written for a POSIX shell. Evidence from a CPU replay establishes the outcome for the saved receipt. Native collection has separate hardware and runtime requirements.
+Start with [RL RunCheck v0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2). This tutorial installs the wheel, replays a recorded BF16 fault and repair, and shows how to inspect your own saved rollout update. Use Python 3.10 or later. [Release history](releases.md) lists which CLI each preview provides.
 
 ## Run an installed wheel
 
-Download one `rl_fault_proxy-*-py3-none-any.whl` asset into an empty directory. From that directory, run the following in a POSIX shell. Installation and both replays work offline once you have the wheel. [GitHub Releases](https://github.com/WenzheWang/rl-runcheck/releases)
+Download the RC2 wheel, source archive, and `SHA256SUMS` from the same release into an empty directory.
+
+### Linux or macOS
 
 ```sh
+shasum -a 256 -c SHA256SUMS
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-*-py3-none-any.whl
-.venv/bin/rl-fault-proxy replay-example critic-backend
-.venv/bin/rl-fault-proxy replay-example small-to-large
+.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.2.0rc2-py3-none-any.whl
+.venv/bin/rl-runcheck diagnose capture --help
 ```
 
-Both commands print JSON with `status` set to `synthetic_packet_consistent`.
+### Windows PowerShell
 
-| Example | What to inspect |
-| --- | --- |
-| `critic-backend` | `preflight` shows the requested and effective critic backend. `ppo_steps` records the simulated value forward and updates. `ppo_branch_allocated_gpu_seconds` is 30. |
-| `small-to-large` | The 24-layer and 8-layer models each have a healthy and an injected-fault attempt. `gpu_seconds_for_four_trial_allocation` is 60. The example's constant reward leaves task and reward discrimination for a follow-up check. |
+```powershell
+Get-Content SHA256SUMS | ForEach-Object {
+    $expected, $name = $_ -split '\s+', 2
+    $actual = (Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash
+    if ($actual -ine $expected) { throw "SHA-256 mismatch for $name" }
+}
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\rl_fault_proxy-0.2.0rc2-py3-none-any.whl
+.\.venv\Scripts\rl-runcheck.exe diagnose capture --help
+```
 
-The timing, allocation, and model observations come from synthetic packets. Use `--receipt PATH` with a replay command to supply your own compatible archived summary. [Input and acceptance guide](replay-acceptance.md)
+## Replay the BF16 fault and repair
 
-## Replay the editable LoRA trace from the source distribution
-
-Install the wheel and unpack the source archive from the same version. The following commands use the public `0.2.0rc1` assets. To use this example from a checkout, see [Run from a source checkout](#run-from-a-source-checkout).
+Extract the source archive. In a POSIX shell, run:
 
 ```sh
-tar -xzf rl_fault_proxy-0.2.0rc1.tar.gz
-.venv/bin/python -m rl_fault_proxy.diagnostic_evidence diffusion-step \
-  rl_fault_proxy-0.2.0rc1/examples/diffusion-lora-reload
+tar -xzf rl_fault_proxy-0.2.0rc2.tar.gz
+.venv/bin/python -I rl_fault_proxy-0.2.0rc2/examples/bf16-rollout-reload/check.py \
+  rl_fault_proxy-0.2.0rc2/examples/bf16-rollout-reload/public-receipt.json
 ```
 
-Expect `check_status` to be `worker_observed` and `last_verified_stage` to be `rollout_consumption`. The trace contains invented records and placeholder digests. Edit a record to explore how the first failed check changes. [Fixture and edit examples](../examples/diffusion-lora-reload/README.md)
+In PowerShell, use the same `tar -xzf` command and run:
 
-## Run from a source checkout
-
-With Python 3.10 or later, run these commands from the repository root. The third command requires a checkout that includes the LoRA trace fixture. These examples use the standard library and can run without installing the package.
-
-```sh
-export PYTHONPATH="$PWD/src"
-python3 -m rl_fault_proxy replay-example critic-backend
-python3 -m rl_fault_proxy replay-example small-to-large
-python3 -m rl_fault_proxy.diagnostic_evidence diffusion-step examples/diffusion-lora-reload
+```powershell
+.\.venv\Scripts\python.exe -I .\rl_fault_proxy-0.2.0rc2\examples\bf16-rollout-reload\check.py .\rl_fault_proxy-0.2.0rc2\examples\bf16-rollout-reload\public-receipt.json
 ```
+
+Read the `states` field. It returns `aligned_weight`, `stale_publication`, and `aligned_weight` for the healthy, fault, and repaired branches. The publication check compares the intended parameter and actual payload. Worker readback and fixed-token logprobs confirm the fault reached inference and the repair restored the healthy result. [Device case and interpretation](../examples/bf16-rollout-reload/README.md)
 
 ## Check your own run
 
-Wheels built from the `0.2.0rc2` source expose both `rl-runcheck` and `rl-fault-proxy`. Point the capture command at an attempt directory containing `update-capture/`, or at the capture directory itself.
+Point the CLI at an attempt directory with one `update-capture/` child, or at the capture directory itself. Use the installed executable from your virtual environment.
 
 ```sh
-rl-runcheck diagnose --format text capture ./run-output
-rl-runcheck diagnose --format text capture ./run-output --step 20
+.venv/bin/rl-runcheck diagnose --format text capture ./run-output
+.venv/bin/rl-runcheck diagnose --format text capture ./run-output --step 20
 ```
 
-The first command selects an update only when the directory contains one. The second selects step 20 explicitly. Use the next check in the result to locate a missing receipt or inspect a measured discrepancy. The default output is JSON. For archived commands, including the module entry point, see [compatibility and evidence](compatibility.md).
+On Windows use `.\.venv\Scripts\rl-runcheck.exe` for the same arguments. The first command selects an update only if one is present. The second requests step 20. The report names the job, step, and next check. Exit 0 means a report was produced. Read `check_status` for the verdict, including a fault or missing evidence. Input and selection errors exit with status 2. Omit `--format text` for JSON. [Directory and receipt contract](launcher-update-capture.md#diagnose-a-saved-directory)
 
-- Recompute GRPO or PPO updates and reconcile Slurm parent allocations. [Import a verl run](replay-acceptance.md#recompute-observed-rl-updates)
-- Locate the last verified stage in launch, worker, or diffusion evidence. [Pick a command for your receipt](compatibility.md)
-- Measure time to the first correct localization and accelerator cost across attempts. [Score an independent comparison](replay-acceptance.md#time-an-independent-comparison)
-- Report a reproducible case with its expected first difference and exact versions. [Contribute a case](../CONTRIBUTING.md)
+## Try the synthetic replays
 
-Target-device validation stays with the experiment owner. For the review and execution handoffs, see the [workflow diagram](rl-run-overview.svg).
+Both wheel demos return `synthetic_packet_consistent`. The critic example shows how to check the requested and effective attention backend. The small-to-large example checks a paired proxy experiment.
+
+```sh
+.venv/bin/rl-runcheck replay-example critic-backend
+.venv/bin/rl-runcheck replay-example small-to-large
+```
+
+## Replay the editable LoRA trace from the source distribution
+
+With the RC2 wheel installed and matching source archive unpacked, run:
+
+```sh
+.venv/bin/python -m rl_fault_proxy.diagnostic_evidence diffusion-step \
+  rl_fault_proxy-0.2.0rc2/examples/diffusion-lora-reload
+```
+
+The synthetic trace returns `check_status: worker_observed` and `last_verified_stage: rollout_consumption`. [Fixture and edit examples](../examples/diffusion-lora-reload/README.md)
+
+## Run from a source checkout
+
+From the checkout root, add `src` to `PYTHONPATH` and run the corresponding module command.
+
+```sh
+export PYTHONPATH="$PWD/src"
+python3 -m rl_fault_proxy diagnose --help
+python3 -I examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
+```
+
+See the [case index](cases.md) for evidence types and the [workflow examples](workflows.md) for other tasks.

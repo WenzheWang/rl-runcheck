@@ -1,22 +1,14 @@
 # Architecture and integration boundaries for RL RunCheck
 
-**This repository recommends the next experiment based on fault evidence. The experiment owner decides whether to test a candidate change on the target model.** The training framework performs optimizer updates, the inference engine generates trajectories, and an independent evaluator holds the tasks used for evaluation. Keep the task, candidate, runtime versions, and decision evidence from each round so the next can reuse known triggering conditions.
-
-See the full path from model selection and precision planning to actual updates, target acceptance, and policy reuse in the [end-to-end RL and RSI architecture](rl-rsi-end-to-end.md). This page covers diagnostic modules, experiment decisions, and the policy store.
-
-![RL diagnostic policy execution, reuse, and independent evaluation](rsi-diagnostic-architecture.svg)
-
-The top half shows how diagnostics use raw receipts to select the next check and reuse a policy under the same configuration after it passes the current comparison. The bottom half shows the release plan for independent evaluation. Numerical results from an experiment can update local diagnostic preferences. Expanding policy scope requires comparing quality and cost against a fixed troubleshooting procedure on new faults.
-
-[RL-Kernel acceptance](rl-kernel-acceptance.md) connects reported worker calls and fallback, selected-token logprobs, and complete update timing. Keep the provider result separate from the [A800 CP2/TP2 canary](../examples/long-context-tail/README.md#physical-cp2tp2-validation), which measures long-context numerical behavior with physical NCCL collectives and an unsharded reference.
+**RunCheck reads saved evidence and recommends the next check.** The training framework updates the model, the inference engine generates trajectories, and the scheduler allocates devices. The experiment owner chooses which additional evidence to collect or which probe to run.
 
 ![Read-only diagnostics and separately reviewed text probe selection](rsi-module-architecture.svg)
 
-The launcher collector publishes immutable records. `launcher_inspection` scans a single attempt, and `launcher_update` validates the same records for inspection and final audit. Only the terminal audit attaches Slurm accounting. [Capture and inspection flow](launcher-evidence-flow.svg) · [Command and status contract](launcher-update-capture.md#inspect-a-capture-while-training-runs)
+The launcher collector publishes immutable records. `diagnose capture` selects a job and update from those records and reuses the same checks as explicit launch inspection. The terminal audit adds Slurm accounting. [Capture and inspection flow](launcher-evidence-flow.svg) · [Directory and status contract](launcher-update-capture.md#diagnose-a-saved-directory)
 
-Launch, rollout weight, text worker, and diffusion LoRA evidence produce the same read-only diagnostic record. Rollout diagnostics compare each declared rank separately and show the coverage of the synchronized update. A separate text forward experiment compares stock and matched scoring under the pinned profile and records the result in SQLite. The experimental preference can change after another trial. The reviewed choice uses the current operator decision for one exact evaluated round.
+Launch, rollout weight, text worker, and diffusion LoRA evidence produce the same read-only diagnostic record. Rollout diagnostics compare each declared rank and report how much of the synchronized update was observed. An optional text forward experiment compares stock and matched scoring under a pinned profile and saves the paired result. The reviewed choice requires a current operator decision for that exact comparison.
 
-An independent evaluator can freeze a probe combination for held-out and target checks. The operator uses those results to decide whether to submit a retest or reuse a probe. The portable [empty EP rank](../examples/empty-ep-rank/README.md) and [long-context tail](../examples/long-context-tail/README.md) pairs feed local regression only: the former removes one zero-count dispatch row, and the latter changes one tail logprob at response index 4095 after logical CP2/TP2 mapping. Neither proves native device behavior. [Supported evidence and scope](compatibility.md)
+An independent evaluator can freeze probes for held-out and target checks. The owner decides whether to submit a retest or reuse a probe after reviewing quality and cost. [Detailed policy review flow](rsi-diagnostic-architecture.svg) · [End-to-end RL workflow](rl-rsi-end-to-end.md) · [Supported evidence and platforms](compatibility.md)
 
 | Handoff | Deliverable | Current integration scope |
 |---|---|---|

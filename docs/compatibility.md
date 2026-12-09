@@ -4,7 +4,7 @@ Use the entry point that matches your evidence. Each row describes the input and
 
 | Task | Entry point | Evidence and scope |
 |---|---|---|
-| Offline installation and replay | `replay-example` | Ubuntu 24.04 CI covers CPython 3.10 and 3.12. Both bundled examples are synthetic and can be rerun without device libraries. |
+| Offline installation and replay | `replay-example` or the [BF16 publication replay](quickstart.md#replay-the-bf16-fault-and-repair) | Wheel demos use synthetic packets. The publication case reads a redacted receipt from a controlled A800 experiment. Both paths use CPU. |
 | Recompute completed RL updates | `replay-verl-lifecycle` | Reads caller-supplied single-node verl observer v1 receipts for GRPO and PPO. Recomputes observed updates, consumed trajectories, exit status, and allocations. Restoring a saved checkpoint is a separate check. |
 | Audit a launcher-collected rollout update | `check-launcher-update` | Combines native worker and request observations with terminal single-GPU accounting. [Launcher capture](launcher-update-capture.md) |
 | Diagnose a saved launcher output directory | `rl-runcheck diagnose capture PATH` | Reads the documented launcher layout on CPU. Verifies the selected job and step with saved observations. Terminal Slurm accounting is a separate check. [Supported directory inputs](launcher-update-capture.md#diagnose-a-saved-directory) |
@@ -24,12 +24,14 @@ Use the entry point that matches your evidence. Each row describes the input and
 | Check physical CP/TP over 12,288 tokens | [Four-rank canary](../examples/long-context-tail/README.md#physical-cp2tp2-validation) | Qwen2.5-0.5B-Instruct BF16 on 4×A800. Every TP replica scores its precise CP-owned positions and the merged scores are compared with an unsharded reference. This test covers one teacher-forced forward. |
 | Validate additional runtimes and precision | `python -m rl_fault_proxy.migration capture` and `diff`, `check-operator` | Static version comparison and CPU evidence checks can inform admission. Full slime/SGLang integration, native Ascend MXFP8/MXFP4, asynchronous rollout and MoonEP require validation on the actual runtime and hardware. |
 
-## Platform support
+## Platform checks for v0.2.0rc2
 
-| Platform | Offline installation and saved-receipt checks | Native evidence collection |
+| Platform | Verified offline installation and replay | Evidence |
 | --- | --- | --- |
-| Linux | The Ubuntu CI matrix exercises CPython 3.10 and 3.12. | Requires the pinned framework, accelerator runtime, and collector documented by each case. Slurm accounting requires an export from the parent job. |
-| macOS | The wheel is tagged `py3-none-any`. The preview does not yet declare macOS support. | Use the relevant Linux device environment to capture the receipts. |
-| Windows | The wheel is tagged `py3-none-any`. The preview does not yet declare Windows support. | Use the relevant Linux device environment to capture the receipts. |
+| Linux x86-64 | Ubuntu 24.04 with CPython 3.10 and 3.12. CPU CI builds the archives, installs the wheel, and runs receipt replays. | [CI on the release tag](https://github.com/WenzheWang/rl-runcheck/actions/runs/48320164157) |
+| macOS Intel | CPython 3.12.14. Installed the release wheel, ran the diagnostic suite, and reproduced the three BF16 outcomes. | [RC2 release notes](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) |
+| Windows x86-64 | Windows Server 2025 with CPython 3.12. Verified the exact release asset hashes, installed offline, and passed 43 diagnostic tests and the three BF16 outcomes. | [Windows release acceptance](https://github.com/WenzheWang/rl-runcheck/actions/runs/48319806201) |
+
+Native evidence collection uses the framework, device, and collector documented for each case. Slurm cost requires the accounting export for the parent jobs. The platform checks above cover CPU replay.
 
 The CLI and versioned evidence fields are the supported integration surfaces for preview users. The [diagnostic module diagram](rsi-module-architecture.svg) shows which components read receipts and which select a text forward probe. Record the exact source revision, effective config and fixture hashes when reporting a result. See the [acceptance guide](replay-acceptance.md) for input formats and [release notes](../CHANGELOG.md) for scope changes.
