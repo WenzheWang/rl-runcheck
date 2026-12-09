@@ -13,7 +13,7 @@ from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
-from .vllm_weight_check import audit as audit_vllm_weight_update
+from .vllm_weight_check import audit as audit_vllm_weight_update, validate_spec as validate_vllm_spec
 
 
 _JOB_STATES = {"running", "completed", "failed", "cancelled", "timeout", "unknown"}
@@ -162,8 +162,11 @@ def vllm_weight_update_evidence(spec_path: Path, evidence_path: Path) -> dict:
     """Project one rank-local, sampled weight update audit into schema v1."""
     spec, spec_sha = _read(spec_path)
     evidence, evidence_sha = _read(evidence_path)
+    return _project_vllm_weight_update(spec, evidence, {"spec": spec_sha, "evidence": evidence_sha})
+
+
+def _project_vllm_weight_update(spec: dict, evidence: dict, sources: dict) -> dict:
     checked = audit_vllm_weight_update(spec, evidence)
-    sources = {"spec": spec_sha, "evidence": evidence_sha}
     adapter = "vllm_weight_update"
     scope = "selected parameter checksums and the first completed request batch on one vLLM rank"
 
@@ -211,6 +214,59 @@ def vllm_weight_update_evidence(spec_path: Path, evidence_path: Path) -> dict:
                        boundary={"stage": "requests", "kind": "missing_evidence"})
     return _result(adapter, sources, "worker_observed", "none",
                    f"The captured checks agree for {scope}.", last_verified_stage="requests")
+
+
+def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> dict:
+    """Audit every declared rank and report coverage for one offline update."""
+    spec, spec_sha = _read(spec_path)
+    evidence, evidence_sha = _read(evidence_path)
+    object_keys(spec, {"schema_version", "run_id", "update_id", "policy_version", "ranks"}, set(), "group spec")
+    object_keys(evidence, {"schema_version", "run_id", "update_id", "ranks"}, set(), "group evidence")
+    if any(type(row["schema_version"]) is not int or row["schema_version"] != 1 for row in (spec, evidence)):
+        raise ContractError("expected group schema_version 1")
+    for field in ("run_id", "update_id", "policy_version"):
+        nonempty(spec[field], f"group spec.{field}")
+    for field in ("run_id", "update_id"):
+        nonempty(evidence[field], f"group evidence.{field}")
+        if evidence[field] != spec[field]:
+            raise ContractError(f"group evidence: foreign {field}")
+    if not isinstance(spec["ranks"], dict) or not spec["ranks"]:
+        raise ContractError("group spec.ranks: expected nonempty rank map")
+    if not isinstance(evidence["ranks"], dict):
+        raise ContractError("group evidence.ranks: expected rank map")
+    declared = sorted(spec["ranks"])
+    observed = sorted(evidence["ranks"])
+    unknown = set(observed) - set(declared)
+    if unknown:
+        raise ContractError(f"group evidence.ranks: unknown ranks {sorted(unknown)}")
+    # Check every declaration, including those with no capture, before diagnosing any rank.
+    for rank in declared:
+        rank_spec = validate_vllm_spec(spec["ranks"][rank])
+        if rank_spec["rank"] != rank or any(rank_spec[field] != spec[field]
+                                           for field in ("update_id", "policy_version")):
+            raise ContractError(f"group spec.ranks.{rank}: foreign rank, update, or policy identity")
+    rank_results = {}
+    group_sources = {"group_spec": spec_sha, "group_evidence": evidence_sha}
+    for rank in observed:
+        rank_results[rank] = _project_vllm_weight_update(spec["ranks"][rank], evidence["ranks"][rank], group_sources)
+    missing = sorted(set(declared) - set(observed))
+    blocked = [rank for rank, row in rank_results.items() if row["check_status"] == "blocked"]
+    awaiting = [rank for rank, row in rank_results.items() if row["check_status"] == "awaiting_evidence"]
+    if blocked:
+        status, action = "blocked", "inspect_failed_check"
+        detail = f"Inspect failed rank checks: {', '.join(blocked)}."
+    elif missing or awaiting:
+        status, action = "awaiting_evidence", "collect_stage_evidence"
+        detail = f"Collect missing or incomplete rank evidence: {', '.join(sorted(set(missing + awaiting)))}."
+    else:
+        status, action = "worker_observed", "none"
+        detail = "All declared rank checks passed for this update."
+    result = _result("vllm_weight_update_group", {"spec": spec_sha, "evidence": evidence_sha},
+                     status, action, detail, run_id=spec["run_id"])
+    result.update({"update_id": spec["update_id"], "declared_ranks": declared,
+                   "observed_ranks": observed, "missing_ranks": missing,
+                   "rank_results": rank_results})
+    return result
 
 
 def _digest(value, where):
@@ -358,6 +414,9 @@ def main() -> None:
     vllm_weight = commands.add_parser("vllm-weight-update", help="project one rank-local vLLM weight update audit")
     vllm_weight.add_argument("spec", type=Path)
     vllm_weight.add_argument("evidence", type=Path)
+    vllm_group = commands.add_parser("vllm-weight-update-group", help="check declared vLLM rank coverage for one update")
+    vllm_group.add_argument("spec", type=Path)
+    vllm_group.add_argument("evidence", type=Path)
     args = parser.parse_args()
     try:
         if args.adapter == "launch":
@@ -370,6 +429,8 @@ def main() -> None:
             output = diffusion_step_evidence(args.run_dir)
         elif args.adapter == "vllm-weight-update":
             output = vllm_weight_update_evidence(args.spec, args.evidence)
+        elif args.adapter == "vllm-weight-update-group":
+            output = vllm_weight_update_group_evidence(args.spec, args.evidence)
         else:
             output = diffusion_evidence(args.receipt)
         print(json.dumps(output, ensure_ascii=False, indent=2, allow_nan=False))

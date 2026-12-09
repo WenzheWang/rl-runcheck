@@ -8,7 +8,8 @@ import unittest
 
 from rl_fault_proxy.contracts import ContractError
 from rl_fault_proxy.diagnostic_evidence import (diffusion_evidence, launch_evidence, launcher_evidence,
-                                                vllm_weight_update_evidence)
+                                                vllm_weight_update_evidence,
+                                                vllm_weight_update_group_evidence)
 from rl_fault_proxy.launcher_inspection import inspect_capture
 
 
@@ -455,6 +456,115 @@ class VllmWeightUpdateEvidenceTests(unittest.TestCase):
         self.assertEqual(json.loads(invocation.stdout)["check_status"], "worker_observed")
         self.evidence["requests"][0]["update_id"] = "foreign"
         evidence.write_text(json.dumps(self.evidence))
+        invocation = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(invocation.returncode, 2)
+        self.assertEqual(invocation.stdout, "")
+
+
+class VllmWeightUpdateGroupEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        VllmWeightUpdateEvidenceTests.setUp(self)
+        rank0 = self.spec["rank"]
+        rank1 = "dp0:pp0:pcp0:tp1"
+        second_spec = {**self.spec, "rank": rank1, "worker_id": "rollout-1"}
+        second_evidence = json.loads(json.dumps(self.evidence))
+        for stage in ("actor", "transfer", "worker"):
+            row = second_evidence[stage]
+            row["worker_id"] = "rollout-1"
+            checksums = row["response"]["checksums"] if stage == "worker" else row["checksums"]
+            checksums[f"{rank1}:model.norm.weight"] = checksums.pop(self.key)
+        for row in second_evidence["requests"]:
+            row["worker_id"] = "rollout-1"
+        self.group_spec = {"schema_version": 1, "run_id": "run-1", "update_id": "update-2",
+                           "policy_version": "2", "ranks": {rank0: self.spec, rank1: second_spec}}
+        self.group_evidence = {"schema_version": 1, "run_id": "run-1", "update_id": "update-2",
+                               "ranks": {rank0: self.evidence, rank1: second_evidence}}
+        self.rank0, self.rank1 = rank0, rank1
+
+    def project_group(self):
+        spec = self.directory / "group-spec.json"
+        evidence = self.directory / "group-evidence.json"
+        spec.write_text(json.dumps(self.group_spec))
+        evidence.write_text(json.dumps(self.group_evidence))
+        return vllm_weight_update_group_evidence(spec, evidence), spec, evidence
+
+    def test_all_observed_and_exact_group_input_hashes(self):
+        result, spec, evidence = self.project_group()
+        self.assertEqual(result["check_status"], "worker_observed")
+        self.assertEqual(result["run_id"], "run-1")
+        self.assertEqual(result["update_id"], "update-2")
+        self.assertEqual(result["declared_ranks"], [self.rank0, self.rank1])
+        self.assertEqual(result["observed_ranks"], [self.rank0, self.rank1])
+        self.assertEqual(result["missing_ranks"], [])
+        self.assertEqual({rank: row["last_verified_stage"] for rank, row in result["rank_results"].items()},
+                         {self.rank0: "requests", self.rank1: "requests"})
+        self.assertIsNone(result["root_cause"])
+        self.assertEqual(result["source_sha256"], {
+            "spec": hashlib.sha256(spec.read_bytes()).hexdigest(),
+            "evidence": hashlib.sha256(evidence.read_bytes()).hexdigest()})
+        self.assertEqual(result["rank_results"][self.rank0]["source_sha256"], {
+            "group_spec": result["source_sha256"]["spec"], "group_evidence": result["source_sha256"]["evidence"]})
+
+    def test_absent_rank_awaits_but_declared_spec_is_validated(self):
+        del self.group_evidence["ranks"][self.rank1]
+        result, _, _ = self.project_group()
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["missing_ranks"], [self.rank1])
+        self.group_spec["ranks"][self.rank1]["parameters"] = []
+        with self.assertRaises(ContractError):
+            self.project_group()
+        self.group_spec["ranks"][self.rank1]["parameters"] = ["model.norm.weight"]
+        self.group_spec["ranks"][self.rank1]["rank"] = self.rank0
+        with self.assertRaises(ContractError):
+            self.project_group()
+
+    def test_stale_worker_and_wrong_route_are_rank_local(self):
+        self.group_evidence["ranks"][self.rank1]["worker"]["response"]["checksums"][f"{self.rank1}:model.norm.weight"] = "b" * 64
+        self.group_evidence["ranks"][self.rank0]["requests"][0]["worker_id"] = "wrong-route"
+        result, _, _ = self.project_group()
+        self.assertEqual(result["check_status"], "blocked")
+        self.assertIsNone(result["observed_boundary"])
+        self.assertIsNone(result["last_verified_stage"])
+        self.assertEqual(result["rank_results"][self.rank1]["observed_boundary"]["stage"], "worker")
+        self.assertEqual(result["rank_results"][self.rank0]["observed_boundary"]["stage"], "requests")
+        del self.group_evidence["ranks"][self.rank0]
+        result, _, _ = self.project_group()
+        self.assertEqual(result["missing_ranks"], [self.rank0])
+        self.assertEqual(result["rank_results"][self.rank1]["observed_boundary"]["stage"], "worker")
+
+    def test_stale_policy_with_matching_weights_blocks_only_that_rank(self):
+        self.group_evidence["ranks"][self.rank1]["requests"][0]["policy_version"] = "1"
+        result, _, _ = self.project_group()
+        self.assertEqual(result["check_status"], "blocked")
+        self.assertEqual(result["rank_results"][self.rank0]["check_status"], "worker_observed")
+        self.assertEqual(result["rank_results"][self.rank1]["observed_boundary"],
+                         {"stage": "requests", "kind": "failed_check"})
+
+    def test_foreign_and_malformed_capture_fail_before_rank_diagnosis(self):
+        self.group_evidence["ranks"][self.rank0]["worker"]["response"]["checksums"][self.key] = "b" * 64
+        for mutate in (
+            lambda: self.group_evidence.update(run_id="foreign"),
+            lambda: self.group_evidence.update(update_id="foreign"),
+            lambda: self.group_evidence["ranks"].update({"dp9:pp0:pcp0:tp0": self.evidence}),
+            lambda: self.group_evidence["ranks"][self.rank1]["worker"].update(worker_id="foreign"),
+            lambda: self.group_evidence["ranks"][self.rank1]["actor"].update(checksums={f"{self.rank1}:model.norm.weight": "bad"}),
+        ):
+            with self.subTest(mutate=mutate):
+                saved = json.loads(json.dumps(self.group_evidence))
+                mutate()
+                with self.assertRaises(ContractError):
+                    self.project_group()
+                self.group_evidence = saved
+
+    def test_group_cli_exact_dispatch_and_invalid_exit(self):
+        _, spec, evidence = self.project_group()
+        command = [sys.executable, "-B", "-m", "rl_fault_proxy.diagnostic_evidence",
+                   "vllm-weight-update-group", str(spec), str(evidence)]
+        invocation = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(invocation.returncode, 0, invocation.stderr)
+        self.assertEqual(json.loads(invocation.stdout)["adapter"], "vllm_weight_update_group")
+        self.group_evidence["update_id"] = "foreign"
+        evidence.write_text(json.dumps(self.group_evidence))
         invocation = subprocess.run(command, capture_output=True, text=True, check=False)
         self.assertEqual(invocation.returncode, 2)
         self.assertEqual(invocation.stdout, "")

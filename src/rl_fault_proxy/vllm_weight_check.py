@@ -32,17 +32,11 @@ def _checksums(value, rank, where):
     return value
 
 
-def audit(spec, evidence):
-    """Check selected parameter bytes and the first completed request batch.
-
-    The trusted collector supplies ordering and execution-side request versions.
-    The checker does not create or infer policy versions from weight digests.
-    """
+def validate_spec(spec):
+    """Validate a declared rank even when no rank evidence was captured."""
     object_keys(spec, {"schema_version", "worker_id", "update_id", "policy_version",
                        "rank", "parameters", "first_requests"}, set(), "spec")
-    object_keys(evidence, {"schema_version", "actor", "transfer", "worker", "requests"},
-                set(), "evidence")
-    if any(type(row["schema_version"]) is not int or row["schema_version"] != 1 for row in (spec, evidence)):
+    if type(spec["schema_version"]) is not int or spec["schema_version"] != 1:
         raise ContractError("expected schema_version 1")
     for field in _IDENTITY - {"sequence"}:
         nonempty(spec[field], f"spec.{field}")
@@ -55,6 +49,21 @@ def audit(spec, evidence):
             raise ContractError(f"spec.{key}: expected selected parameters or request IDs")
     if any(":" in name for name in spec["parameters"]):
         raise ContractError("spec.parameters: expected names without rank prefixes")
+    return spec
+
+
+def audit(spec, evidence):
+    """Check selected parameter bytes and the first completed request batch.
+
+    The trusted collector supplies ordering and execution-side request versions.
+    The checker does not create or infer policy versions from weight digests.
+    """
+    validate_spec(spec)
+    object_keys(evidence, {"schema_version", "actor", "transfer", "worker", "requests"},
+                set(), "evidence")
+    if type(evidence["schema_version"]) is not int or evidence["schema_version"] != 1:
+        raise ContractError("expected schema_version 1")
+    rank = spec["rank"]
 
     actor, transfer, worker = (evidence[name] for name in ("actor", "transfer", "worker"))
     _identity(actor, {"checksums"}, "actor")
