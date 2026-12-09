@@ -1,0 +1,77 @@
+name: RC2 Windows offline acceptance
+
+on:
+  push:
+    branches:
+      - wenzhe/rc2-windows-validation
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write  # Draft release assets require push access; only the download step receives the token.
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Download the unpublished RC2 assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $draft = gh api "repos/$env:GITHUB_REPOSITORY/releases/475280378" | ConvertFrom-Json
+          if (-not $draft.draft -or $draft.tag_name -ne 'v0.2.0rc2' -or $draft.target_commitish -ne '004632141aecbd70cc6bbd3620e4320a79ff900c') {
+            throw 'Unexpected release draft'
+          }
+          $expected = @{
+            'rl_fault_proxy-0.2.0rc2.tar.gz' = '3a833144c8f133419c9e225c97fcb0ad8857d6b3b7a025c140806b89e07ffc3d'
+            'rl_fault_proxy-0.2.0rc2-py3-none-any.whl' = '1681d3043f041f6760a96433f24d5a87635227e892276e65b7a4c0895a29305d'
+            'SHA256SUMS' = '23d1f16ba36bebfe28f5eeeaf380b589153cc38e2fedbd772d6580c740e76893'
+            'REPRODUCTION.md' = 'e25b3da5ebb60624d29c18a32fe3c4612949e36ec51164d61c9e0d385252fc86'
+          }
+          if ($draft.assets.Count -ne $expected.Count) { throw 'Unexpected number of assets' }
+          New-Item -ItemType Directory -Path package | Out-Null
+          foreach ($name in $expected.Keys) {
+            $asset = @($draft.assets | Where-Object { $_.name -eq $name })
+            if ($asset.Count -ne 1) { throw "Expected one asset named $name" }
+            curl.exe --fail --silent --show-error --location --max-time 45 `
+              --header 'Accept: application/octet-stream' --header "Authorization: Bearer $env:GH_TOKEN" `
+              --output (Join-Path package $name) "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/$($asset[0].id)"
+            $hash = (Get-FileHash -LiteralPath (Join-Path package $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($hash -ne $expected[$name]) { throw "Unexpected digest for $name" }
+            Write-Host "$name $hash"
+          }
+      - name: Install and replay the exact release archives offline
+        shell: pwsh
+        env:
+          PIP_NO_INDEX: '1'
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+          PYTHONUTF8: '1'
+          PYTHONNOUSERSITE: '1'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -c 'import platform, sys; print(platform.platform()); print(sys.version)'
+          python -m venv .venv
+          $python = (Resolve-Path .venv/Scripts/python.exe).Path
+          & $python -m pip install --no-index --no-deps package/rl_fault_proxy-0.2.0rc2-py3-none-any.whl
+          & $python -I -c 'import rl_fault_proxy; assert rl_fault_proxy.__version__ == "0.2.0rc2"'
+          & $python -I -c 'import tarfile; tarfile.open("package/rl_fault_proxy-0.2.0rc2.tar.gz").extractall(filter="data")'
+          $source = (Resolve-Path rl_fault_proxy-0.2.0rc2).Path
+          $runcheck = (Resolve-Path .venv/Scripts/rl-runcheck.exe).Path
+          $legacy = (Resolve-Path .venv/Scripts/rl-fault-proxy.exe).Path
+          New-Item -ItemType Directory -Path empty-cwd | Out-Null
+          Set-Location empty-cwd
+
+          $case = Join-Path $source examples/bf16-rollout-reload
+          $result = & $python -I (Join-Path $case check.py) (Join-Path $case public-receipt.json) | ConvertFrom-Json
+          if ($result.states.healthy -ne 'aligned_weight' -or $result.states.fault -ne 'stale_publication' -or $result.states.repaired -ne 'aligned_weight') {
+            throw "BF16 replay returned unexpected verdicts"
+          }
+          $result.states | ConvertTo-Json -Compress
+          & $runcheck diagnose capture --help
+          & $legacy --help | Out-Null
+          & $python -I -m unittest discover -s (Join-Path $source tests) -p test_diagnostic_evidence.py -v
