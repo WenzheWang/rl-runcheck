@@ -22,8 +22,10 @@ def main():
         for directory in sorted(root.iterdir()):
             if re.fullmatch(r"update-[0-9]{8,}", directory.name) is None:
                 continue
+            step = int(directory.name.removeprefix("update-"))
+            previous = root / f"update-{step - 1:08d}" if step else None
             try:
-                result = audit(directory, args.sacct, args.job_id)
+                result = audit(directory, args.sacct, args.job_id, previous_update_dir=previous)
             except (ContractError, OSError) as exc:
                 result = {"status": "invalid", "first_boundary": "evidence", "reason": str(exc)}
             updates.append({"update": directory.name, **result})

@@ -89,7 +89,35 @@ def _different(rows, left, right):
     return left in rows and right in rows and rows[left]["digest"] != rows[right]["digest"]
 
 
-def audit(update_dir: Path, sacct: Path, job_id: str) -> dict:
+def _matched_prior_worker(previous_update_dir: Path | None, sacct: Path, plan: dict,
+                          current_digest: str) -> dict | None:
+    """Attribute a worker readback only to a verified, adjacent prior update."""
+    if previous_update_dir is None:
+        return None
+    try:
+        previous = Path(previous_update_dir)
+        receipt = audit(previous, sacct, plan["job_id"])
+        failed_after_capture = (receipt["first_boundary"] == "allocation"
+                                and receipt["allocation"]["status"] == "failed"
+                                and receipt["allocation"]["device_count"] == 1)
+        if receipt["status"] != "verified" and not failed_after_capture:
+            return None
+        prior_plan = load_json(_file(previous, "plan.json"))
+        if (prior_plan["job_id"] != plan["job_id"]
+                or prior_plan["worker_id"] != plan["worker_id"]
+                or prior_plan["parameter"] != plan["parameter"]
+                or prior_plan["update_id"] == plan["update_id"]
+                or prior_plan["step"] + 1 != plan["step"]):
+            return None
+        if load_json(_file(previous, "worker.json"))["digest"] == current_digest:
+            return {"step": prior_plan["step"], "bundle_sha256": receipt["bundle_sha256"]}
+    except (ContractError, OSError, TypeError, ValueError, KeyError):
+        return None
+    return None
+
+
+def audit(update_dir: Path, sacct: Path, job_id: str, *,
+          previous_update_dir: Path | None = None) -> dict:
     """Check fixed files for one private update and its exact-parent sacct row.
 
     Missing files produce ``incomplete`` and the earliest absent stage. A
@@ -237,7 +265,20 @@ def audit(update_dir: Path, sacct: Path, job_id: str) -> dict:
         first = "requests"
     if first is None and allocation["status"] != "verified":
         first = "allocation"
+    diagnosis = None
+    prior_worker = None
+    if first is None:
+        diagnosis = "aligned"
+    elif first == "worker":
+        diagnosis = "worker_weight_mismatch"
+        if not stale:
+            prior_worker = _matched_prior_worker(previous_update_dir, sacct, plan, rows["worker.json"]["digest"])
+        if prior_worker is not None:
+            diagnosis = "stale_worker_weight"
+    elif first == "requests":
+        diagnosis = "request_weight_drift" if stale else "policy_marker_mismatch"
     return {"status": "verified" if first is None else "unverified", "first_boundary": first,
+            "diagnosis": diagnosis, "prior_worker": prior_worker,
             "allocation": allocation, "bundle_sha256": bundle_hash,
             "weight": {"status": weight["status"], "first_boundary": weight["first_boundary"],
                        "boundaries": weight["boundaries"], "spec_sha256": weight["spec_sha256"],

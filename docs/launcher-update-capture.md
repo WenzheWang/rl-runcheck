@@ -21,7 +21,8 @@ Export the exact Slurm parent with `sacct -X -P` and columns `JobIDRaw,State,Ela
 
 ```sh
 rl-fault-proxy check-launcher-update CAPTURE_DIR/update-00000001 \
-  --sacct PARENT_ACCOUNTING.psv --job-id TRAIN_PARENT_ID
+  --sacct PARENT_ACCOUNTING.psv --job-id TRAIN_PARENT_ID \
+  --previous-update CAPTURE_DIR/update-00000000
 python scripts/audit_launcher_capture.py CAPTURE_DIR \
   --sacct PARENT_ACCOUNTING.psv --job-id TRAIN_PARENT_ID
 ```
@@ -29,3 +30,11 @@ python scripts/audit_launcher_capture.py CAPTURE_DIR \
 The checker compares actor, transfer, loaded worker bytes and request-time weights and policy association. The same request IDs bind the two trajectories. For a BF16 wire tensor, its raw digest also has to agree with the normalized transfer receipt. The parent accounting reports allocated GPU seconds. A policy mismatch at first execution is distinct from a mismatch in the sampled weight. A publication with no subsequent rollout reports missing requests.
 
 The audit returns a first boundary and preserves separate incomplete-evidence and allocation results. A single sampled parameter and two requests define the scope of this receipt. Keep original payload fingerprints, request tokens and private paths in the attempt directory. Use the output digests and token counts for aggregate reporting.
+
+## Distinguish stale weights from a stale policy marker
+
+The batch auditor automatically supplies the adjacent previous update. A single-update audit can supply it with `--previous-update`. A stale worker diagnosis requires that the actor and normalized IPC receipt agree on the current weight, the loaded worker weight differs from that expected value, and the request-time reads agree with the loaded worker. The loaded bytes must also match a verified preceding update of the same parent job, worker and sampled parameter. The audit records the supporting prior bundle digest. When the earlier snapshot cannot establish that match, the diagnosis remains a worker weight mismatch.
+
+An isolated policy marker mismatch has matching actor, transfer, worker and request-time weight receipts. A request-time weight change after a healthy post-load readback is reported as request weight drift. These diagnoses retain the existing first boundary and pass/fail status.
+
+A terminal single-GPU parent can fail after recording a complete, matching earlier update. The checker can still use that update as the prior worker snapshot and reports the failed parent separately.

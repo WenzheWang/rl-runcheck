@@ -120,6 +120,8 @@ def main(argv: list[str] | None = None) -> int:
     launcher_update.add_argument("update_dir", type=Path)
     launcher_update.add_argument("--sacct", required=True, type=Path)
     launcher_update.add_argument("--job-id", required=True)
+    launcher_update.add_argument("--previous-update", type=Path,
+                                 help="verified adjacent update from the same parent and worker")
     archive = commands.add_parser("check-rl-kernel-archive", help="recompute a pinned RL-Kernel paired archive")
     archive.add_argument("spec", type=Path)
     archive.add_argument("rounds", type=Path)
@@ -157,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
             return int(result["status"] != "verified")
         if args.command == "check-launcher-update":
             from .launcher_update import audit
-            result = audit(args.update_dir, args.sacct, args.job_id)
+            result = audit(args.update_dir, args.sacct, args.job_id, previous_update_dir=args.previous_update)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
             return int(result["status"] != "verified")
         if args.command == "check-layer-trace":
