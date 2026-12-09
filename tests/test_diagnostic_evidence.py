@@ -96,6 +96,36 @@ class EvidenceTests(unittest.TestCase):
         self.assertIsNone(report["observed_boundary"])
         self.assertEqual(report["next_action"]["kind"], "use_original_workflow")
 
+    def test_runcheck_alias_and_diagnose_match_existing_json_entry(self):
+        project = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+        self.assertIn('rl-runcheck = "rl_fault_proxy.cli:main"', project)
+        self.assertIn('rl-fault-proxy = "rl_fault_proxy.cli:main"', project)
+        trace = self.trace()
+        existing = subprocess.run([sys.executable, "-B", "-m", "rl_fault_proxy.diagnostic_evidence",
+                                   "launch", str(self.spec), str(trace)], capture_output=True, text=True)
+        nested = subprocess.run([sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose",
+                                 "launch", str(self.spec), str(trace)], capture_output=True, text=True)
+        self.assertEqual((existing.returncode, nested.returncode), (0, 0))
+        self.assertEqual(nested.stdout, existing.stdout)
+        self.assertEqual(nested.stderr, existing.stderr)
+
+    def test_diagnose_text_and_parse_failure(self):
+        trace = self.trace()
+        command = [sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose"]
+        text = subprocess.run(command + ["--format", "text", "launch", str(self.spec), str(trace)],
+                              capture_output=True, text=True)
+        self.assertEqual(text.returncode, 0, text.stderr)
+        self.assertIn("Status: awaiting_evidence", text.stdout)
+        self.assertIn("Last verified stage: base_loaded", text.stdout)
+        self.assertIn("Boundary: first_sync (missing_evidence)", text.stdout)
+        self.assertIn("Next action: collect_stage_evidence", text.stdout)
+        for bad in (command + ["unknown"], command + ["--format", "text", "launch"],
+                    command + ["launch", str(self.spec), str(self.directory / "absent.json")]):
+            with self.subTest(command=bad):
+                result = subprocess.run(bad, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+
     def diffusion_receipt(self):
         sample = {"update_id": "canary-2", "module": "fixture.proj", "shape": [4, 128],
                   "row": 0, "offset": 1, "count": 4}
@@ -568,3 +598,16 @@ class VllmWeightUpdateGroupEvidenceTests(unittest.TestCase):
         invocation = subprocess.run(command, capture_output=True, text=True, check=False)
         self.assertEqual(invocation.returncode, 2)
         self.assertEqual(invocation.stdout, "")
+
+    def test_group_text_shows_coverage_and_rank_boundaries(self):
+        self.group_evidence["ranks"][self.rank1]["worker"]["response"]["checksums"][f"{self.rank1}:model.norm.weight"] = "b" * 64
+        result, spec, evidence = self.project_group()
+        invocation = subprocess.run([sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose",
+                                     "--format", "text", "vllm-weight-update-group", str(spec), str(evidence)],
+                                    capture_output=True, text=True)
+        self.assertEqual(invocation.returncode, 0, invocation.stderr)
+        self.assertIn("Expected ranks: " + ", ".join(result["declared_ranks"]), invocation.stdout)
+        self.assertIn("Observed ranks: " + ", ".join(result["observed_ranks"]), invocation.stdout)
+        self.assertIn("Missing ranks: none", invocation.stdout)
+        self.assertIn(f"Rank {self.rank1}: blocked, last verified transfer, boundary worker (failed_check)",
+                      invocation.stdout)

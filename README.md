@@ -1,6 +1,6 @@
 # RL RunCheck
 
-Diagnose RL training and rollout failures from saved evidence. RL RunCheck helps engineers identify the last verified stage, choose the next check, and count accelerator time across retries.
+Diagnose RL training and rollout failures from saved evidence. Trace which weights the actor intended to publish, what the transport sent, what the rollout worker loaded, and which version served the first requests. RunCheck reports the first evidence gap or discrepancy and the next check. It can also count accelerator time across retries.
 
 ## Replay a stale BF16 publication
 
@@ -9,12 +9,15 @@ An A800 worker acknowledged a transfer and served requests with the previous pol
 Download the `rl_fault_proxy-0.2.0rc1.tar.gz` source distribution and `SHA256SUMS` from the [v0.2.0rc1 release](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc1). Verify the archive digest and use Python 3.10 or later to replay the captured result offline.
 
 ```sh
+awk '$2 == "./rl_fault_proxy-0.2.0rc1.tar.gz"' SHA256SUMS | shasum -a 256 -c
 tar -xzf rl_fault_proxy-0.2.0rc1.tar.gz
 cd rl_fault_proxy-0.2.0rc1/examples/bf16-rollout-reload
 python3 check.py public-receipt.json
 ```
 
 The healthy, injected-fault and repaired observations report `aligned_weight`, `stale_publication` and `aligned_weight` respectively.
+
+The release installs the `rl-fault-proxy` command. New builds from this checkout also install `rl-runcheck`. [Release, checkout, and case selection](docs/quickstart.md)
 
 ## Verify an offline wheel installation
 
@@ -36,7 +39,7 @@ Both cases return `synthetic_packet_consistent`. The first shows a PPO critic lo
 | Recompute observed GRPO or PPO updates and Slurm allocation cost | [Import a verl run](docs/replay-acceptance.md#recompute-observed-rl-updates) |
 | Trace a startup failure or compare train and rollout logprobs | [Inspect launch and worker receipts](#use-a-single-receipt-to-decide-what-to-check-first) |
 | Trace a diffusion LoRA reload or FlowGRPO publication | [Check diffusion LoRA evidence](docs/diffusion-lora-readback.md) |
-| Trace a BF16 vLLM update through the first rollout requests | [Audit native Weight Checker evidence](docs/architecture.md#audit-a-vllm-weight-update) |
+| Trace a BF16 update and check which vLLM ranks were observed | [Diagnose rollout weight evidence](docs/architecture.md#audit-a-vllm-weight-update) |
 | Check an empty expert rank or run a four-GPU long-context logprob comparison | [Run the paired development probes](#run-paired-development-probes) |
 | Verify RL-Kernel dispatch, fallback and update measurements | [Audit worker receipts and replay pinned 200-update archives](docs/rl-kernel-acceptance.md) |
 | Diagnose acknowledged CUDA IPC weights that never loaded | [Replay the AutoRLBench two-bucket case](examples/autorlbench-bucket-sync/README.md) |
@@ -86,20 +89,13 @@ When active weights match and token scores still differ, [locate the first monit
 
 ### Use a single receipt to decide what to check first
 
-```bash
-PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence launch spec.json trace.json --job job.json
-PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence worker /path/to/stock-receipt.json --profile /path/to/admission-profile.json
-PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence diffusion /path/to/diffusion-lora-receipt.json
-PYTHONPATH=src python -m rl_fault_proxy.diagnostic_evidence diffusion-step /path/to/flowgrpo-run
+With a wheel built from this checkout, use `rl-runcheck diagnose --help` to select the command that matches your evidence. The group check displays which ranks supplied a receipt, which are missing, and where each observed rank first disagrees.
+
+```sh
+rl-runcheck diagnose --format text vllm-weight-update-group group-spec.json group-evidence.json
 ```
 
-All four commands return the same fields. The launch check uses the `check-launch` spec and trace formats. The caller can generate an optional `job.json` from scheduler records. It includes a unique attempt `run_id`, the `config_sha256` matching the spec, the `trace_sha256` of the original trace file, and a lowercase `state` such as `cancelled`. If the scheduler state is omitted, `job_state` is `unknown`. The `worker` check requires a profile that matches the stock receipt. A missing profile yields an unsupported result.
-
-Use `diffusion` to replay one unmerged BF16 LoRA-A slice from a TP=1 worker. It checks the actor's intended bytes, publisher payload, CUDA IPC receiver, active adapter ID, and actual worker readback in order. The input contract and collection points are described in [Diffusion LoRA readback](docs/diffusion-lora-readback.md).
-
-Use `diffusion-step` to replay FlowGRPO step-1 publication from a directory containing `exit-code` and `trace/pid-*.jsonl`. It links the observed optimizer sample to the published BF16 rank-8 LoRA B bytes, checks CUDA IPC receipt and installation, and compares the active GPU projection from a later captured request. The association is based on the recorded process, order, tensor and digest. The [synthetic replay](examples/diffusion-lora-reload/README.md) ships with the source distribution and requires no training library. See the [trace guide](docs/diffusion-lora-readback.md#replay-a-first-flowgrpo-lora-b-step) for evidence limits.
-
-Read `job_state` for job status, `last_verified_stage` for the last stage that passed, and `observed_boundary` to distinguish `missing_evidence` from `failed_check`. All four leave `root_cause: null` pending independent evidence of causality. If the canary passed and the parent job failed, start with the saved artifacts and final acceptance checks. If the first weight swap has no readings, check whether that stage started and finished. The commands are read-only and hash the input files. Run text forward strategy experiments with the `forward_loop` command above. [Modules and data flow](docs/rsi-module-architecture.svg).
+Omit `--format text` for the versioned JSON record. Check `check_status` or `observed_boundary` in CI. The diagnosis command exits successfully when it produces a valid report, including reports of faults and missing evidence. Invalid inputs exit with status 2. See the [supported evidence formats](docs/compatibility.md) and [diagnostic data flow](docs/rsi-module-architecture.svg).
 
 ## Explore more
 

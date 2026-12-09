@@ -14,6 +14,7 @@ dependencies = []
 
 [project.scripts]
 rl-fault-proxy = "rl_fault_proxy.cli:main"
+rl-runcheck = "rl_fault_proxy.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

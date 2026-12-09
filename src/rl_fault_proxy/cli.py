@@ -144,8 +144,19 @@ def main(argv: list[str] | None = None) -> int:
     replay = commands.add_parser("replay-example", help="replay a synthetic example or an explicit archived summary")
     replay.add_argument("case", choices=("critic-backend", "small-to-large"))
     replay.add_argument("--receipt", type=Path, help="explicit archived summary with the example's schema")
+    from .diagnostic_evidence import add_arguments as add_diagnostic_arguments
+    add_diagnostic_arguments(commands.add_parser("diagnose", help="check explicit diagnostic evidence"),
+                             include_format=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "diagnose":
+            from .diagnostic_evidence import diagnose, render_text
+            result = diagnose(args)
+            if args.format == "text":
+                print(render_text(result))
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+            return 0
         if args.command == "check-rl-kernel-archive":
             from .rl_kernel_archive import audit
             result = audit(args.rounds.read_bytes(), args.validation.read_bytes(), load_json(args.spec))

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="750" height="1051" viewBox="0 0 750 1051" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">RL RunCheck diagnostic evidence and forward probe selection</title>
-  <desc id="desc">Launch and worker records, LoRA A reload receipts, and LoRA B first publication traces flow into a shared read-only record for the operator. The vLLM audit separately checks actor intent, sent bytes, worker readback, and first request versions. In the separate text-only path, a read-only preflight consults exact settled history and selects an eligible matched or stock first probe. Fresh worker and per-token receipts support a paired comparison recorded in SQLite. The local preference is experimental. The reviewed selector reads SQLite and current operator approval for one exact round, falling back to stock when admissible. Independent evaluation and accelerator execution remain external. Kernel acceptance uses worker call and fallback records, selected-token logprobs, and complete RL update measurements. The physical CP2/TP2 example compares A800 shards with an unsharded reference.</desc>
+  <desc id="desc">Launch, worker, LoRA and rollout weight observations feed one read-only diagnostic record. The rollout audit checks actor intent, transfer, worker readback and first request versions, and reports coverage for the declared ranks. In the separate text-only path, a read-only preflight consults exact settled history and selects an eligible matched or stock first probe. Fresh worker and per-token receipts support a paired comparison recorded in SQLite. The reviewed selector reads SQLite and current operator approval for one exact round. Accelerator execution and independent evaluation remain external.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0 L8 4 L0 8 Z" fill="#465b72"/>
@@ -24,7 +24,7 @@
   <text x="24" y="67" class="body">Frameworks, accelerator runtimes, and schedulers supply saved run records.</text>
 
   <rect x="24" y="88" width="702" height="258" rx="10" class="panel"/>
-  <text x="40" y="115" class="section">Read one run · diagnostic_evidence</text>
+  <text x="40" y="115" class="section">Read saved evidence · diagnose</text>
   <rect x="40" y="129" width="211" height="105" rx="8" class="card"/>
   <text x="54" y="155" class="head">Launch and worker</text>
   <text x="54" y="177" class="command">launch / worker</text>
@@ -53,11 +53,11 @@
   <rect x="24" y="365" width="337" height="53" rx="8" class="external"/>
   <text x="40" y="386" class="head">Operator decision</text>
   <text x="40" y="405" class="body">Inspect, collect, or retest the evidence.</text>
-  <path d="M389 392 H363" class="flow"/>
+  <path d="M650 355 V331" class="flow"/>
   <rect x="389" y="355" width="337" height="69" rx="8" class="card"/>
-  <text x="403" y="377" class="head">vLLM Weight Checker audit</text>
-  <text x="403" y="397" class="body">Actor → sent bytes → worker readback</text>
-  <text x="403" y="415" class="body">→ first request versions</text>
+  <text x="403" y="377" class="head">vLLM rollout weight audit</text>
+  <text x="403" y="397" class="body">Actor → transfer → worker → requests</text>
+  <text x="403" y="415" class="body">Report coverage of the declared ranks</text>
 
   <rect x="24" y="431" width="702" height="350" rx="10" class="panel"/>
   <text x="40" y="458" class="section">Compare and select a forward probe · supported text receipts only</text>

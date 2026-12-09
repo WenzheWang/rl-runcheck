@@ -393,8 +393,9 @@ def diffusion_evidence(receipt_path: Path) -> dict:
                    f"Matching captured transfer identities and bytes for {_DIFFUSION_SCOPE}.", last_verified_stage=last)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
+    if include_format:
+        parser.add_argument("--format", choices=("json", "text"), default="json")
     commands = parser.add_subparsers(dest="adapter", required=True)
     launch = commands.add_parser("launch", help="check a launch specification and trace")
     launch.add_argument("spec", type=Path)
@@ -417,22 +418,52 @@ def main() -> None:
     vllm_group = commands.add_parser("vllm-weight-update-group", help="check declared vLLM rank coverage for one update")
     vllm_group.add_argument("spec", type=Path)
     vllm_group.add_argument("evidence", type=Path)
+
+
+def diagnose(args: argparse.Namespace) -> dict:
+    if args.adapter == "launch":
+        return launch_evidence(args.spec, args.trace, args.job)
+    if args.adapter == "launcher":
+        return launcher_evidence(args.capture_dir, args.job_id, args.step)
+    if args.adapter == "worker":
+        return worker_evidence(args.receipt, profile=args.profile)
+    if args.adapter == "diffusion-step":
+        return diffusion_step_evidence(args.run_dir)
+    if args.adapter == "vllm-weight-update":
+        return vllm_weight_update_evidence(args.spec, args.evidence)
+    if args.adapter == "vllm-weight-update-group":
+        return vllm_weight_update_group_evidence(args.spec, args.evidence)
+    return diffusion_evidence(args.receipt)
+
+
+def render_text(result: dict) -> str:
+    lines = [f"Status: {result['check_status']}",
+             f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
+    if result["last_verified_stage"] is not None:
+        lines.append(f"Last verified stage: {result['last_verified_stage']}")
+    if result["observed_boundary"] is not None:
+        boundary = result["observed_boundary"]
+        lines.append(f"Boundary: {boundary['stage']} ({boundary['kind']})")
+    if result["adapter"] == "vllm_weight_update_group":
+        for field, label in (("declared_ranks", "Expected ranks"),
+                             ("observed_ranks", "Observed ranks"),
+                             ("missing_ranks", "Missing ranks")):
+            lines.append(f"{label}: {', '.join(result[field]) or 'none'}")
+        for rank, row in result["rank_results"].items():
+            boundary = row["observed_boundary"]
+            location = f", boundary {boundary['stage']} ({boundary['kind']})" if boundary else ""
+            last = row["last_verified_stage"]
+            verified = f", last verified {last}" if last is not None else ""
+            lines.append(f"Rank {rank}: {row['check_status']}{verified}{location}")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_arguments(parser)
     args = parser.parse_args()
     try:
-        if args.adapter == "launch":
-            output = launch_evidence(args.spec, args.trace, args.job)
-        elif args.adapter == "launcher":
-            output = launcher_evidence(args.capture_dir, args.job_id, args.step)
-        elif args.adapter == "worker":
-            output = worker_evidence(args.receipt, profile=args.profile)
-        elif args.adapter == "diffusion-step":
-            output = diffusion_step_evidence(args.run_dir)
-        elif args.adapter == "vllm-weight-update":
-            output = vllm_weight_update_evidence(args.spec, args.evidence)
-        elif args.adapter == "vllm-weight-update-group":
-            output = vllm_weight_update_group_evidence(args.spec, args.evidence)
-        else:
-            output = diffusion_evidence(args.receipt)
+        output = diagnose(args)
         print(json.dumps(output, ensure_ascii=False, indent=2, allow_nan=False))
     except (OSError, ValueError, OverflowError) as exc:
         parser.exit(2, f"error: {exc}\n")
