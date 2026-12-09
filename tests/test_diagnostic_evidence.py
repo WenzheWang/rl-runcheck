@@ -7,7 +7,8 @@ import tempfile
 import unittest
 
 from rl_fault_proxy.contracts import ContractError
-from rl_fault_proxy.diagnostic_evidence import diffusion_evidence, launch_evidence
+from rl_fault_proxy.diagnostic_evidence import diffusion_evidence, launch_evidence, launcher_evidence
+from rl_fault_proxy.launcher_inspection import inspect_capture
 
 
 class EvidenceTests(unittest.TestCase):
@@ -216,3 +217,129 @@ class EvidenceTests(unittest.TestCase):
         report = diffusion_evidence(self.write("diffusion", receipt))
         self.assertEqual(report["check_status"], "unsupported")
         self.assertIsNone(report["observed_boundary"])
+
+
+class LauncherEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.capture = Path(directory.name)
+
+    def write_update(self, step, *, expected_digest="a", worker_digest="a"):
+        update = self.capture / f"update-{step:08d}"
+        update.mkdir()
+        identity = {"job_id": "42", "worker_id": "rollout-0", "update_id": f"update-{step}",
+                    "policy_version": str(step)}
+        request_id = f"private-request-for-step-{step}"
+        rows = {
+            "plan": dict(identity, schema_version=1, step=step, parameter="model.norm.weight", requests=1),
+            "actor": dict(identity, digest=expected_digest * 64),
+            "wire": dict(identity, digest=expected_digest * 64, dtype="torch.bfloat16", shape=[16], nbytes=32),
+            "transfer": dict(identity, digest=expected_digest * 64),
+            "worker": dict(identity, digest=worker_digest * 64),
+            "request-0": dict(identity, request_id=request_id, weight_sha256=worker_digest * 64),
+            "trajectory-0": {"job_id": "42", "update_id": identity["update_id"], "request_id": request_id,
+                             "prompt_ids": [1, 2], "response_ids": [3]},
+        }
+        for name, row in rows.items():
+            (update / f"{name}.json").write_text(json.dumps(row))
+        return update
+
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "rl_fault_proxy.diagnostic_evidence", "launcher",
+             str(self.capture), "--job-id", "42", *args],
+            capture_output=True, text=True, check=False,
+        )
+
+    def test_aligned_cli_projects_the_exact_step_and_measured_bundle(self):
+        self.write_update(0)
+        self.write_update(1, expected_digest="b")
+        inspected = inspect_capture(self.capture, "42")["updates"][0]
+        invocation = self.run_cli("--step", "0")
+        self.assertEqual(invocation.returncode, 0, invocation.stderr)
+        result = json.loads(invocation.stdout)
+        self.assertEqual(result["schema_version"], 1)
+        self.assertEqual(result["adapter"], "launcher_update")
+        self.assertEqual(result["run_id"], "42")
+        self.assertEqual(result["job_state"], "unknown")
+        self.assertEqual(result["check_status"], "worker_observed")
+        self.assertEqual(result["next_action"]["kind"], "none")
+        self.assertEqual(result["source_sha256"], {"bundle": inspected["bundle_sha256"]})
+        self.assertEqual(result["observed_update"], {"step": 0, "diagnosis": "aligned",
+                         "accounting": "deferred", "observed_trajectories": 1})
+        self.assertIsNone(result["observed_boundary"])
+        self.assertIsNone(result["root_cause"])
+        self.assertNotIn("private-request", invocation.stdout)
+
+    def test_mismatch_preserves_only_the_observed_boundary_and_prior_bundle(self):
+        self.write_update(6)
+        self.write_update(7, expected_digest="b")
+        prior, current = inspect_capture(self.capture, "42")["updates"]
+        result = launcher_evidence(self.capture, "42", 7)
+        self.assertEqual(result["check_status"], "blocked")
+        self.assertEqual(result["observed_boundary"], {"stage": "worker", "kind": "failed_check"})
+        self.assertEqual(result["next_action"]["kind"], "inspect_failed_check")
+        self.assertEqual(result["observed_update"]["diagnosis"], "stale_worker_weight")
+        self.assertEqual(result["observed_update"]["prior_worker"],
+                         {"step": 6, "bundle_sha256": prior["bundle_sha256"]})
+        self.assertEqual(result["source_sha256"], {"bundle": current["bundle_sha256"]})
+        self.assertIsNone(result["last_verified_stage"])
+        self.assertIsNone(result["root_cause"])
+
+    def test_pending_and_absent_steps_never_substitute_other_steps(self):
+        self.write_update(6)
+        pending = self.write_update(7, expected_digest="b")
+        (pending / "trajectory-0.json").unlink()
+        result = launcher_evidence(self.capture, "42", 7)
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["next_action"]["kind"], "collect_stage_evidence")
+        self.assertEqual(result["observed_boundary"], {"stage": "worker", "kind": "incomplete_evidence"})
+        self.assertEqual(result["observed_update"]["observed_trajectories"], 0)
+        self.assertIsNone(result["observed_update"]["diagnosis"])
+        self.assertIn("bundle", result["source_sha256"])
+
+        result = launcher_evidence(self.capture, "42", 8)
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["next_action"]["kind"], "collect_stage_evidence")
+        self.assertEqual(result["observed_update"]["step"], 8)
+        self.assertIsNone(result["observed_update"]["observed_trajectories"])
+        self.assertIsNone(result["observed_boundary"])
+        self.assertEqual(result["source_sha256"], {})
+
+    def test_wrong_job_and_invalid_step_binding_block_without_leaking_receipt_values(self):
+        update = self.write_update(7)
+        wrong_job = launcher_evidence(self.capture, "99", 7)
+        plan = update / "plan.json"
+        plan.write_text(json.dumps(dict(json.loads(plan.read_text()), step=8)))
+        wrong_step = launcher_evidence(self.capture, "42", 7)
+        plan.write_text(json.dumps({"private-request-attribute": "private log text"}))
+        malformed = launcher_evidence(self.capture, "42", 7)
+        for result in (wrong_job, wrong_step, malformed):
+            self.assertEqual(result["check_status"], "blocked")
+            self.assertEqual(result["next_action"]["kind"], "check_provenance")
+            self.assertEqual(result["observed_boundary"], {"stage": "evidence", "kind": "invalid_evidence"})
+            self.assertEqual(result["source_sha256"], {})
+            self.assertIsNone(result["root_cause"])
+            self.assertNotIn("private", json.dumps(result))
+
+    def test_invalid_request_coverage_retains_the_measured_hash(self):
+        update = self.write_update(7)
+        plan = json.loads((update / "plan.json").read_text())
+        bound = {key: plan[key] for key in ("job_id", "worker_id", "update_id", "policy_version")}
+        (update / "request-coverage-error.json").write_text(json.dumps(dict(bound, reason="private log text")))
+        (update / "actor.json").unlink()
+        inspected = inspect_capture(self.capture, "42")["updates"][0]
+        self.assertEqual(inspected["first_boundary"], "actor")
+        result = launcher_evidence(self.capture, "42", 7)
+        self.assertEqual(result["check_status"], "blocked")
+        self.assertEqual(result["observed_boundary"], {"stage": "requests", "kind": "invalid_evidence"})
+        self.assertEqual(result["source_sha256"], {"bundle": inspected["bundle_sha256"]})
+        self.assertNotIn("private", json.dumps(result))
+
+    def test_cli_requires_a_nonnegative_step(self):
+        for args in ((), ("--step", "-1"), ("--step", "1.5")):
+            with self.subTest(args=args):
+                invocation = self.run_cli(*args)
+                self.assertEqual(invocation.returncode, 2)
+                self.assertEqual(invocation.stdout, "")

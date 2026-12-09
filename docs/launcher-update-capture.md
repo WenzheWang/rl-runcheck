@@ -38,6 +38,16 @@ The command exits with code 0 when the scan is empty or contains only aligned an
 
 The report sets `accounting` to `"deferred"` independently of the exit code. The inspection uses saved files and requires no live Slurm access. After the training parent reaches a terminal state, use the terminal audit below to join the same evidence with its accounting export.
 
+### Export a diagnostic record for one update
+
+A caller that needs the shared diagnostic envelope can select a single numbered update.
+
+```sh
+python -m rl_fault_proxy.diagnostic_evidence launcher CAPTURE_DIR --job-id TRAIN_PARENT_ID --step STEP
+```
+
+The launcher adapter reports the observed boundary, next check, and, when measured, the underlying bundle digest. It reports receipt mismatches as `blocked`, incomplete updates as `awaiting_evidence`, and invalid receipts as a provenance check. The output identifies the checked update, defers accounting, and leaves the scheduler state and root cause unknown. Keep original token trajectories and request identifiers in the attempt directory.
+
 ## Audit a terminal receipt
 
 Export the exact Slurm parent with `sacct -X -P` and columns `JobIDRaw,State,ElapsedRaw,AllocTRES,Start,End,ExitCode`. Pass the parent's decimal job ID explicitly.

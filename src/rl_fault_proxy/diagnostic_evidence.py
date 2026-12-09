@@ -10,6 +10,7 @@ import re
 
 from .contracts import ContractError, nonempty, object_keys, parse_json
 from .forward_candidate import ProfileSource, decide
+from .launcher_inspection import inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 
@@ -114,6 +115,46 @@ def worker_evidence(receipt_path: Path, *, profile: ProfileSource = None) -> dic
 def _integer(value, where, minimum=0):
     if type(value) is not int or value < minimum:
         raise ContractError(f"{where}: expected integer >= {minimum}")
+
+
+def launcher_evidence(capture_dir: Path, job_id: str, step: int) -> dict:
+    """Project the local inspection result for one exact update step."""
+    _integer(step, "step")
+    capture = inspect_capture(capture_dir, job_id)
+    update = next((row for row in capture["updates"] if row["step"] == step), {})
+    status = update.get("status")
+    bundle = update.get("bundle_sha256")
+    sources = {} if bundle is None else {"bundle": bundle}
+    stage = update.get("first_boundary")
+    boundary = None
+    if status == "aligned":
+        check_status, action = "worker_observed", "none"
+        detail = "The captured weight checks and request bindings passed for this update."
+    elif status == "mismatch":
+        check_status, action = "blocked", "inspect_failed_check"
+        boundary = {"stage": stage, "kind": "failed_check"}
+        detail = f"Inspect the captured evidence at the {stage} boundary for step {step}."
+    elif status == "invalid":
+        check_status, action = "blocked", "check_provenance"
+        invalid_stage = "requests" if update.get("reason") == "request_coverage_error" else "evidence"
+        boundary = {"stage": invalid_stage, "kind": "invalid_evidence"}
+        detail = f"Check the capture's provenance, job and step binding, and request coverage for step {step}."
+    else:
+        check_status, action = "awaiting_evidence", "collect_stage_evidence"
+        if status == "pending":
+            # In a partial bundle, the first boundary may be an earlier observed difference.
+            boundary = {"stage": stage, "kind": "incomplete_evidence"}
+        detail = f"Collect the remaining launcher evidence for step {step}."
+
+    result = _result("launcher_update", sources, check_status, action, detail,
+                     run_id=capture["job_id"], boundary=boundary)
+    result["observed_update"] = {
+        "step": step, "diagnosis": update.get("diagnosis"), "accounting": capture["accounting"],
+        "observed_trajectories": update.get("observed_trajectories"),
+    }
+    if update.get("prior_worker") is not None:
+        result["observed_update"]["prior_worker"] = update["prior_worker"]
+    return result
 
 
 def _digest(value, where):
@@ -247,6 +288,10 @@ def main() -> None:
     launch.add_argument("spec", type=Path)
     launch.add_argument("trace", type=Path)
     launch.add_argument("--job", type=Path, help="optional run-bound job state JSON")
+    launcher = commands.add_parser("launcher", help="check one captured launcher update")
+    launcher.add_argument("capture_dir", type=Path)
+    launcher.add_argument("--job-id", required=True)
+    launcher.add_argument("--step", type=int, required=True)
     worker = commands.add_parser("worker", help="check a registered stock worker receipt")
     worker.add_argument("receipt", type=Path)
     worker.add_argument("--profile", type=Path, help="explicit trusted admission profile JSON")
@@ -258,6 +303,8 @@ def main() -> None:
     try:
         if args.adapter == "launch":
             output = launch_evidence(args.spec, args.trace, args.job)
+        elif args.adapter == "launcher":
+            output = launcher_evidence(args.capture_dir, args.job_id, args.step)
         elif args.adapter == "worker":
             output = worker_evidence(args.receipt, profile=args.profile)
         elif args.adapter == "diffusion-step":
