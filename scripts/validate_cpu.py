@@ -269,6 +269,12 @@ def main():
             trace = run("installed-layer-trace", layer_trace, child_env=installed_env, workdir=workdir)
             if json.loads(trace.stdout)["status"] != "divergence_reproduced":
                 raise RuntimeError("installed CLI did not reproduce the synthetic layer trace")
+            multi = run("installed-multi-position-replay", [entrypoint, "check-layer-trace",
+                        ROOT / "examples/layer-replay-spec.json", ROOT / "examples/layer-replay-evidence.json"],
+                        child_env=installed_env, workdir=workdir)
+            plan = json.loads(multi.stdout)
+            if plan["next_probe"]["position"] != 3 or plan.get("runnable_probe", {}).get("position") != 7:
+                raise RuntimeError("installed CLI did not preserve priority and select the other runnable position")
             ablation = run("installed-logprob-ablation",
                            [entrypoint, "check-logprob-ablation", LOGPROB_CASE / "receipt.json"],
                            child_env=installed_env, workdir=workdir)
