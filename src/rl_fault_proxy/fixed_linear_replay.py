@@ -13,7 +13,8 @@ def replay_linear_positions(*, pair, stage, changed_variable, rows, left_input, 
 
     Each row is (response_position, left_slot, right_slot). Observed outputs are
     snapshots in that order over the same contiguous, rank-local column slice.
-    Callers determine the native kernel, weights and execution context.
+    Callers determine the native kernel, weights and execution context. The
+    callbacks must leave the supplied inputs and observed outputs unchanged.
     """
     import torch
 
@@ -50,8 +51,49 @@ def replay_linear_positions(*, pair, stage, changed_variable, rows, left_input, 
     right_index = torch.tensor(right_slots, device=device, dtype=torch.long)
     width = observed_left.shape[1]
 
+    def version(operand):
+        try:
+            return operand._version
+        except RuntimeError:
+            # Tensors created in inference mode have no version counter.
+            return None
+
+    versions = tuple(version(operand) for operand in operands)
+    indices = (left_index, right_index, None, None)
+    snapshots = tuple(
+        (operand.detach().index_select(0, index) if index is not None else operand.detach().clone())
+        if before is None else None
+        for operand, before, index in zip(operands, versions, indices)
+    )
+
+    def inputs_unchanged():
+        for operand, before, index, snapshot in zip(operands, versions, indices, snapshots):
+            if before is not None:
+                if version(operand) != before:
+                    return False
+            elif not torch.equal(
+                operand.detach().index_select(0, index) if index is not None else operand,
+                snapshot,
+            ):
+                return False
+        return True
+
+    # Measure the caller's original inputs before either projection can change
+    # them. Keep only one scalar per selected row, even for wide operands.
+    chunk = max(1, (1 << 20) // max(left_input.shape[1], width))
+    input_dtype = torch.float64 if any(x.dtype == torch.float64 for x in operands) else torch.float32
+    shared_inputs = []
+    for start in range(0, len(rows), chunk):
+        section = slice(start, start + chunk)
+        x = left_input.detach().index_select(0, left_index[section])
+        y = right_input.detach().index_select(0, right_index[section])
+        shared_inputs.append((x.to(input_dtype) - y.to(input_dtype)).abs().amax(dim=1))
+    shared_inputs = torch.cat(shared_inputs)
+
     def project(get_output, operand, index):
         output = get_output(operand)
+        if not inputs_unchanged():
+            raise ContractError("projection modified an input or observed output in place")
         if (not isinstance(output, torch.Tensor) or output.layout != torch.strided or
                 output.ndim != 2 or not output.is_floating_point()
                 or output.device != device or output.shape[0] != operand.shape[0]
@@ -69,15 +111,12 @@ def replay_linear_positions(*, pair, stage, changed_variable, rows, left_input, 
         return (a.detach().to(device=device, dtype=dtype) - b.detach().to(device=device, dtype=dtype)).abs().amax(dim=1)
 
     # Bound temporary expanded measurements for a large vocabulary.
-    chunk = max(1, (1 << 20) // max(left_input.shape[1], width))
     metrics = []
     for start in range(0, len(rows), chunk):
         section = slice(start, start + chunk)
-        x = left_input.detach().index_select(0, left_index[section])
-        y = right_input.detach().index_select(0, right_index[section])
         observed_a, observed_b = observed_left[section], observed_right[section]
         replay_a, replay_b = left[section], right[section]
-        metrics.append(torch.stack([difference(x, y), difference(observed_a, observed_b), difference(replay_a, replay_b),
+        metrics.append(torch.stack([shared_inputs[section].to(dtype), difference(observed_a, observed_b), difference(replay_a, replay_b),
                                     difference(replay_a, observed_a), difference(replay_b, observed_b)], dim=1))
     records = []
     left_name, right_name = pair.split("_")

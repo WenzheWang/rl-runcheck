@@ -59,3 +59,65 @@ class FixedLinearReplayTests(unittest.TestCase):
         for output in (torch.zeros(3, 5), torch.zeros(6, 4), torch.full((6, 6), float("nan"))):
             with self.subTest(shape=list(output.shape)), self.assertRaises(ContractError):
                 replay_linear_positions(**dict(self.args, project_left=lambda x: output))
+
+    def test_projection_cannot_erase_the_original_input_gap(self):
+        left = torch.tensor([[1.0]])
+        right = torch.tensor([[2.0]])
+        calls = []
+
+        def mutating_projection(operand):
+            calls.append(operand)
+            output = operand.clone()
+            operand.zero_()
+            return output
+
+        with self.assertRaisesRegex(ContractError, "modified an input"):
+            replay_linear_positions(
+                pair="prefill_actor", stage="layer.head", changed_variable="rows",
+                rows=[(0, 0, 0)], left_input=left, right_input=right,
+                project_left=mutating_projection, project_right=mutating_projection,
+                observed_left=torch.tensor([[1.0]]), observed_right=torch.tensor([[2.0]]),
+            )
+        self.assertEqual(calls, [left])
+
+    def test_first_projection_cannot_change_the_other_input(self):
+        calls = []
+
+        def project_left(operand):
+            calls.append("left")
+            self.args["right_input"].zero_()
+            return operand @ torch.arange(28, dtype=torch.float64).reshape(7, 4).T
+
+        def project_right(operand):
+            calls.append("right")
+            return operand
+
+        with self.assertRaisesRegex(ContractError, "modified an input"):
+            replay_linear_positions(**dict(self.args, project_left=project_left, project_right=project_right))
+        self.assertEqual(calls, ["left"])
+
+    def test_inference_mode_rejects_mutation_without_version_counters(self):
+        with torch.inference_mode():
+            left = torch.tensor([[1.0]])
+            right = torch.tensor([[2.0]])
+
+            def mutating_projection(operand):
+                output = operand.clone()
+                operand.zero_()
+                return output
+
+            with self.assertRaisesRegex(ContractError, "modified an input"):
+                replay_linear_positions(
+                    pair="prefill_actor", stage="layer.head", changed_variable="rows",
+                    rows=[(0, 0, 0)], left_input=left, right_input=right,
+                    project_left=mutating_projection, project_right=mutating_projection,
+                    observed_left=torch.tensor([[1.0]]), observed_right=torch.tensor([[2.0]]),
+                )
+
+            records = replay_linear_positions(
+                pair="prefill_actor", stage="layer.head", changed_variable="rows",
+                rows=[(0, 0, 0)], left_input=torch.tensor([[1.0]]), right_input=torch.tensor([[2.0]]),
+                project_left=lambda operand: operand, project_right=lambda operand: operand,
+                observed_left=torch.tensor([[1.0]]), observed_right=torch.tensor([[2.0]]),
+            )
+        self.assertEqual(records[0]["shared_input_max_abs"], 1.0)
