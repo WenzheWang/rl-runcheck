@@ -5,9 +5,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from rl_fault_proxy.contracts import ContractError
-from rl_fault_proxy.diagnostic_evidence import (bf16_reload_evidence, diffusion_evidence, launch_evidence, launcher_evidence,
+from rl_fault_proxy.diagnostic_evidence import (bf16_reload_evidence, capture_evidence, diffusion_evidence,
+                                                launch_evidence, launcher_evidence,
                                                 vllm_weight_update_evidence,
                                                 vllm_weight_update_group_evidence)
 from rl_fault_proxy.launcher_inspection import inspect_capture
@@ -372,6 +374,48 @@ class LauncherEvidenceTests(unittest.TestCase):
         selected = self.run_capture(None, "--step", "7")
         self.assertEqual(selected.returncode, 0, selected.stderr)
         self.assertEqual(json.loads(selected.stdout)["observed_update"]["step"], 7)
+
+    def test_selected_step_reads_only_its_trajectory_and_adjacent_predecessor(self):
+        for step in (2, 5, 6, 8):
+            self.write_update(step)
+        self.write_update(7, expected_digest="b", worker_digest="a")
+        read_bytes = Path.read_bytes
+        reads = []
+
+        def observe(path):
+            if path.name.startswith("trajectory-"):
+                reads.append(path.parent.name)
+            return read_bytes(path)
+
+        full = inspect_capture(self.capture, "42")["updates"]
+        row = next(r for r in full if r["step"] == 7)
+        for diagnose in (lambda: capture_evidence(self.capture, step=7), lambda: launcher_evidence(self.capture, "42", 7)):
+            reads.clear()
+            with patch.object(Path, "read_bytes", observe):
+                result = diagnose()
+            self.assertEqual(result["observed_update"]["diagnosis"], "stale_worker_weight")
+            self.assertEqual(result["source_sha256"]["bundle"], row["bundle_sha256"])
+            self.assertEqual(result["observed_update"]["prior_worker"], row["prior_worker"])
+            self.assertCountEqual(reads, ["update-00000006", "update-00000007"])
+        reads.clear()
+        with patch.object(Path, "read_bytes", observe):
+            healthy = capture_evidence(self.capture, step=8)
+        self.assertEqual(healthy["check_status"], "worker_observed")
+        self.assertEqual(reads, ["update-00000008"])
+
+    def test_selected_step_requires_a_complete_adjacent_worker_before_calling_it_stale(self):
+        self.write_update(5)
+        self.write_update(7, expected_digest="b", worker_digest="a")
+
+        def verify_unattributed_mismatch():
+            observed = capture_evidence(self.capture, step=7)["observed_update"]
+            self.assertEqual(observed["diagnosis"], "worker_weight_mismatch")
+            self.assertNotIn("prior_worker", observed)
+
+        verify_unattributed_mismatch()
+        prior = self.write_update(6)
+        (prior / "trajectory-0.json").unlink()
+        verify_unattributed_mismatch()
 
     def test_capture_rejects_conflicting_jobs_and_malformed_plan(self):
         self.write_update(6)

@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import re
 
-from .contracts import ContractError, nonempty, object_keys, parse_json
 from .bf16_reload import CASES as BF16_RELOAD_CASES, inspect as inspect_bf16_reload
+from .contracts import ContractError, load_json_with_sha256, nonempty, object_keys
 from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
@@ -24,11 +23,6 @@ _DIFFUSION_BOUND = "verl-omni-diffusion-lora-a/v2"
 _DIFFUSION_MODE = "diffusion-unmerged-peft-tp1"
 _DIFFUSION_SCOPE = "one BF16 LoRA-A slice in a dense, unmerged, TP=1 adapter"
 _SAMPLE_FIELDS = {"update_id", "module", "shape", "row", "offset", "count"}
-
-
-def _read(path: Path) -> tuple[dict, str]:
-    data = path.read_bytes()
-    return parse_json(data, str(path)), hashlib.sha256(data).hexdigest()
 
 
 def _result(adapter, sources, status, action, detail, *, run_id=None,
@@ -48,13 +42,13 @@ def _result(adapter, sources, status, action, detail, *, run_id=None,
 
 
 def launch_evidence(spec_path: Path, trace_path: Path, job_path: Path | None = None) -> dict:
-    spec, spec_sha = _read(spec_path)
-    trace, trace_sha = _read(trace_path)
+    spec, spec_sha = load_json_with_sha256(spec_path)
+    trace, trace_sha = load_json_with_sha256(trace_path)
     report = audit_canary(spec, trace)
     sources = {"spec": spec_sha, "trace": trace_sha}
     job_state = "unknown"
     if job_path is not None:
-        job, sources["job"] = _read(job_path)
+        job, sources["job"] = load_json_with_sha256(job_path)
         object_keys(job, {"run_id", "config_sha256", "trace_sha256", "state"}, set(), "job")
         if (job["run_id"], job["config_sha256"], job["trace_sha256"]) != (
                 spec["run_id"], spec["config_sha256"], trace_sha):
@@ -87,7 +81,7 @@ def launch_evidence(spec_path: Path, trace_path: Path, job_path: Path | None = N
 
 
 def worker_evidence(receipt_path: Path, *, profile: ProfileSource = None) -> dict:
-    receipt, digest = _read(receipt_path)
+    receipt, digest = load_json_with_sha256(receipt_path)
     report = decide(receipt, digest, profile=profile)
     action = report["next_action"]
     boundary = None
@@ -115,7 +109,7 @@ def worker_evidence(receipt_path: Path, *, profile: ProfileSource = None) -> dic
 
 
 def bf16_reload_evidence(receipt_path: Path, case: str) -> dict:
-    receipt, digest = _read(receipt_path)
+    receipt, digest = load_json_with_sha256(receipt_path)
     stage, kind, detail = inspect_bf16_reload(receipt, case)
     status, action = {
         "failed_check": ("blocked", "inspect_failed_check"),
@@ -143,7 +137,7 @@ def _integer(value, where, minimum=0):
 def launcher_evidence(capture_dir: Path, job_id: str, step: int) -> dict:
     """Project the local inspection result for one exact update step."""
     _integer(step, "step")
-    capture = inspect_capture(capture_dir, job_id)
+    capture = inspect_capture(capture_dir, job_id, selected_step=step)
     update = next((row for row in capture["updates"] if row["step"] == step), {})
     return _launcher_result(capture, update, step)
 
@@ -187,7 +181,7 @@ def _launcher_result(capture: dict, update: dict, step: int) -> dict:
 def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None) -> dict:
     """Discover one update and project it through the existing launcher contract."""
     capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)
-    capture = inspect_capture(capture_dir, selected_job)
+    capture = inspect_capture(capture_dir, selected_job, selected_step=selected_step)
     update = next((row for row in capture["updates"] if row["step"] == selected_step), {})
     result = _launcher_result(capture, update, selected_step)
     missing = update.get("missing", [])
@@ -199,8 +193,8 @@ def capture_evidence(path: Path, job_id: str | None = None, step: int | None = N
 
 def vllm_weight_update_evidence(spec_path: Path, evidence_path: Path) -> dict:
     """Project one rank-local, sampled weight update audit into schema v1."""
-    spec, spec_sha = _read(spec_path)
-    evidence, evidence_sha = _read(evidence_path)
+    spec, spec_sha = load_json_with_sha256(spec_path)
+    evidence, evidence_sha = load_json_with_sha256(evidence_path)
     return _project_vllm_weight_update(spec, evidence, {"spec": spec_sha, "evidence": evidence_sha})
 
 
@@ -257,8 +251,8 @@ def _project_vllm_weight_update(spec: dict, evidence: dict, sources: dict) -> di
 
 def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> dict:
     """Audit every declared rank and report coverage for one offline update."""
-    spec, spec_sha = _read(spec_path)
-    evidence, evidence_sha = _read(evidence_path)
+    spec, spec_sha = load_json_with_sha256(spec_path)
+    evidence, evidence_sha = load_json_with_sha256(evidence_path)
     object_keys(spec, {"schema_version", "run_id", "update_id", "policy_version", "ranks"}, set(), "group spec")
     object_keys(evidence, {"schema_version", "run_id", "update_id", "ranks"}, set(), "group evidence")
     if any(type(row["schema_version"]) is not int or row["schema_version"] != 1 for row in (spec, evidence)):
@@ -331,7 +325,7 @@ def _diffusion_sample(record, where):
 
 def diffusion_evidence(receipt_path: Path) -> dict:
     """Replay the sampled CUDA IPC and active-adapter checks of a diffusion receipt."""
-    receipt, digest = _read(receipt_path)
+    receipt, digest = load_json_with_sha256(receipt_path)
     sources = {"receipt": digest}
     adapter = "diffusion_lora_worker"
     for key in ("schema", "mode"):

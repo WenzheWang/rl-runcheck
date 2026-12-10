@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "spec_sha256": "500e1bbaacd2328df852a753f052eae6913b169d0479784359df89defe26bc25",
+  "pairs": {
+    "prefill_actor": [
+      {
+        "stage": "projection",
+        "position_max_abs": [
+          0.25,
+          0.125,
+          0.0625
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "pair": "prefill_actor",
+      "stage": "projection",
+      "position": 3,
+      "changed_variable": "row_count",
+      "shared_input_max_abs": 0,
+      "observed_output_max_abs": 0.25,
+      "replayed_output_max_abs": 0.25,
+      "replay_residuals": {
+        "prefill": 0,
+        "actor": 0.125
+      }
+    },
+    {
+      "pair": "prefill_actor",
+      "stage": "projection",
+      "position": 11,
+      "changed_variable": "row_count",
+      "shared_input_max_abs": 0,
+      "observed_output_max_abs": 0.0625,
+      "replayed_output_max_abs": 0.0625,
+      "replay_residuals": {
+        "prefill": 0,
+        "actor": 0
+      }
+    }
+  ]
+}

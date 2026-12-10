@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
     layer_trace = commands.add_parser("check-layer-trace", help="localize divergence in a frozen layer trace")
     layer_trace.add_argument("spec", type=Path)
     layer_trace.add_argument("evidence", type=Path)
+    layer_trace.add_argument("--prior", nargs=2, type=Path, metavar=("SPEC", "EVIDENCE"),
+                             help="recheck a prior matched-input control to suggest a new replay")
     logprob_ablation = commands.add_parser("check-logprob-ablation", help="compare four fixed-token logprob arms")
     logprob_ablation.add_argument("observations", type=Path)
     weight_check = commands.add_parser("check-vllm-weight-update",
@@ -203,7 +205,8 @@ def main(argv: list[str] | None = None) -> int:
             return {"complete": 0, "invalid": 10, "incomplete": 20}[result["status"]]
         if args.command == "check-layer-trace":
             from .layer_trace import audit
-            result = audit(load_json(args.spec), load_json(args.evidence))
+            prior = (load_json(args.prior[0]), load_json(args.prior[1])) if args.prior else None
+            result = audit(load_json(args.spec), load_json(args.evidence), prior=prior)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
             return 0
         if args.command == "check-logprob-ablation":
