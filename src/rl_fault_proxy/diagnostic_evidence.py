@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from .bf16_reload import CASES as BF16_RELOAD_CASES, inspect as inspect_bf16_reload
-from .contracts import ContractError, load_json_with_sha256, nonempty, object_keys
+from .contracts import ContractError, load_json_with_sha256, nonempty, object_keys, string_list
 from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
@@ -198,10 +198,11 @@ def vllm_weight_update_evidence(spec_path: Path, evidence_path: Path) -> dict:
     return _project_vllm_weight_update(spec, evidence, {"spec": spec_sha, "evidence": evidence_sha})
 
 
-def _project_vllm_weight_update(spec: dict, evidence: dict, sources: dict) -> dict:
-    checked = audit_vllm_weight_update(spec, evidence)
+def _project_vllm_weight_update(spec: dict, evidence: dict, sources: dict, *, rank_only: bool = False) -> dict:
+    checked = audit_vllm_weight_update(spec, evidence, rank_only=rank_only)
     adapter = "vllm_weight_update"
-    scope = "selected parameter checksums and the first completed request batch on one vLLM rank"
+    scope = ("selected parameter checksums on one vLLM rank" if rank_only else
+             "selected parameter checksums and the first completed request batch on one vLLM rank")
 
     # A malformed or foreign capture must not become a diagnosis, even if an
     # earlier checksum differs. The audit validates the field shapes first.
@@ -246,17 +247,82 @@ def _project_vllm_weight_update(spec: dict, evidence: dict, sources: dict) -> di
                        last_verified_stage=last,
                        boundary={"stage": "requests", "kind": "missing_evidence"})
     return _result(adapter, sources, "worker_observed", "none",
-                   f"The captured checks agree for {scope}.", last_verified_stage="requests")
+                   f"The captured checks agree for {scope}.", last_verified_stage="worker" if rank_only else "requests")
+
+
+def _check_engine_requests(spec: dict, evidence: dict) -> dict:
+    expected = set(spec["first_requests"])
+    requests = evidence["engine_requests"]
+    if not isinstance(requests, list):
+        raise ContractError("engine_requests: expected list of engine execution observations")
+    previous_sequence = max((row["worker"]["sequence"] for row in evidence["ranks"].values()), default=-1)
+    complete = set()
+    seen = set()
+    stale = False
+    for index, request in enumerate(requests):
+        where = f"engine_requests[{index}]"
+        object_keys(request, {"update_id", "request_id", "sequence", "token_count", "weight_versions"},
+                    set(), where)
+        request_id = request["request_id"]
+        nonempty(request_id, f"{where}.request_id")
+        if request_id not in expected or request_id in seen or request["update_id"] != spec["update_id"]:
+            raise ContractError(f"{where}: duplicate or foreign request/update identity")
+        seen.add(request_id)
+        sequence, token_count = request["sequence"], request["token_count"]
+        _integer(sequence, f"{where}.sequence")
+        if sequence <= previous_sequence:
+            raise ContractError(f"{where}: invalid execution observation order")
+        previous_sequence = sequence
+        _integer(token_count, f"{where}.token_count", 1)
+        spans = request["weight_versions"]
+        if not isinstance(spans, list):
+            raise ContractError(f"{where}.weight_versions: expected list of token spans")
+        if not spans:
+            continue
+        offset = 0
+        for span_index, span in enumerate(spans):
+            span_where = f"{where}.weight_versions[{span_index}]"
+            object_keys(span, {"start", "end", "version"}, set(), span_where)
+            start, end, version = span["start"], span["end"], span["version"]
+            _integer(start, f"{span_where}.start")
+            _integer(end, f"{span_where}.end", 1)
+            nonempty(version, f"{span_where}.version")
+            if start != offset or end <= start or end > token_count:
+                raise ContractError(f"{span_where}: expected contiguous token spans")
+            offset = end
+            stale = stale or version != spec["policy_version"]
+        if offset != token_count:
+            raise ContractError(f"{where}.weight_versions: expected coverage through token_count")
+        complete.add(request_id)
+
+    if stale:
+        status, kind = "blocked", "failed_check"
+    elif complete != expected:
+        status, kind = "awaiting_evidence", "missing_evidence"
+    else:
+        status, kind = "worker_observed", None
+    return {"check_status": status, "observed_boundary": {"stage": "requests", "kind": kind} if kind else None}
 
 
 def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> dict:
     """Audit every declared rank and report coverage for one offline update."""
     spec, spec_sha = load_json_with_sha256(spec_path)
     evidence, evidence_sha = load_json_with_sha256(evidence_path)
-    object_keys(spec, {"schema_version", "run_id", "update_id", "policy_version", "ranks"}, set(), "group spec")
-    object_keys(evidence, {"schema_version", "run_id", "update_id", "ranks"}, set(), "group evidence")
-    if any(type(row["schema_version"]) is not int or row["schema_version"] != 1 for row in (spec, evidence)):
-        raise ContractError("expected group schema_version 1")
+    engine_scope = type(spec.get("schema_version")) is int and spec["schema_version"] == 2
+    spec_fields = {"schema_version", "run_id", "update_id", "policy_version", "ranks"}
+    evidence_fields = {"schema_version", "run_id", "update_id", "ranks"}
+    if engine_scope:
+        spec_fields.add("first_requests")
+        evidence_fields.add("engine_requests")
+    object_keys(spec, spec_fields, set(), "group spec")
+    object_keys(evidence, evidence_fields, set(), "group evidence")
+    version = 2 if engine_scope else 1
+    if any(type(row["schema_version"]) is not int or row["schema_version"] != version for row in (spec, evidence)):
+        raise ContractError(f"expected group schema_version {version}")
+    if engine_scope:
+        string_list(spec["first_requests"], "group spec.first_requests")
+        if not spec["first_requests"]:
+            raise ContractError("group spec.first_requests: expected nonempty request list")
     for field in ("run_id", "update_id", "policy_version"):
         nonempty(spec[field], f"group spec.{field}")
     for field in ("run_id", "update_id"):
@@ -274,31 +340,51 @@ def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> d
         raise ContractError(f"group evidence.ranks: unknown ranks {sorted(unknown)}")
     # Check every declaration, including those with no capture, before diagnosing any rank.
     for rank in declared:
-        rank_spec = validate_vllm_spec(spec["ranks"][rank])
+        rank_spec = validate_vllm_spec(spec["ranks"][rank], rank_only=engine_scope)
         if rank_spec["rank"] != rank or any(rank_spec[field] != spec[field]
                                            for field in ("update_id", "policy_version")):
             raise ContractError(f"group spec.ranks.{rank}: foreign rank, update, or policy identity")
     rank_results = {}
     group_sources = {"group_spec": spec_sha, "group_evidence": evidence_sha}
     for rank in observed:
-        rank_results[rank] = _project_vllm_weight_update(spec["ranks"][rank], evidence["ranks"][rank], group_sources)
+        rank_results[rank] = _project_vllm_weight_update(
+            spec["ranks"][rank], evidence["ranks"][rank], group_sources, rank_only=engine_scope)
+    engine_requests = _check_engine_requests(spec, evidence) if engine_scope else None
+    request_boundary = engine_requests["observed_boundary"] if engine_requests is not None else None
     missing = sorted(set(declared) - set(observed))
     blocked = [rank for rank, row in rank_results.items() if row["check_status"] == "blocked"]
     awaiting = [rank for rank, row in rank_results.items() if row["check_status"] == "awaiting_evidence"]
+    boundary = None
+    last = None
     if blocked:
         status, action = "blocked", "inspect_failed_check"
         detail = f"Inspect failed rank checks: {', '.join(blocked)}."
+    elif request_boundary is not None and request_boundary["kind"] == "failed_check":
+        status, action = "blocked", "inspect_failed_check"
+        detail = "Inspect the execution-side policy versions observed by the vLLM engine."
+        boundary = request_boundary
+        last = "worker" if not (missing or awaiting) else None
     elif missing or awaiting:
         status, action = "awaiting_evidence", "collect_stage_evidence"
         detail = f"Collect missing or incomplete rank evidence: {', '.join(sorted(set(missing + awaiting)))}."
+    elif request_boundary is not None:
+        status, action = "awaiting_evidence", "collect_stage_evidence"
+        detail = "Collect the remaining engine request observations and token version spans."
+        boundary = request_boundary
+        last = "worker"
     else:
         status, action = "worker_observed", "none"
         detail = "All declared rank checks passed for this update."
+        if engine_scope:
+            detail = "All declared rank checks and engine request checks passed for this update."
+            last = "requests"
     result = _result("vllm_weight_update_group", {"spec": spec_sha, "evidence": evidence_sha},
-                     status, action, detail, run_id=spec["run_id"])
+                     status, action, detail, run_id=spec["run_id"], last_verified_stage=last, boundary=boundary)
     result.update({"update_id": spec["update_id"], "declared_ranks": declared,
                    "observed_ranks": observed, "missing_ranks": missing,
                    "rank_results": rank_results})
+    if engine_scope:
+        result.update({"request_scope": "engine", "engine_requests": engine_requests})
     return result
 
 
@@ -499,6 +585,11 @@ def render_text(result: dict) -> str:
                              ("observed_ranks", "Observed ranks"),
                              ("missing_ranks", "Missing ranks")):
             lines.append(f"{label}: {', '.join(result[field]) or 'none'}")
+        if result.get("request_scope") == "engine":
+            requests = result["engine_requests"]
+            boundary = requests["observed_boundary"]
+            location = f", boundary {boundary['stage']} ({boundary['kind']})" if boundary else ""
+            lines.append(f"Engine requests: {requests['check_status']}{location}")
         for rank, row in result["rank_results"].items():
             boundary = row["observed_boundary"]
             location = f", boundary {boundary['stage']} ({boundary['kind']})" if boundary else ""
