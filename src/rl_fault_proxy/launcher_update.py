@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 
 from .allocation_cost import allocation_cost
-from .contracts import ContractError, canonical_hash, load_json, nonempty, object_keys
+from .contracts import ContractError, canonical_hash, load_json, load_json_with_sha256, nonempty, object_keys
 from .vllm_weight_check import audit as audit_weights
 
 
@@ -110,12 +110,10 @@ class WorkerReadback:
         return None
 
 
-def _terminal_prior_worker(previous_update_dir: Path | None, sacct: Path, job_id: str) -> WorkerReadback | None:
-    """A failed parent may still have a complete earlier readback."""
-    if previous_update_dir is None:
-        return None
+def _prior_worker(previous_update_dir: Path, sacct: Path | None, job_id: str, step: int) -> WorkerReadback | None:
+    """Verify the adjacent capture. A failed parent may still have a complete earlier readback."""
     try:
-        receipt, readback = _audit_update(Path(previous_update_dir), sacct, job_id)
+        receipt, readback = _audit_update(Path(previous_update_dir), sacct, job_id, expected_step=step)
     except (OSError, TypeError, ValueError, KeyError):
         return None
     failed_after_capture = (receipt["first_boundary"] == "allocation"
@@ -138,10 +136,11 @@ def audit(update_dir: Path, sacct: Path, job_id: str, *,
 
 
 def inspect_update(update_dir: Path, job_id: str, *, expected_step: int,
-                   previous_worker: WorkerReadback | None = None) -> tuple[dict, WorkerReadback | None]:
+                   previous_worker: WorkerReadback | None = None,
+                   previous_update_dir: Path | None = None) -> tuple[dict, WorkerReadback | None]:
     """Check the receipt without requiring the Slurm parent to have finished."""
     return _audit_update(update_dir, None, job_id, expected_step=expected_step,
-                         previous_worker=previous_worker)
+                         previous_worker=previous_worker, previous_update_dir=previous_update_dir)
 
 
 def read_plan(update_dir: Path, job_id: str | None, expected_step: int | None) -> dict | None:
@@ -192,7 +191,14 @@ def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
             raise ContractError(f"unexpected numbered evidence file: {entry.name}")
     paths = {name: _file(update_dir, name) for name in names}
     missing = [name for name in names if paths[name] is None]
-    rows = {name: load_json(path) for name, path in paths.items() if path is not None}
+    coverage_path = _file(update_dir, "request-coverage-error.json")
+    if coverage_path is not None:
+        paths["request-coverage-error.json"] = coverage_path
+    rows = {}
+    file_sha256 = {}
+    for name, path in paths.items():
+        if path is not None:
+            rows[name], file_sha256[name] = load_json_with_sha256(path)
     wire = rows.get("wire.json")
     if wire is not None:
         object_keys(wire, {"job_id", "update_id", "worker_id", "policy_version", "digest",
@@ -256,16 +262,13 @@ def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
                              "prompt_tokens": _tokens(row["prompt_ids"], f"{name}.prompt_ids"),
                              "response_tokens": _tokens(row["response_ids"], f"{name}.response_ids"),
                              "sha256": canonical_hash(row)})
-    coverage_path = _file(update_dir, "request-coverage-error.json")
     if coverage_path is not None:
-        coverage = load_json(coverage_path)
+        coverage = rows["request-coverage-error.json"]
         fields = ("job_id", "update_id", "worker_id", "policy_version")
         object_keys(coverage, set(fields) | {"reason"}, set(), "request-coverage-error")
         _bound(coverage, plan, fields, "request-coverage-error")
         nonempty(coverage["reason"], "request-coverage-error.reason")
-        paths["request-coverage-error.json"] = coverage_path
-    bundle_hash = canonical_hash({"plan": plan, "file_sha256": {name: hashlib.sha256(path.read_bytes()).hexdigest()
-                            for name, path in paths.items() if path is not None}})
+    bundle_hash = canonical_hash({"plan": plan, "file_sha256": file_sha256})
     wire_mismatch = wire is not None and wire["dtype"] == "torch.bfloat16" and _different(rows, "wire.json", "transfer.json")
     stale = [request_id for request_id, digest in request_digests
              if "worker.json" in rows and digest != rows["worker.json"]["digest"]]
@@ -311,8 +314,8 @@ def _audit_update(update_dir: Path, sacct: Path | None, job_id: str, *,
     elif first == "worker":
         diagnosis = "worker_weight_mismatch"
         if not stale:
-            if sacct is not None:
-                previous_worker = _terminal_prior_worker(previous_update_dir, sacct, job_id)
+            if previous_update_dir is not None:
+                previous_worker = _prior_worker(previous_update_dir, sacct, job_id, plan["step"] - 1)
             if previous_worker is not None:
                 prior_worker = previous_worker.match_prior(plan, rows["worker.json"]["digest"])
         if prior_worker is not None:

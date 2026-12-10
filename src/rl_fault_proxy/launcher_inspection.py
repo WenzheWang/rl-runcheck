@@ -80,12 +80,14 @@ def discover_capture(path: Path, job_id: str | None = None,
     return root, selected_job, step
 
 
-def inspect_capture(capture_dir: Path, job_id: str) -> dict:
-    """Report complete and in-flight local receipts without reading Slurm."""
+def inspect_capture(capture_dir: Path, job_id: str, *, selected_step: int | None = None) -> dict:
+    """Inspect all updates or one selected update with its adjacent prior readback."""
     if not isinstance(job_id, str) or not job_id.isdecimal():
         raise ContractError("job_id: expected decimal whole-job ID")
     if capture_dir.is_symlink() or not capture_dir.is_dir():
         raise ContractError("capture_dir: expected real directory")
+    if selected_step is not None and (type(selected_step) is not int or selected_step < 0):
+        raise ContractError("selected_step: expected nonnegative integer")
 
     directories = {}
     for directory in capture_dir.iterdir():
@@ -95,15 +97,19 @@ def inspect_capture(capture_dir: Path, job_id: str) -> dict:
         step = int(match[1])
         if directory.name != f"update-{step:08d}":
             raise ContractError("update directory: expected canonical step name")
-        directories[step] = directory
+        if selected_step is None or step == selected_step or step + 1 == selected_step:
+            directories[step] = directory
 
     counts = dict.fromkeys(("aligned", "mismatch", "pending", "invalid"), 0)
     updates = []
     previous_worker = None
     for step, directory in sorted(directories.items()):
+        if selected_step is not None and step != selected_step:
+            continue
+        prior_dir = directories.get(step - 1) if selected_step is not None else None
         try:
             evidence, previous_worker = inspect_update(directory, job_id, expected_step=step,
-                                                       previous_worker=previous_worker)
+                                                       previous_worker=previous_worker, previous_update_dir=prior_dir)
         except (OSError, ValueError) as exc:
             previous_worker = None
             reason = str(exc).replace(f"{directory}/", "")

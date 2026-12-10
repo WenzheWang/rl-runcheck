@@ -45,6 +45,25 @@ class LauncherUpdateTests(unittest.TestCase):
         return audit(self.bundle, self.sacct, "42",
                      previous_update_dir=previous_update_dir)
 
+    def test_bundle_digest_uses_the_same_worker_bytes_that_were_checked(self):
+        original = self.check()["bundle_sha256"]
+        read_bytes = Path.read_bytes
+        worker_path = self.bundle / "worker.json"
+        worker_reads = []
+
+        def read_during_publication(path):
+            data = read_bytes(path)
+            if path == worker_path:
+                worker_reads.append(path)
+                if len(worker_reads) > 1:
+                    return data.replace(b"a" * 64, b"f" * 64)
+            return data
+
+        with patch.object(Path, "read_bytes", read_during_publication):
+            receipt = self.check()
+        self.assertEqual(receipt["bundle_sha256"], original)
+        self.assertEqual(worker_reads, [worker_path])
+
     def prior_bundle(self):
         prior = self.root / "prior"
         shutil.copytree(self.bundle, prior)

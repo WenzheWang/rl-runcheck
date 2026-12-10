@@ -90,6 +90,12 @@ def load_json(path: str | Path) -> dict:
         raise ContractError(f"{path}: {exc}") from exc
 
 
+def load_json_with_sha256(path: Path) -> tuple[dict, str]:
+    """Hash the same file bytes that are parsed, including the original whitespace."""
+    data = path.read_bytes()
+    return parse_json(data, str(path)), hashlib.sha256(data).hexdigest()
+
+
 def validate_manifest(m: dict) -> dict:
     object_keys(m, {"schema_version", "run_id", "backend", "model", "proxy", "evaluation", "cases"}, {"event_contract"}, "manifest")
     if type(m["schema_version"]) is not int or m["schema_version"] != 1:

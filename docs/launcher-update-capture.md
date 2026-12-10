@@ -51,9 +51,15 @@ Use `--job-id` to require a particular whole-job ID. If no plan has arrived, sup
 
 The current development build also accepts `diagnose --exit-policy ci capture …`. [CI exit codes](quickstart.md#use-the-verdict-in-ci)
 
+Directory discovery checks every available plan for job identity. A single-step diagnosis reads
+the selected update's tensor receipts and trajectories. When the loaded worker bytes disagree
+with the current transfer and its requests used those loaded bytes, it also checks the immediately
+preceding update for a verified matching readback. Each receipt's digest comes from the same
+bytes used to compute the verdict. Use `inspect-launcher-capture` to review all updates together.
+
 ### Measure single-step diagnosis
 
-Selecting a step still reads plan identities across the directory and checks earlier receipts for provenance and the preceding worker state. To measure this cost, install a development wheel and use its Python and CLI:
+Install a development wheel and use its Python and CLI to time the selected-step check.
 
 ```sh
 .venv/bin/python scripts/benchmark_capture.py --cli .venv/bin/rl-runcheck --out capture-benchmark.json
@@ -61,7 +67,7 @@ Selecting a step still reads plan identities across the directory and checks ear
 
 The script times the final step in synthetic directories containing 1, 10, and 100 complete updates. It rotates the order, validates the selected step and verdict on each run, and reports samples and medians separately for the inspection function and the installed CLI, which includes process startup and JSON output. The benchmark warms the local file cache. Shared storage, larger receipts, and live launcher writes can change the results.
 
-On Intel macOS 15.8.1 with CPython 3.12.13, the installed development wheel produced these medians across 21 measured repetitions per size after three warmups. Each synthetic update contained one request and seven JSON receipts.
+Before selective receipt reads, the installed development wheel produced these baseline medians on Intel macOS 15.8.1 with CPython 3.12.13 across 21 measured repetitions per size after three warmups. Each synthetic update contained one request and seven JSON receipts.
 
 | Saved updates | Inspection function | Installed CLI |
 | ---: | ---: | ---: |
