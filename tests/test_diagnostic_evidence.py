@@ -808,3 +808,131 @@ class VllmWeightUpdateGroupEvidenceTests(unittest.TestCase):
         self.assertIn("Missing ranks: none", invocation.stdout)
         self.assertIn(f"Rank {self.rank1}: blocked, last verified transfer, boundary worker (failed_check)",
                       invocation.stdout)
+
+    def use_engine_requests(self):
+        self.group_spec.update(schema_version=2, first_requests=["a", "b"])
+        for rank_spec in self.group_spec["ranks"].values():
+            rank_spec["first_requests"] = []
+        for rank_evidence in self.group_evidence["ranks"].values():
+            rank_evidence["requests"] = []
+        self.group_evidence.update(schema_version=2, engine_requests=[
+            {"update_id": "update-2", "request_id": name, "sequence": sequence, "token_count": 4,
+             "weight_versions": [{"start": 0, "end": 1, "version": "2"},
+                                 {"start": 1, "end": 4, "version": "2"}]}
+            for sequence, name in enumerate(("a", "b"), 4)
+        ])
+        return self.group_evidence["engine_requests"]
+
+    def test_engine_requests_are_checked_once_for_all_ranks(self):
+        self.use_engine_requests()
+        result, spec, evidence = self.project_group()
+        self.assertEqual(result["check_status"], "worker_observed")
+        self.assertEqual(result["request_scope"], "engine")
+        self.assertEqual(result["engine_requests"],
+                         {"check_status": "worker_observed", "observed_boundary": None})
+        self.assertEqual(result["last_verified_stage"], "requests")
+        for rank_result in result["rank_results"].values():
+            self.assertEqual(rank_result["last_verified_stage"], "worker")
+
+        invocation = subprocess.run([sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose",
+                                     "--format", "text", "--exit-policy", "ci",
+                                     "vllm-weight-update-group", str(spec), str(evidence)],
+                                    capture_output=True, text=True)
+        self.assertEqual(invocation.returncode, 0, invocation.stderr)
+        self.assertIn("Engine requests: worker_observed", invocation.stdout)
+
+    def test_engine_request_pass_is_preserved_with_stale_or_missing_rank(self):
+        self.use_engine_requests()
+        transfer = self.group_evidence["ranks"][self.rank1]["transfer"]
+        transfer["checksums"][f"{self.rank1}:model.norm.weight"] = "b" * 64
+        result, _, _ = self.project_group()
+        self.assertEqual(result["check_status"], "blocked")
+        self.assertIsNone(result["observed_boundary"])
+        self.assertEqual(result["rank_results"][self.rank1]["observed_boundary"],
+                         {"stage": "transfer", "kind": "failed_check"})
+        self.assertEqual(result["engine_requests"]["check_status"], "worker_observed")
+
+        del self.group_evidence["ranks"][self.rank1]
+        result, _, _ = self.project_group()
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["missing_ranks"], [self.rank1])
+        self.assertIsNone(result["observed_boundary"])
+        self.assertEqual(result["engine_requests"]["check_status"], "worker_observed")
+
+    def test_omitted_engine_observations_and_empty_spans_are_incomplete(self):
+        requests = self.use_engine_requests()
+        requests[0]["weight_versions"] = []
+        for records in (requests, requests[1:], []):
+            with self.subTest(records=records):
+                self.group_evidence["engine_requests"] = records
+                result, spec, evidence = self.project_group()
+                self.assertEqual(result["check_status"], "awaiting_evidence")
+                self.assertEqual(result["missing_ranks"], [])
+                self.assertEqual(result["last_verified_stage"], "worker")
+                self.assertEqual(result["engine_requests"]["observed_boundary"],
+                                 {"stage": "requests", "kind": "missing_evidence"})
+                self.assertEqual(result["observed_boundary"], result["engine_requests"]["observed_boundary"])
+
+        invocation = subprocess.run([sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose",
+                                     "--exit-policy", "ci", "vllm-weight-update-group",
+                                     str(spec), str(evidence)], capture_output=True, text=True)
+        self.assertEqual(invocation.returncode, 20, invocation.stderr)
+
+    def test_engine_version_mismatch_blocks_but_invalid_spans_reject_evidence(self):
+        requests = self.use_engine_requests()
+        requests[0]["weight_versions"][1]["version"] = "old"
+        result, spec, evidence = self.project_group()
+        self.assertEqual(result["check_status"], "blocked")
+        self.assertEqual(result["engine_requests"]["observed_boundary"],
+                         {"stage": "requests", "kind": "failed_check"})
+        command = [sys.executable, "-B", "-m", "rl_fault_proxy", "diagnose", "--exit-policy", "ci",
+                   "vllm-weight-update-group", str(spec), str(evidence)]
+        invocation = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(invocation.returncode, 10, invocation.stderr)
+
+        for bad_span in (
+            {"start": 0, "end": 4, "version": "2"},
+            {"start": 2, "end": 4, "version": "2"},
+            {"start": 1, "end": 3, "version": "2"},
+            {"start": 1, "end": 5, "version": "2"},
+            {"start": 1, "end": 4, "version": 2},
+        ):
+            with self.subTest(span=bad_span):
+                requests[1]["weight_versions"][1] = bad_span
+                with self.assertRaises(ContractError):
+                    self.project_group()
+        invocation = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(invocation.returncode, 2, invocation.stderr)
+        self.assertEqual(invocation.stdout, "")
+
+    def test_invalid_rank_and_request_facts_override_rank_failure(self):
+        self.use_engine_requests()
+        self.group_evidence["ranks"][self.rank0]["transfer"]["checksums"][self.key] = "b" * 64
+        for mutate in (
+            lambda record: record["ranks"][self.rank1]["worker"].update(update_id="foreign"),
+            lambda record: record["ranks"][self.rank1].update(requests=[self.evidence["actor"]]),
+            lambda record: record["engine_requests"][0].update(update_id="foreign"),
+            lambda record: record["engine_requests"][0].update(request_id="foreign"),
+            lambda record: record["engine_requests"][0].update(request_id="b"),
+            lambda record: record["engine_requests"][0].update(token_count=0),
+            lambda record: record["ranks"][self.rank1]["worker"].update(sequence=4),
+            lambda record: record["engine_requests"].reverse(),
+        ):
+            with self.subTest(mutate=mutate):
+                saved = json.loads(json.dumps(self.group_evidence))
+                mutate(self.group_evidence)
+                with self.assertRaises(ContractError):
+                    self.project_group()
+                self.group_evidence = saved
+
+    def test_engine_spec_rejects_missing_duplicate_or_rank_local_request_ids(self):
+        self.use_engine_requests()
+        for request_ids in ([], ["a", "a"]):
+            self.group_spec["first_requests"] = request_ids
+            with self.assertRaises(ContractError):
+                self.project_group()
+        self.group_spec["first_requests"] = ["a", "b"]
+        del self.group_evidence["ranks"][self.rank1]
+        self.group_spec["ranks"][self.rank1]["first_requests"] = ["a"]
+        with self.assertRaises(ContractError):
+            self.project_group()

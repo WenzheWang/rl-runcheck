@@ -21,6 +21,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BF16_CASE = ROOT / "examples/bf16-rollout-reload"
+ASCEND_TP2_CASE = ROOT / "examples/ascend-tp2-weight-update"
 DIFFUSION_CASE = ROOT / "examples/diffusion-lora-reload"
 DIFFUSION_CASE_FILES = ("README.md", "exit-code", "trace/pid-1001.jsonl", "trace/pid-2002.jsonl")
 PAIRED_CASES = ("empty-ep-rank", "long-context-tail")
@@ -33,6 +34,7 @@ def source_identity():
     files = sorted([*ROOT.glob("src/**/*.py"), *ROOT.glob("src/**/*.json"), *ROOT.glob("tests/**/*.py"),
                     *ROOT.glob("examples/*.json"), BF16_CASE / "README.md", BF16_CASE / "capture.py",
                     BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
+                    ASCEND_TP2_CASE / "README.md", *ASCEND_TP2_CASE.glob("*.json"),
                     *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
                     *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
                     ROOT / "examples/long-context-tail/capture_cptp.py",

@@ -56,6 +56,8 @@ For a synchronized update across several ranks, use `python -m rl_fault_proxy.di
 
 The group result reports declared, observed and missing ranks alongside each observed rank's last verified stage and next check. A missing rank leaves coverage incomplete. A demonstrated mismatch blocks the update even if another rank has no receipt. A malformed or foreign receipt invalidates the group. A pass covers the selected parameters and request observations on the declared ranks. Extend capture separately for async token-version ranges, derived buffers, LoRA and quantization scales.
 
+When TP ranks share one logical engine output, use `rl-runcheck diagnose vllm-weight-update-group SPEC EVIDENCE` with group `schema_version: 2`. The spec declares `first_requests` at engine scope. Each nested v1 rank spec keeps `first_requests` empty, and its evidence keeps `requests` empty. Group evidence adds `engine_requests`, with each request bound to the update and carrying its `request_id`, collector `sequence`, `token_count`, and native `weight_versions`. The spans must cover the generated tokens in order. The report keeps rank-local checksum results and the engine's request result separate. [Ascend TP2 case](../examples/ascend-tp2-weight-update/README.md)
+
 ### Reviewed diagnostic selection
 
 `--next-recipe` reads the experimental preference. For operational diagnostic advice, the caller can instead use `--reviewed-diagnostic --owner-decision PATH` with the current decision at a path fixed by the operator. The selector returns a plan and leaves launch and activation to the caller.

@@ -1,0 +1,26 @@
+{
+  "capture_date_utc": "2026-12-10",
+  "hardware": "Ascend 950DT",
+  "fixture": "Randomly initialized Qwen2ForCausalLM, 2 layers, offline",
+  "precision": "BF16",
+  "transport": "npu_ipc",
+  "tensor_parallel_size": 2,
+  "parameter": "lm_head.weight",
+  "record_scope": "Selected checksum and native version fields projected from a controlled real-device canary",
+  "source_record_sha256": {
+    "result": "1b58dea0f253d942b8ba676cf01f226b9c2ac50707ed1240622852bf3e671d83",
+    "healthy": "aae7076e31d3421b6794fc8d38c1853e76854947a3a3641f8dc7e9355c47067f",
+    "stale-rank1": "82d8e5858adcda136591142381d268ebae3b26e348ff4cf7972f4e4369bf6ffc",
+    "repaired": "c19c30d60e04b087055857b00c440ef485bc474e8a0f4557c9513cf9f827a0d0"
+  },
+  "runtime_versions": {
+    "torch": "2.10.0+cpu",
+    "torch-npu": "2.10.0.post7",
+    "vllm": "0.34.0+empty",
+    "vllm-ascend": "0.19.1rc2.dev4080+g90f2e7b91",
+    "transformers": "5.19.0"
+  },
+  "fixed_prompt_logprob_positions": 7,
+  "stale_max_abs_fixed_prompt_logprob_delta": 0.6198520660400391,
+  "healthy_repair_exact": true
+}

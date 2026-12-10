@@ -18,6 +18,8 @@ rl-runcheck diagnose --format text bf16-reload examples/bf16-rollout-reload/publ
 
 The report stops at publication because the sent digest differs from the actor's intent. The [offline tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case. [Released RC2 replay](docs/quickstart.md#replay-the-bf16-fault-and-repair)
 
+The development build also replays a [two-rank Ascend NPU IPC capture](examples/ascend-tp2-weight-update/README.md). The engine reported a fresh request version while TP rank 1 held an older shard. RunCheck checks the request version once at engine scope and localizes the mismatch to the bytes sent to rank 1.
+
 ## Check your own rollout update
 
 With the [RC2 wheel installed](docs/quickstart.md#run-an-installed-wheel), pass the attempt or capture directory to the CLI.

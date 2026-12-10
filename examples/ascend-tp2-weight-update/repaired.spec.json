@@ -1,0 +1,33 @@
+{
+  "schema_version": 2,
+  "run_id": "ascend-950dt-bf16-tp2-canary",
+  "update_id": "repaired",
+  "policy_version": "v3",
+  "ranks": {
+    "dp0:pp0:pcp0:tp0": {
+      "schema_version": 1,
+      "worker_id": "dp0:pp0:pcp0:tp0",
+      "update_id": "repaired",
+      "policy_version": "v3",
+      "rank": "dp0:pp0:pcp0:tp0",
+      "parameters": [
+        "lm_head.weight"
+      ],
+      "first_requests": []
+    },
+    "dp0:pp0:pcp0:tp1": {
+      "schema_version": 1,
+      "worker_id": "dp0:pp0:pcp0:tp1",
+      "update_id": "repaired",
+      "policy_version": "v3",
+      "rank": "dp0:pp0:pcp0:tp1",
+      "parameters": [
+        "lm_head.weight"
+      ],
+      "first_requests": []
+    }
+  },
+  "first_requests": [
+    "repaired-first"
+  ]
+}

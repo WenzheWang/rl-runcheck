@@ -17,6 +17,8 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
+ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
+TP1 = "dp0:pp0:pcp0:tp1"
 
 
 def _sha256(path: Path) -> str:
@@ -69,6 +71,49 @@ def _run(argv: list[Path | str], *, cwd: Path, env: dict[str, str]) -> subproces
     )
 
 
+def _ascend_cases(work: Path):
+    def group_args(case, evidence=None):
+        return ["vllm-weight-update-group", ASCEND_TP2 / f"{case}.spec.json",
+                evidence if evidence is not None else ASCEND_TP2 / f"{case}.evidence.json"]
+
+    repaired = ASCEND_TP2 / "repaired.evidence.json"
+    missing = json.loads(repaired.read_text(encoding="utf-8"))
+    del missing["ranks"][TP1]
+    missing_path = work / "ascend-missing-rank.json"
+    missing_path.write_text(json.dumps(missing), encoding="utf-8")
+
+    # Healthy and repaired have the same bytes. The unchanged foreign receipt
+    # must be rejected by update identity even when its weight hashes match.
+    mixed = json.loads(repaired.read_text(encoding="utf-8"))
+    healthy = json.loads((ASCEND_TP2 / "healthy.evidence.json").read_text(encoding="utf-8"))
+    mixed["ranks"][TP1] = healthy["ranks"][TP1]
+    mixed_path = work / "ascend-cross-update.json"
+    mixed_path.write_text(json.dumps(mixed), encoding="utf-8")
+
+    return [
+        ("ascend_healthy", group_args("healthy"), "healthy", True, 0, "worker_observed", None),
+        ("ascend_stale_rank1", group_args("stale-rank1"), "stale-rank1", True, 10, "blocked", None),
+        ("ascend_repaired", group_args("repaired"), "repaired", True, 0, "worker_observed", None),
+        ("ascend_missing_rank", group_args("repaired", missing_path), "missing-rank", True, 20, "awaiting_evidence", None),
+        ("ascend_cross_update", group_args("repaired", mixed_path), "cross-update", True, 2, None, None),
+    ]
+
+
+def _verify_group_report(case, result, report):
+    if case == "cross-update":
+        if report is not None or "foreign update" not in result.stderr:
+            raise RuntimeError("cross-update evidence was not rejected on update identity")
+        return
+    if report["request_scope"] != "engine" or report["engine_requests"]["check_status"] != "worker_observed":
+        raise RuntimeError(f"{case}: expected one verified engine-level request scope")
+    expected_missing = [TP1] if case == "missing-rank" else []
+    if report["missing_ranks"] != expected_missing:
+        raise RuntimeError(f"{case}: incorrect declared-rank coverage")
+    if case == "stale-rank1":
+        if report["rank_results"][TP1]["observed_boundary"] != {"stage": "transfer", "kind": "failed_check"}:
+            raise RuntimeError("expected TP rank 1 actor-to-sender mismatch")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", required=True, type=Path,
@@ -99,6 +144,7 @@ def main() -> None:
         "platform": {"platform": platform.platform(), "system": platform.system(),
                      "release": platform.release(), "machine": platform.machine()},
         "public_receipt": {"path": str(PUBLIC_RECEIPT.relative_to(ROOT)), "sha256": _sha256(PUBLIC_RECEIPT)},
+        "ascend_tp2_receipts": {path.name: _sha256(path) for path in sorted(ASCEND_TP2.glob("*.json"))},
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -162,11 +208,14 @@ def main() -> None:
                 ("malformed_ci", malformed_path, "fault", True, 2, None, None),
                 ("fault_default", PUBLIC_RECEIPT, "fault", False, 0, "blocked", "publication"),
             ]
-            for name, receipt, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
+            cases = [(name, ["bf16-reload", receipt, "--case", case], case, ci_policy, code, status, boundary)
+                     for name, receipt, case, ci_policy, code, status, boundary in cases]
+            cases += _ascend_cases(work)
+            for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
                     command += ["--exit-policy", "ci"]
-                command += ["bf16-reload", receipt, "--case", case]
+                command += arguments
                 result = _run(command, cwd=work, env=child_env)
                 (logs / f"{name}.stdout.txt").write_text(result.stdout, encoding="utf-8")
                 (logs / f"{name}.stderr.txt").write_text(result.stderr, encoding="utf-8")
@@ -202,7 +251,9 @@ def main() -> None:
                         f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
                         f"expected {(expected_exit, expected_status, expected_boundary)!r}"
                     )
-                if report is not None and (report.get("evidence_mode"), report.get("score_check_scope")) != (
+                if arguments[0] == "vllm-weight-update-group":
+                    _verify_group_report(case, result, report)
+                elif report is not None and (report.get("evidence_mode"), report.get("score_check_scope")) != (
                     "archived_receipt", "fixed_token_presence_and_finiteness",
                 ):
                     raise RuntimeError(f"{name}: archived evidence scope was not recorded")

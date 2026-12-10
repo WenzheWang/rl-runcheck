@@ -32,7 +32,7 @@ def _checksums(value, rank, where):
     return value
 
 
-def validate_spec(spec):
+def validate_spec(spec, *, rank_only=False):
     """Validate a declared rank even when no rank evidence was captured."""
     object_keys(spec, {"schema_version", "worker_id", "update_id", "policy_version",
                        "rank", "parameters", "first_requests"}, set(), "spec")
@@ -45,20 +45,23 @@ def validate_spec(spec):
         raise ContractError("spec.rank: expected one vLLM dp:pp:pcp:tp rank key")
     for key in ("parameters", "first_requests"):
         string_list(spec[key], f"spec.{key}")
-        if not spec[key]:
+        require_empty = key == "first_requests" and rank_only
+        if require_empty and spec[key]:
+            raise ContractError("spec.first_requests: expected empty list for engine-scoped requests")
+        if not require_empty and not spec[key]:
             raise ContractError(f"spec.{key}: expected selected parameters or request IDs")
     if any(":" in name for name in spec["parameters"]):
         raise ContractError("spec.parameters: expected names without rank prefixes")
     return spec
 
 
-def audit(spec, evidence):
+def audit(spec, evidence, *, rank_only=False):
     """Check selected parameter bytes and the first completed request batch.
 
     The trusted collector supplies ordering and execution-side request versions.
     The checker does not create or infer policy versions from weight digests.
     """
-    validate_spec(spec)
+    validate_spec(spec, rank_only=rank_only)
     object_keys(evidence, {"schema_version", "actor", "transfer", "worker", "requests"},
                 set(), "evidence")
     if type(evidence["schema_version"]) is not int or evidence["schema_version"] != 1:
@@ -93,6 +96,8 @@ def audit(spec, evidence):
     requests = evidence["requests"]
     if not isinstance(requests, list):
         raise ContractError("requests: expected list of worker execution observations")
+    if rank_only and requests:
+        raise ContractError("requests: expected empty list for engine-scoped requests")
     for row in requests:
         _identity(row, {"request_id"}, "request")
         nonempty(row["request_id"], "request.request_id")
