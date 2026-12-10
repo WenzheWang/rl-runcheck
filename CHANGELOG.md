@@ -4,6 +4,7 @@ Use the [preview release history](docs/releases.md) to find the matching commit,
 
 ## Unreleased
 
+- Audit a saved launcher attempt as one report, including its replay references, captured rollout updates, and the Slurm parent allocation even when the launcher failed before writing a capture.
 - Diagnose each arm of the recorded BF16 publication case with `rl-runcheck diagnose bf16-reload`, using the same report and next-action fields as other evidence inputs.
 - Use `diagnose --exit-policy ci` to distinguish a blocked check from an incomplete observation while preserving the report-only default.
 - Install one checksum-verified candidate wheel offline on Linux, macOS, and Windows, and replay the BF16 case and missing-payload control on all three platforms.
