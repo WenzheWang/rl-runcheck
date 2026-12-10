@@ -249,6 +249,17 @@ def main():
             run("installed-runcheck-capture-help",
                 [target / "bin/rl-runcheck", "diagnose", "capture", "--help"],
                 child_env=installed_env, workdir=workdir)
+            failed_parent = workdir / "failed-parent.psv"
+            failed_parent.write_text("JobIDRaw|State|ElapsedRaw|AllocTRES\n42|FAILED|17|gres/gpu=1\n",
+                                     encoding="utf-8")
+            attempt = run("installed-launcher-attempt-before-capture",
+                          [target / "bin/rl-runcheck", "audit-launcher-attempt", workdir / "absent-attempt",
+                           "--job-id", "42", "--sacct", failed_parent],
+                          expected=20, child_env=installed_env, workdir=workdir)
+            attempt_report = json.loads(attempt.stdout)
+            if (attempt_report["status"], attempt_report["allocation"]["state"],
+                    attempt_report["allocation"]["device_seconds"]) != ("incomplete", "FAILED", 17):
+                raise RuntimeError("installed CLI did not retain the failed parent before the first capture")
             weight_spec = ROOT / "examples/vllm-weight-spec.json"
             weight_evidence = ROOT / "examples/vllm-weight-evidence.json"
             weight_check = [entrypoint, "check-vllm-weight-update", weight_spec]

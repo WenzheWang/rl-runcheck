@@ -103,6 +103,22 @@ The checker compares actor, transfer, loaded worker bytes and request-time weigh
 
 The audit returns a first boundary and preserves separate incomplete-evidence and allocation results. A single sampled parameter and two requests define the scope of this receipt. Keep original payload fingerprints, request tokens and private paths in the attempt directory. Use the output digests and token counts for aggregate reporting.
 
+## Audit an attempt for replay
+
+Run the attempt audit when the launcher has stopped and the Slurm parent accounting is available. Pass the attempt directory even if the job failed before creating it. Supply any saved replay inputs from inside the attempt directory. The checkpoint reference is a small record that identifies the checkpoint.
+
+Use a settled archive with no writers changing its receipt files. The operator supplies the attempt root. Replay files and capture entries inside that root use regular files and directories.
+
+```sh
+rl-runcheck audit-launcher-attempt ATTEMPT_DIR --job-id TRAIN_PARENT_ID \
+  --sacct PARENT_ACCOUNTING.psv --config ATTEMPT_DIR/effective-config.json \
+  --checkpoint-ref ATTEMPT_DIR/checkpoint-reference.json --replay ATTEMPT_DIR/replay.md
+```
+
+The report assigns the Slurm allocation once to the training parent. The capture findings describe the saved rollout updates separately. A failed parent can contain fully observed earlier updates. A launcher failure before the first capture can still have a settled bill.
+
+Exit 0 means the requested replay evidence is complete, 20 means evidence is missing or still pending, and 10 means the report identifies invalid evidence. Rejected command inputs exit 2. The digest of a checkpoint reference or replay instruction binds the saved file. A custodian must still verify the checkpoint and reproduction, match a healthy control, and establish eligibility before admitting a case into a blinded evaluation.
+
 ## Distinguish stale weights from a stale policy marker
 
 The batch auditor automatically supplies the adjacent previous update. A single-update audit can supply it with `--previous-update`. A stale worker diagnosis requires that the actor and normalized IPC receipt agree on the current weight, the loaded worker weight differs from that expected value, and the request-time reads agree with the loaded worker. The loaded bytes must also match a verified preceding update of the same parent job, worker and sampled parameter. The audit records the supporting prior bundle digest. When the earlier snapshot cannot establish that match, the diagnosis remains a worker weight mismatch.

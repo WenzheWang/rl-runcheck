@@ -80,7 +80,13 @@ def discover_capture(path: Path, job_id: str | None = None,
     return root, selected_job, step
 
 
-def inspect_capture(capture_dir: Path, job_id: str, *, selected_step: int | None = None) -> dict:
+def inspect_capture(
+    capture_dir: Path,
+    job_id: str,
+    *,
+    selected_step: int | None = None,
+    strict_names: bool = False,
+) -> dict:
     """Inspect all updates or one selected update with its adjacent prior readback."""
     if not isinstance(job_id, str) or not job_id.isdecimal():
         raise ContractError("job_id: expected decimal whole-job ID")
@@ -93,6 +99,8 @@ def inspect_capture(capture_dir: Path, job_id: str, *, selected_step: int | None
     for directory in capture_dir.iterdir():
         match = _UPDATE_DIRECTORY.fullmatch(directory.name)
         if match is None:
+            if strict_names and directory.name.startswith("update-"):
+                raise ContractError("update directory: expected canonical step name")
             continue
         step = int(match[1])
         if directory.name != f"update-{step:08d}":

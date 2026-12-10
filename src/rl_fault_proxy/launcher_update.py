@@ -55,7 +55,7 @@ def _tokens(value: object, where: str) -> int:
     return len(value)
 
 
-def _allocation(sacct: Path, job_id: str) -> dict:
+def _allocation(sacct: Path, job_id: str, *, required_device_count: int | None = 1) -> dict:
     if sacct.is_symlink():
         return {"status": "unverified", "reason": "sacct_symlink"}
     if not sacct.is_file():
@@ -76,7 +76,7 @@ def _allocation(sacct: Path, job_id: str) -> dict:
         status = "unknown"
     elif job["failed"]:
         status = "failed"
-    elif job["device_count"] != 1:
+    elif required_device_count is not None and job["device_count"] != required_device_count:
         status = "unverified"
     else:
         status = "verified"

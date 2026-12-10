@@ -33,6 +33,7 @@ If the directory contains several updates, pass `--step STEP`. The report identi
 - <a id="use-a-single-receipt-to-decide-what-to-check-first"></a> **Audit one rank or a synchronized set of ranks.** [Choose a diagnostic input](docs/workflows.md#diagnose-one-receipt).
 - <a id="localize-and-test-a-fixed-token-mismatch"></a><a id="use-prior-results-to-choose-the-next-parity-experiment"></a> **Weights agree but token scores differ.** [Find the first monitored layer mismatch and use other positions to select a replay](docs/layer-trace.md) or [compare two forward probes](docs/workflows.md#compare-two-forward-probes).
 - <a id="inspect-a-live-rollout-update"></a> **Check a live capture or final allocation cost.** [Inspect an ongoing update](docs/launcher-update-capture.md#inspect-a-capture-while-training-runs) or [recompute verl updates and Slurm accounting](docs/replay-acceptance.md#recompute-observed-rl-updates).
+- **Prepare a saved attempt for replay.** Review its capture, configuration references, and Slurm parent bill, including failures before the first update. [Audit an attempt](docs/launcher-update-capture.md#audit-an-attempt-for-replay)
 - <a id="run-paired-development-probes"></a> **Replay a different failure.** [Find a case by symptom](docs/cases.md).
 - **Check what a result covers.** [Evidence formats and platform support](docs/compatibility.md) · [Architecture and evaluation boundaries](docs/architecture.md).
 - **Choose a tool for collecting evidence.** [TrainCheck, vLLM, msProbe, and RL-Insight](docs/related-work.md).

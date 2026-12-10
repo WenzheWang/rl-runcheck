@@ -129,6 +129,14 @@ def main(argv: list[str] | None = None) -> int:
         "inspect-launcher-capture", help="inspect local rollout capture files before Slurm settlement")
     launcher_capture.add_argument("capture_dir", type=Path)
     launcher_capture.add_argument("--job-id", required=True)
+    attempt = commands.add_parser("audit-launcher-attempt",
+                                  help="summarize saved replay inputs, rollout receipts and Slurm parent accounting")
+    attempt.add_argument("attempt_dir", type=Path)
+    attempt.add_argument("--job-id", required=True, help="decimal ID of the whole Slurm training parent")
+    attempt.add_argument("--sacct", required=True, type=Path, help="archived parent accounting export")
+    attempt.add_argument("--config", type=Path, help="saved effective configuration inside the attempt")
+    attempt.add_argument("--checkpoint-ref", type=Path, help="saved checkpoint reference inside the attempt")
+    attempt.add_argument("--replay", type=Path, help="saved rerun instructions inside the attempt")
     archive = commands.add_parser("check-rl-kernel-archive", help="recompute a pinned RL-Kernel paired archive")
     archive.add_argument("spec", type=Path)
     archive.add_argument("rounds", type=Path)
@@ -189,6 +197,12 @@ def main(argv: list[str] | None = None) -> int:
             if result["counts"]["invalid"]:
                 return 2
             return int(result["counts"]["mismatch"] > 0)
+        if args.command == "audit-launcher-attempt":
+            from .launcher_attempt import audit_attempt
+            result = audit_attempt(args.attempt_dir, args.job_id, args.sacct, config=args.config,
+                                   checkpoint_ref=args.checkpoint_ref, replay=args.replay)
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
+            return {"complete": 0, "invalid": 10, "incomplete": 20}[result["status"]]
         if args.command == "check-layer-trace":
             from .layer_trace import audit
             prior = (load_json(args.prior[0]), load_json(args.prior[1])) if args.prior else None
