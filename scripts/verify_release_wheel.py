@@ -18,6 +18,7 @@ import venv
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
+TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
 
@@ -90,12 +91,32 @@ def _ascend_cases(work: Path):
     mixed_path = work / "ascend-cross-update.json"
     mixed_path.write_text(json.dumps(mixed), encoding="utf-8")
 
+    # Hold the observed stale active shard and replace only the sent digest.
+    # This is a derived receiver-boundary control, not a new device receipt.
+    omitted = json.loads((ASCEND_TP2 / "stale-rank1.evidence.json").read_text(encoding="utf-8"))
+    rank = omitted["ranks"][TP1]
+    rank["transfer"]["checksums"] = rank["actor"]["checksums"]
+    omitted_path = work / "ascend-worker-omission-control.json"
+    omitted_path.write_text(json.dumps(omitted), encoding="utf-8")
+
+    older_version = healthy["engine_requests"][0]["weight_versions"][0]["version"]
+    stale_request = json.loads(repaired.read_text(encoding="utf-8"))
+    for request in stale_request["engine_requests"]:
+        for span in request["weight_versions"]:
+            span["version"] = older_version
+    stale_request_path = work / "ascend-stale-request-control.json"
+    stale_request_path.write_text(json.dumps(stale_request), encoding="utf-8")
+
     return [
         ("ascend_healthy", group_args("healthy"), "healthy", True, 0, "worker_observed", None),
         ("ascend_stale_rank1", group_args("stale-rank1"), "stale-rank1", True, 10, "blocked", None),
         ("ascend_repaired", group_args("repaired"), "repaired", True, 0, "worker_observed", None),
         ("ascend_missing_rank", group_args("repaired", missing_path), "missing-rank", True, 20, "awaiting_evidence", None),
         ("ascend_cross_update", group_args("repaired", mixed_path), "cross-update", True, 2, None, None),
+        ("ascend_worker_omission_control", group_args("stale-rank1", omitted_path),
+         "worker-omission-control", True, 10, "blocked", None),
+        ("ascend_stale_request_control", group_args("repaired", stale_request_path),
+         "stale-request-control", True, 10, "blocked", "requests"),
     ]
 
 
@@ -104,14 +125,19 @@ def _verify_group_report(case, result, report):
         if report is not None or "foreign update" not in result.stderr:
             raise RuntimeError("cross-update evidence was not rejected on update identity")
         return
-    if report["request_scope"] != "engine" or report["engine_requests"]["check_status"] != "worker_observed":
-        raise RuntimeError(f"{case}: expected one verified engine-level request scope")
+    expected_request_status = "blocked" if case == "stale-request-control" else "worker_observed"
+    if report["request_scope"] != "engine" or report["engine_requests"]["check_status"] != expected_request_status:
+        raise RuntimeError(f"{case}: unexpected engine-level request result")
     expected_missing = [TP1] if case == "missing-rank" else []
-    if report["missing_ranks"] != expected_missing:
+    expected_ranks = {TP0, TP1}.difference(expected_missing)
+    if report["missing_ranks"] != expected_missing or set(report["rank_results"]) != expected_ranks:
         raise RuntimeError(f"{case}: incorrect declared-rank coverage")
-    if case == "stale-rank1":
-        if report["rank_results"][TP1]["observed_boundary"] != {"stage": "transfer", "kind": "failed_check"}:
-            raise RuntimeError("expected TP rank 1 actor-to-sender mismatch")
+    rank_stage = {"stale-rank1": "transfer", "worker-omission-control": "worker"}.get(case)
+    for rank, audit in report["rank_results"].items():
+        expected_boundary = {"stage": rank_stage, "kind": "failed_check"} if rank == TP1 and rank_stage else None
+        expected_status = "blocked" if expected_boundary else "worker_observed"
+        if (audit["observed_boundary"], audit["check_status"]) != (expected_boundary, expected_status):
+            raise RuntimeError(f"{case}: unexpected diagnosis at {rank}")
 
 
 def main() -> None:
