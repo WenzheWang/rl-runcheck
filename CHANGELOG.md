@@ -2,6 +2,12 @@
 
 Use the [preview release history](docs/releases.md) to find the matching commit, CLI, and artifacts for each published version.
 
+## Unreleased
+
+- Diagnose each arm of the recorded BF16 publication case with `rl-runcheck diagnose bf16-reload`, using the same report and next-action fields as other evidence inputs.
+- Use `diagnose --exit-policy ci` to distinguish a blocked check from an incomplete observation while preserving the report-only default.
+- Install one checksum-verified candidate wheel offline on Linux, macOS, and Windows, and replay the BF16 case and missing-payload control on all three platforms.
+
 ## [0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2)
 
 - Diagnose a saved launcher output directory without constructing a separate specification. When more than one update is present, select the intended step explicitly. Partial reports list the missing receipts.

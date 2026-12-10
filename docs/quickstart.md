@@ -46,6 +46,31 @@ In PowerShell, use the same `tar -xzf` command and run:
 
 Read the `states` field. It returns `aligned_weight`, `stale_publication`, and `aligned_weight` for the healthy, fault, and repaired branches. The publication check compares the intended parameter and actual payload. Worker readback and fixed-token logprobs confirm the fault reached inference and the repair restored the healthy result. [Device case and interpretation](../examples/bf16-rollout-reload/README.md)
 
+## Replay through the current CLI
+
+Install the development wheel from a successful [CPU regression build](https://github.com/WenzheWang/rl-runcheck/actions/workflows/cpu.yml), then extract the matching source archive or use the checkout for that build. Activate the virtual environment and run the commands from the source root.
+
+```sh
+rl-runcheck diagnose --exit-policy ci bf16-reload examples/bf16-rollout-reload/public-receipt.json --case healthy
+rl-runcheck diagnose --exit-policy ci bf16-reload examples/bf16-rollout-reload/public-receipt.json --case fault
+rl-runcheck diagnose --exit-policy ci bf16-reload examples/bf16-rollout-reload/public-receipt.json --case repaired
+```
+
+Healthy and repaired return `worker_observed` with matching actor, payload, and worker digests. The report identifies the source as `archived_receipt` and the score check covers presence and finiteness for each fixed token. The fault returns `blocked` at `publication` with exit code 10. To test a missing observation, copy the receipt, remove `sent_sha256` from the record labeled `fault`, and repeat the fault command with the copy. The synthetic variant returns `awaiting_evidence` at `publication` with exit code 20 and names the digest to collect. The original three-arm replay compares the fault and repair scores against the healthy control.
+
+## Use the verdict in CI
+
+Pass `--exit-policy ci` before the input type. The command still prints its full report when it exits with 10 or 20. This policy applies to all `diagnose` input types on the development build.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | The selected worker check or launch canary was observed within its declared scope. |
+| 10 | A check is blocked. Read `observed_boundary` and `next_action`. |
+| 20 | Evidence is missing, insufficient for the full observation, or outside the supported scope. |
+| 2 | Invalid command, unreadable input, or rejected input before a report can be produced. |
+
+The default `report` policy returns 0 for every emitted report, preserving existing callers that inspect `check_status` in JSON. Use `--format text` for a human-readable report.
+
 ## Check your own run
 
 Point the CLI at an attempt directory with one `update-capture/` child, or at the capture directory itself. Use the installed executable from your virtual environment.

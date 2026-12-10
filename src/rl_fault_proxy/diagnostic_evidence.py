@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 
 from .contracts import ContractError, nonempty, object_keys, parse_json
+from .bf16_reload import CASES as BF16_RELOAD_CASES, inspect as inspect_bf16_reload
 from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
@@ -111,6 +112,27 @@ def worker_evidence(receipt_path: Path, *, profile: ProfileSource = None) -> dic
         sources["profile"] = report["evidence"]["profile_sha256"]
     return _result("rollout_worker", sources, status, action, report["reason"],
                    last_verified_stage=last_verified, boundary=boundary)
+
+
+def bf16_reload_evidence(receipt_path: Path, case: str) -> dict:
+    receipt, digest = _read(receipt_path)
+    stage, kind, detail = inspect_bf16_reload(receipt, case)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    previous_stage = {
+        "actor": None, "publication": "actor", "worker_readback": "publication",
+        "token_logprob": "worker_readback", None: "worker_readback",
+    }[stage]
+    boundary = {"stage": stage, "kind": kind} if stage else None
+    result = _result("bf16_reload", {"receipt": digest}, status, action, detail,
+                     last_verified_stage=previous_stage, boundary=boundary)
+    result["case"] = case
+    result["evidence_mode"] = "archived_receipt"
+    result["score_check_scope"] = "fixed_token_presence_and_finiteness"
+    return result
 
 
 def _integer(value, where, minimum=0):
@@ -413,6 +435,8 @@ def diffusion_evidence(receipt_path: Path) -> dict:
 def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
     if include_format:
         parser.add_argument("--format", choices=("json", "text"), default="json")
+        parser.add_argument("--exit-policy", choices=("report", "ci"), default="report",
+                            help="ci: 10 for blocked, 20 for incomplete or unsupported evidence; default: 0 for any report")
     commands = parser.add_subparsers(dest="adapter", required=True)
     launch = commands.add_parser("launch", help="check a launch specification and trace")
     launch.add_argument("spec", type=Path)
@@ -429,6 +453,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     worker = commands.add_parser("worker", help="check a registered stock worker receipt")
     worker.add_argument("receipt", type=Path)
     worker.add_argument("--profile", type=Path, help="explicit trusted admission profile JSON")
+    bf16 = commands.add_parser("bf16-reload", help="check one arm of a captured BF16 CUDA IPC publication")
+    bf16.add_argument("receipt", type=Path)
+    bf16.add_argument("--case", choices=BF16_RELOAD_CASES, required=True)
     diffusion = commands.add_parser("diffusion", help="check an unmerged BF16 diffusion LoRA-A receipt")
     diffusion.add_argument("receipt", type=Path)
     diffusion_step = commands.add_parser("diffusion-step", help="replay FlowGRPO step-1 LoRA B publication and a later rollout")
@@ -450,6 +477,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return capture_evidence(args.path, args.job_id, args.step)
     if args.adapter == "worker":
         return worker_evidence(args.receipt, profile=args.profile)
+    if args.adapter == "bf16-reload":
+        return bf16_reload_evidence(args.receipt, args.case)
     if args.adapter == "diffusion-step":
         return diffusion_step_evidence(args.run_dir)
     if args.adapter == "vllm-weight-update":
@@ -464,6 +493,8 @@ def render_text(result: dict) -> str:
              f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
     if result["adapter"] == "launcher_update":
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
+    if result["adapter"] == "bf16_reload":
+        lines.insert(0, f"Archived BF16 rollout publication: {result['case']}")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

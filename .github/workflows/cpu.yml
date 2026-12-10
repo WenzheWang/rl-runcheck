@@ -9,30 +9,24 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  verify-source-py310:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install build tools
-        run: python -m pip install "setuptools>=77" wheel
-      - name: Run CPU tests and replay installed wheel
+          python-version: "3.10"
+      - name: Run Python 3.10 CPU source validation
         id: verify
-        run: python scripts/validate_cpu.py --package --out artifacts/ci
+        run: python scripts/validate_cpu.py --out artifacts/ci
       - name: Retain validation evidence
         if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
-          name: cpu-evidence-py${{ matrix.python-version }}
+          name: cpu-evidence-py3.10
           path: |
             artifacts/ci/source-identity.json
             artifacts/ci/validation-summary.json
@@ -42,7 +36,50 @@ jobs:
         if: ${{ failure() && steps.verify.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
-          name: cpu-failure-logs-py${{ matrix.python-version }}
+          name: cpu-failure-logs-py3.10
+          path: |
+            artifacts/ci/*.stdout.txt
+            artifacts/ci/*.stderr.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  build-and-verify-py312:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install "setuptools>=77" wheel
+      - name: Run Python 3.12 CPU validation and build once
+        id: verify
+        run: python scripts/validate_cpu.py --package --out artifacts/ci
+      - name: Record canonical wheel SHA-256
+        if: ${{ success() }}
+        run: >-
+          python -c "from pathlib import Path; import hashlib;
+          wheels=list(Path('artifacts/ci/wheels').glob('*.whl'));
+          assert len(wheels)==1, wheels;
+          Path('artifacts/ci/wheels/wheel.sha256').write_text(hashlib.sha256(wheels[0].read_bytes()).hexdigest()+'  '+wheels[0].name+'\n', encoding='utf-8')"
+      - name: Retain validation evidence
+        if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cpu-evidence-py3.12
+          path: |
+            artifacts/ci/source-identity.json
+            artifacts/ci/validation-summary.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain failed validation logs
+        if: ${{ failure() && steps.verify.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cpu-failure-logs-py3.12
           path: |
             artifacts/ci/*.stdout.txt
             artifacts/ci/*.stderr.txt
@@ -52,9 +89,66 @@ jobs:
         if: ${{ success() }}
         uses: actions/upload-artifact@v7
         with:
-          name: verified-python-distributions-py${{ matrix.python-version }}
+          name: verified-python-distributions-py3.12
           path: |
             artifacts/ci/sdist/*.tar.gz
             artifacts/ci/wheels/*.whl
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish canonical release wheel and digest
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: canonical-release-wheel
+          path: |
+            artifacts/ci/wheels/*.whl
+            artifacts/ci/wheels/wheel.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-release-wheel:
+    needs: build-and-verify-py312
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            python-version: "3.10"
+            artifact: linux-py3.10
+          - runner: ubuntu-24.04
+            python-version: "3.12"
+            artifact: linux-py3.12
+          - runner: macos-15
+            python-version: "3.12"
+            artifact: macos
+          - runner: windows-2025
+            python-version: "3.12"
+            artifact: windows
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: canonical-release-wheel
+          path: artifacts/release-wheel
+      - name: Validate the downloaded wheel offline
+        id: release
+        run: >-
+          python scripts/verify_release_wheel.py
+          --wheel artifacts/release-wheel
+          --sha256 artifacts/release-wheel/wheel.sha256
+          --out artifacts/release-check
+      - name: Retain release-wheel validation evidence
+        if: ${{ !cancelled() && (steps.release.outcome == 'success' || steps.release.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-wheel-evidence-${{ matrix.artifact }}
+          path: artifacts/release-check
           if-no-files-found: error
           retention-days: 14

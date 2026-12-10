@@ -10,13 +10,13 @@
 
 In a controlled Qwen2.5-0.5B-Instruct experiment on one A800, the actor intended to publish a new BF16 parameter and the sender transmitted the previous value. The worker loaded that payload and acknowledged the update. RunCheck located the first mismatch at publication. After republishing the intended parameter, all five fixed-token rollout logprobs matched the healthy control again. [Case, inputs, and CUDA IPC reproduction](examples/bf16-rollout-reload/README.md)
 
-Follow the [offline tutorial](docs/quickstart.md) to replay the three saved outcomes in this order:
+On the current development build, diagnose the fault directly from the public receipt:
 
-```text
-healthy   aligned_weight
-fault     stale_publication
-repaired  aligned_weight
+```sh
+rl-runcheck diagnose --format text bf16-reload examples/bf16-rollout-reload/public-receipt.json --case fault
 ```
+
+The report stops at publication because the sent digest differs from the actor's intent. The [offline tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case. [Released RC2 replay](docs/quickstart.md#replay-the-bf16-fault-and-repair)
 
 ## Check your own rollout update
 
@@ -26,7 +26,7 @@ With the [RC2 wheel installed](docs/quickstart.md#run-an-installed-wheel), pass 
 rl-runcheck diagnose --format text capture ./run-output
 ```
 
-If the directory contains several updates, pass `--step STEP`. The report identifies the selected job and update and names missing receipts. Use the JSON output by omitting `--format text` in an integration. [Supported directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory)
+If the directory contains several updates, pass `--step STEP`. The report identifies the selected job and update and names missing receipts. Use the default JSON output and add `--exit-policy ci` before the input type to gate an integration on the verdict. This option is available on the current development build. [Directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory) · [Exit codes](docs/quickstart.md#use-the-verdict-in-ci)
 
 ## Pick the next check
 

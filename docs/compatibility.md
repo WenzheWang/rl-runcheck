@@ -32,6 +32,8 @@ Use the entry point that matches your evidence. Each row describes the input and
 | macOS Intel | CPython 3.12.14. Installed the release wheel, ran the diagnostic suite, and reproduced the three BF16 outcomes. | [RC2 release notes](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) |
 | Windows x86-64 | Windows Server 2025 with CPython 3.12. Verified the exact release asset hashes, installed offline, and passed 43 diagnostic tests and the three BF16 outcomes. | [Windows release acceptance](https://github.com/WenzheWang/rl-runcheck/actions/runs/48319806201) |
 
+For development builds, [CPU regression and wheel](https://github.com/WenzheWang/rl-runcheck/actions/workflows/cpu.yml) builds one wheel on Linux and checks that exact SHA-256 on Linux with Python 3.10 and 3.12, macOS with Python 3.12, and Windows with Python 3.12. Each runner installs the wheel into an isolated environment with network indexes and dependencies disabled. The acceptance report records the four BF16 outcomes, malformed-input behavior, and the default exit code.
+
 Native evidence collection uses the framework, device, and collector documented for each case. Slurm cost requires the accounting export for the parent jobs. The platform checks above cover CPU replay.
 
 The CLI and versioned evidence fields are the supported integration surfaces for preview users. The [diagnostic module diagram](rsi-module-architecture.svg) shows which components read receipts and which select a text forward probe. Record the exact source revision, effective config and fixture hashes when reporting a result. See the [acceptance guide](replay-acceptance.md) for input formats and [release notes](../CHANGELOG.md) for scope changes.

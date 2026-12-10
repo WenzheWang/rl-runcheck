@@ -49,6 +49,28 @@ rl-runcheck diagnose --format text capture ./run-output --step 20
 
 Use `--job-id` to require a particular whole-job ID. If no plan has arrived, supply both the job ID and step to request a pending result. For a partial update, the report lists missing files. With JSON output, `capture_missing` lists those files and `observed_update.step` identifies the selected update. Exit status 0 means a report was produced, including when it reports a fault or missing evidence. Exit status 2 means the directory or selection could not be resolved.
 
+The current development build also accepts `diagnose --exit-policy ci capture …`. [CI exit codes](quickstart.md#use-the-verdict-in-ci)
+
+### Measure single-step diagnosis
+
+Selecting a step still reads plan identities across the directory and checks earlier receipts for provenance and the preceding worker state. To measure this cost, install a development wheel and use its Python and CLI:
+
+```sh
+.venv/bin/python scripts/benchmark_capture.py --cli .venv/bin/rl-runcheck --out capture-benchmark.json
+```
+
+The script times the final step in synthetic directories containing 1, 10, and 100 complete updates. It rotates the order, validates the selected step and verdict on each run, and reports samples and medians separately for the inspection function and the installed CLI, which includes process startup and JSON output. The benchmark warms the local file cache. Shared storage, larger receipts, and live launcher writes can change the results.
+
+On Intel macOS 15.8.1 with CPython 3.12.13, the installed development wheel produced these medians across 21 measured repetitions per size after three warmups. Each synthetic update contained one request and seven JSON receipts.
+
+| Saved updates | Inspection function | Installed CLI |
+| ---: | ---: | ---: |
+| 1 | 1.24 ms | 87.58 ms |
+| 10 | 11.80 ms | 97.78 ms |
+| 100 | 117.05 ms | 204.92 ms |
+
+Inspection time grew with directory size despite selecting only the final step. CLI startup and output account for much of the observed time on the smallest directory.
+
 ### Export a diagnostic record for one update
 
 A caller that needs the shared diagnostic envelope can select a single numbered update.

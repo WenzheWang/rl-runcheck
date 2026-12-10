@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Validate one release wheel through its installed CLIs in a fresh offline venv."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+import tempfile
+import venv
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _resolve_wheel(path: Path) -> Path:
+    path = path.resolve()
+    if path.is_dir():
+        wheels = sorted(path.glob("*.whl"))
+        if len(wheels) != 1:
+            raise ValueError(f"--wheel directory must contain exactly one wheel, found {len(wheels)}")
+        path = wheels[0]
+    if not path.is_file() or path.suffix != ".whl":
+        raise ValueError("--wheel must name a wheel file or a directory containing exactly one wheel")
+    return path
+
+
+def _expected_sha256(value: str | None) -> str | None:
+    if value is None:
+        return None
+    candidate = Path(value)
+    if candidate.is_file():
+        value = candidate.read_text(encoding="utf-8").strip().split()[0]
+    value = value.strip().lower()
+    if len(value) != 64 or any(character not in "0123456789abcdef" for character in value):
+        raise ValueError("--sha256 must be a lowercase SHA-256 or a digest-file path")
+    return value
+
+
+def _entrypoint(venv_dir: Path, name: str) -> Path:
+    scripts = venv_dir / ("Scripts" if os.name == "nt" else "bin")
+    candidates = [scripts / name]
+    if os.name == "nt":
+        candidates.insert(0, scripts / f"{name}.exe")
+    match = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if match is None:
+        raise RuntimeError(f"installed wheel did not provide the {name} entrypoint")
+    return match
+
+
+def _run(argv: list[Path | str], *, cwd: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [str(value) for value in argv], cwd=cwd, env=env,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wheel", required=True, type=Path,
+                        help="wheel file, or directory containing exactly one wheel")
+    parser.add_argument("--out", required=True, type=Path, help="new evidence directory")
+    parser.add_argument("--sha256", help="expected lowercase digest or digest-file path")
+    args = parser.parse_args()
+
+    wheel = _resolve_wheel(args.wheel)
+    expected_digest = _expected_sha256(args.sha256)
+    actual_digest = _sha256(wheel)
+    if expected_digest is not None and actual_digest != expected_digest:
+        parser.error(f"wheel SHA-256 mismatch: expected {expected_digest}, observed {actual_digest}")
+    if not PUBLIC_RECEIPT.is_file():
+        parser.error(f"checked-out public receipt is missing: {PUBLIC_RECEIPT}")
+
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    reports = out / "reports"
+    reports.mkdir()
+    logs = out / "logs"
+    logs.mkdir()
+    summary: dict[str, object] = {
+        "schema": "rl-runcheck-release-wheel-validation/v1",
+        "status": "running",
+        "wheel": {"filename": wheel.name, "sha256": actual_digest, "expected_sha256": expected_digest},
+        "python": {"version": sys.version, "executable": sys.executable, "implementation": platform.python_implementation()},
+        "platform": {"platform": platform.platform(), "system": platform.system(),
+                     "release": platform.release(), "machine": platform.machine()},
+        "public_receipt": {"path": str(PUBLIC_RECEIPT.relative_to(ROOT)), "sha256": _sha256(PUBLIC_RECEIPT)},
+        "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
+        "cases": [],
+    }
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="rl-runcheck-wheel-") as temporary:
+            temporary_path = Path(temporary)
+            venv_dir = temporary_path / "venv"
+            work = temporary_path / "work"
+            work.mkdir()
+            venv.EnvBuilder(with_pip=True, clear=True).create(venv_dir)
+            venv_python = _entrypoint(venv_dir, "python")
+            child_env = dict(os.environ)
+            child_env.pop("PYTHONPATH", None)
+            child_env.pop("PYTHONHOME", None)
+            child_env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
+
+            install = _run([venv_python, "-m", "pip", "install", "--no-index", "--no-deps", wheel],
+                           cwd=work, env=child_env)
+            (logs / "install.stdout.txt").write_text(install.stdout, encoding="utf-8")
+            (logs / "install.stderr.txt").write_text(install.stderr, encoding="utf-8")
+            if install.returncode != 0:
+                raise RuntimeError(f"offline wheel install exited {install.returncode}")
+            runcheck = _entrypoint(venv_dir, "rl-runcheck")
+            historical = _entrypoint(venv_dir, "rl-fault-proxy")
+
+            isolation_code = (
+                "import json, pathlib, sys, rl_fault_proxy; "
+                "origin=pathlib.Path(rl_fault_proxy.__file__).resolve(); "
+                "prefix=pathlib.Path(sys.prefix).resolve(); "
+                "assert sys.prefix != sys.base_prefix; "
+                "assert origin.is_relative_to(prefix); "
+                "print(json.dumps({'module_origin': str(origin), 'venv_prefix': str(prefix), "
+                "'base_prefix': sys.base_prefix, 'user_site_enabled': __import__('site').ENABLE_USER_SITE}))"
+            )
+            isolation = _run([venv_python, "-I", "-c", isolation_code], cwd=work, env=child_env)
+            if isolation.returncode != 0:
+                raise RuntimeError(f"installed-package isolation check exited {isolation.returncode}: {isolation.stderr.strip()}")
+            summary["isolation"] = json.loads(isolation.stdout)
+
+            for label, executable in (("runcheck", runcheck), ("historical_alias", historical)):
+                help_result = _run([executable, "--help"], cwd=work, env=child_env)
+                (logs / f"{label}-help.stdout.txt").write_text(help_result.stdout, encoding="utf-8")
+                (logs / f"{label}-help.stderr.txt").write_text(help_result.stderr, encoding="utf-8")
+                if help_result.returncode != 0:
+                    raise RuntimeError(f"{label} --help exited {help_result.returncode}")
+
+            incomplete = json.loads(PUBLIC_RECEIPT.read_text(encoding="utf-8"))
+            fault = next(row for row in incomplete["records"] if row.get("case") == "fault")
+            del fault["sent_sha256"]
+            incomplete_path = work / "missing-sent-sha256.json"
+            incomplete_path.write_text(json.dumps(incomplete, separators=(",", ":")) + "\n", encoding="utf-8")
+            malformed_path = work / "malformed.json"
+            malformed_path.write_text('{"schema":', encoding="utf-8")
+
+            cases = [
+                ("healthy_ci", PUBLIC_RECEIPT, "healthy", True, 0, "worker_observed", None),
+                ("fault_ci", PUBLIC_RECEIPT, "fault", True, 10, "blocked", "publication"),
+                ("repaired_ci", PUBLIC_RECEIPT, "repaired", True, 0, "worker_observed", None),
+                ("missing_ci", incomplete_path, "fault", True, 20, "awaiting_evidence", "publication"),
+                ("malformed_ci", malformed_path, "fault", True, 2, None, None),
+                ("fault_default", PUBLIC_RECEIPT, "fault", False, 0, "blocked", "publication"),
+            ]
+            for name, receipt, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
+                command: list[Path | str] = [runcheck, "diagnose"]
+                if ci_policy:
+                    command += ["--exit-policy", "ci"]
+                command += ["bf16-reload", receipt, "--case", case]
+                result = _run(command, cwd=work, env=child_env)
+                (logs / f"{name}.stdout.txt").write_text(result.stdout, encoding="utf-8")
+                (logs / f"{name}.stderr.txt").write_text(result.stderr, encoding="utf-8")
+                report = None
+                status = None
+                boundary = None
+                if result.stdout.strip():
+                    try:
+                        report = json.loads(result.stdout)
+                    except json.JSONDecodeError as exc:
+                        raise RuntimeError(f"{name}: stdout was not one JSON report") from exc
+                    status = report.get("check_status")
+                    observed = report.get("observed_boundary")
+                    boundary = observed.get("stage") if isinstance(observed, dict) else None
+                    (reports / f"{name}.json").write_text(
+                        json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+                    )
+                observation = {
+                    "name": name,
+                    "case": case,
+                    "exit_policy": "ci" if ci_policy else "report",
+                    "expected": {"exit": expected_exit, "check_status": expected_status,
+                                 "observed_boundary_stage": expected_boundary},
+                    "observed": {"exit": result.returncode, "check_status": status,
+                                 "observed_boundary_stage": boundary},
+                    "report": f"reports/{name}.json" if report is not None else None,
+                    "stdout_log": f"logs/{name}.stdout.txt",
+                    "stderr_log": f"logs/{name}.stderr.txt",
+                }
+                summary["cases"].append(observation)  # type: ignore[union-attr]
+                if (result.returncode, status, boundary) != (expected_exit, expected_status, expected_boundary):
+                    raise RuntimeError(
+                        f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
+                        f"expected {(expected_exit, expected_status, expected_boundary)!r}"
+                    )
+                if report is not None and (report.get("evidence_mode"), report.get("score_check_scope")) != (
+                    "archived_receipt", "fixed_token_presence_and_finiteness",
+                ):
+                    raise RuntimeError(f"{name}: archived evidence scope was not recorded")
+        summary["status"] = "passed"
+    except Exception as exc:
+        summary.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+    finally:
+        (out / "validation-summary.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+
+    print(json.dumps({"status": summary["status"], "wheel_sha256": actual_digest,
+                      "out": str(out)}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

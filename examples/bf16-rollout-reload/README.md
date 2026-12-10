@@ -18,6 +18,8 @@ The logprob of the first response token changes in the fault branch. All five sc
 
 ## Replay on CPU
 
+With the current development wheel installed, use `rl-runcheck diagnose bf16-reload public-receipt.json --case fault` from this directory to locate the publication mismatch. The [CLI tutorial](../../docs/quickstart.md#replay-through-the-current-cli) also checks the healthy and repaired arms, and shows how to simulate a missing payload receipt.
+
 Python 3.10 or later and the files in this directory are sufficient.
 
 ```bash

@@ -20,6 +20,7 @@ include examples/diffusion-lora-reload/README.md examples/diffusion-lora-reload/
 include examples/diffusion-lora-reload/trace/pid-1001.jsonl examples/diffusion-lora-reload/trace/pid-2002.jsonl
 include scripts/audit_launcher_capture.py
 include scripts/run_hf_trial.py scripts/validate_cpu.py scripts/validate_resilience.py
+include scripts/benchmark_capture.py scripts/verify_release_wheel.py
 include scripts/validate_torch_loop.py scripts/validate_verl_optimizer.py
 prune artifacts
 global-exclude *.py[cod] *.log *.safetensors *.pt .DS_Store

@@ -7,10 +7,68 @@ import tempfile
 import unittest
 
 from rl_fault_proxy.contracts import ContractError
-from rl_fault_proxy.diagnostic_evidence import (diffusion_evidence, launch_evidence, launcher_evidence,
+from rl_fault_proxy.diagnostic_evidence import (bf16_reload_evidence, diffusion_evidence, launch_evidence, launcher_evidence,
                                                 vllm_weight_update_evidence,
                                                 vllm_weight_update_group_evidence)
 from rl_fault_proxy.launcher_inspection import inspect_capture
+
+
+class BF16ReloadEvidenceTests(unittest.TestCase):
+    receipt = Path(__file__).resolve().parents[1] / "examples/bf16-rollout-reload/public-receipt.json"
+
+    def changed_receipt(self, change):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        receipt = json.loads(self.receipt.read_bytes())
+        change(receipt["records"][1])
+        path = Path(directory.name) / "receipt.json"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        return path
+
+    def test_verdict_uses_payload_instead_of_case_label(self):
+        def align(row):
+            row["sent_sha256"] = row["actor_sha256"]
+            for key in ("after", "after_forward"):
+                row[key]["sha256"] = row["actor_sha256"]
+
+        report = bf16_reload_evidence(self.changed_receipt(align), "fault")
+        self.assertEqual(report["check_status"], "worker_observed")
+        self.assertEqual(report["evidence_mode"], "archived_receipt")
+        self.assertEqual(report["score_check_scope"], "fixed_token_presence_and_finiteness")
+
+    def test_missing_scores_report_the_token_boundary(self):
+        def remove_scores(row):
+            row["sent_sha256"] = row["actor_sha256"]
+            for key in ("after", "after_forward"):
+                row[key]["sha256"] = row["actor_sha256"]
+            del row["logprob"]["rollout"]
+
+        report = bf16_reload_evidence(self.changed_receipt(remove_scores), "fault")
+        self.assertEqual(report["check_status"], "awaiting_evidence")
+        self.assertEqual(report["observed_boundary"], {"stage": "token_logprob", "kind": "missing_evidence"})
+
+    def test_bad_present_readback_is_rejected(self):
+        bad = self.changed_receipt(lambda row: row["after"].update(worker_pid=row["before"]["worker_pid"] + 1))
+        with self.assertRaisesRegex(ContractError, "different workers"):
+            bf16_reload_evidence(bad, "fault")
+
+    def test_optional_exit_policy_and_missing_publication(self):
+        missing = self.changed_receipt(lambda row: row.pop("sent_sha256"))
+        for receipt, options, outcome in (
+            (self.receipt, (), (0, "blocked", "failed_check")),
+            (self.receipt, ("--exit-policy", "ci"), (10, "blocked", "failed_check")),
+            (missing, (), (0, "awaiting_evidence", "missing_evidence")),
+            (missing, ("--exit-policy", "ci"), (20, "awaiting_evidence", "missing_evidence")),
+        ):
+            with self.subTest(options=options, outcome=outcome):
+                process = subprocess.run(
+                    [sys.executable, "-m", "rl_fault_proxy", "diagnose", *options,
+                     "bf16-reload", str(receipt), "--case", "fault"], capture_output=True, text=True,
+                )
+                self.assertEqual(process.returncode, outcome[0], process.stderr)
+                report = json.loads(process.stdout)
+                self.assertEqual(report["check_status"], outcome[1])
+                self.assertEqual(report["observed_boundary"], {"stage": "publication", "kind": outcome[2]})
 
 
 class EvidenceTests(unittest.TestCase):

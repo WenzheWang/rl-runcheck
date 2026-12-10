@@ -23,7 +23,8 @@ def _write(path: Path, value: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="rl-fault-proxy")
+    prog = "rl-runcheck" if Path(sys.argv[0]).stem == "rl-runcheck" else "rl-fault-proxy"
+    parser = argparse.ArgumentParser(prog=prog)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("plan", "run", "assess"):
         cmd = commands.add_parser(name)
@@ -156,7 +157,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(render_text(result))
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
-            return 0
+            if args.exit_policy == "report" or result["check_status"] in ("worker_observed", "canary_observed"):
+                return 0
+            return 10 if result["check_status"] == "blocked" else 20
         if args.command == "check-rl-kernel-archive":
             from .rl_kernel_archive import audit
             result = audit(args.rounds.read_bytes(), args.validation.read_bytes(), load_json(args.spec))
