@@ -1,0 +1,136 @@
+{
+  "schema": "rollout-adapter-stream/v1",
+  "run_id": "a800-inflight-afd0d0fa44cf4834b2856580770e2357",
+  "request_id": "evict-reload-b",
+  "worker_rank": 0,
+  "adapter_id": 8,
+  "scope": "vllm_v2_qwen2_qproj_lora_ab_bf16_tp1",
+  "prompt_token_count": 5,
+  "initial_artifact_sha256": "d340d04eeee24562f0390ebdb08a5a1f847f1e90c3cced7882d117de7675baf2",
+  "expected_versions": [
+    "A",
+    "A",
+    "B",
+    "B",
+    "B"
+  ],
+  "version_weights": {
+    "A": "60b9bfb73eae965deb148efbf124ca878cede929e8566ac36053cf1f2525b5ba",
+    "B": "71067faf2692be5ea3fdd64db2433656cc6b03860e22255aac12c18fd06faced"
+  },
+  "tokens": [
+    {
+      "index": 0,
+      "run_id": "a800-inflight-afd0d0fa44cf4834b2856580770e2357",
+      "request_id": "evict-reload-b",
+      "worker_rank": 0,
+      "positions": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "slot_indices": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "slot_adapter_ids": [
+        8
+      ],
+      "scheduled_adapter_id": 8,
+      "scheduled_artifact_sha256": "d340d04eeee24562f0390ebdb08a5a1f847f1e90c3cced7882d117de7675baf2",
+      "weight_slot": 0,
+      "weights_sha256": "60b9bfb73eae965deb148efbf124ca878cede929e8566ac36053cf1f2525b5ba",
+      "token_id": 12095,
+      "logprob": -1.239071011543274
+    },
+    {
+      "index": 1,
+      "run_id": "a800-inflight-afd0d0fa44cf4834b2856580770e2357",
+      "request_id": "evict-reload-b",
+      "worker_rank": 0,
+      "positions": [
+        5
+      ],
+      "slot_indices": [
+        0
+      ],
+      "slot_adapter_ids": [
+        8
+      ],
+      "scheduled_adapter_id": 8,
+      "scheduled_artifact_sha256": "d340d04eeee24562f0390ebdb08a5a1f847f1e90c3cced7882d117de7675baf2",
+      "weight_slot": 0,
+      "weights_sha256": "60b9bfb73eae965deb148efbf124ca878cede929e8566ac36053cf1f2525b5ba",
+      "token_id": 13,
+      "logprob": -0.6680231690406799
+    },
+    {
+      "index": 2,
+      "run_id": "a800-inflight-afd0d0fa44cf4834b2856580770e2357",
+      "request_id": "evict-reload-b",
+      "worker_rank": 0,
+      "positions": [
+        6
+      ],
+      "slot_indices": [
+        0
+      ],
+      "slot_adapter_ids": [
+        8
+      ],
+      "scheduled_adapter_id": 8,
+      "scheduled_artifact_sha256": "d340d04eeee24562f0390ebdb08a5a1f847f1e90c3cced7882d117de7675baf2",
+      "weight_slot": 0,
+      "weights_sha256": "71067faf2692be5ea3fdd64db2433656cc6b03860e22255aac12c18fd06faced",
+      "token_id": 1084,
+      "logprob": -1.5253030061721802
+    },
+    {
+      "index": 3,
+      "run_id": "a800-inflight-afd0d0fa44cf4834b2856580770e2357",
+      "request_id": "evict-reload-b",
+      "worker_rank": 0,
+      "positions": [
+        7
+      ],
+      "slot_indices": [
+        0
+      ],
+      "slot_adapter_ids": [
+        8
+      ],
+      "scheduled_adapter_id": 8,
+      "scheduled_artifact_sha256": "d340d04eeee24562f0390ebdb08a5a1f847f1e90c3cced7882d117de7675baf2",
+      "weight_slot": 0,
+      "weights_sha256": "71067faf2692be5ea3fdd64db2433656cc6b03860e22255aac12c18fd06faced",
+      "token_id": 374,
+      "logprob": -0.4423163831233978
+    },
+    {
+      "index": 4,
+      "run_id": "a800-inflight-afd0d0fa44cf4834b2856580770e2357",
+      "request_id": "evict-reload-b",
+      "worker_rank": 0,
+      "positions": [
+        8
+      ],
+      "slot_indices": [
+        0
+      ],
+      "slot_adapter_ids": [
+        8
+      ],
+      "scheduled_adapter_id": 8,
+      "scheduled_artifact_sha256": "d340d04eeee24562f0390ebdb08a5a1f847f1e90c3cced7882d117de7675baf2",
+      "weight_slot": 0,
+      "weights_sha256": "71067faf2692be5ea3fdd64db2433656cc6b03860e22255aac12c18fd06faced",
+      "token_id": 279,
+      "logprob": -0.8460665345191956
+    }
+  ]
+}

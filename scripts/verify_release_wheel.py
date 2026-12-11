@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
 KIMI_KDA = ROOT / "examples/kimi-k3-kda"
+REQUEST_ADAPTER = ROOT / "examples/vllm-request-adapter"
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -249,6 +250,48 @@ def main() -> None:
                      for name, receipt, case, ci_policy, code, status, boundary in cases]
             cases += _ascend_cases(work)
             cases += _derived_state_cases(work)
+            adapter_missing = json.loads((REQUEST_ADAPTER / "repaired.json").read_text(encoding="utf-8"))
+            del adapter_missing["execution"]
+            adapter_missing_path = work / "adapter-missing-worker.json"
+            adapter_missing_path.write_text(json.dumps(adapter_missing), encoding="utf-8")
+            cases += [
+                ("adapter_healthy", ["request-adapter", REQUEST_ADAPTER / "healthy.json"], "healthy",
+                 True, 0, "worker_observed", None),
+                ("adapter_fault", ["request-adapter", REQUEST_ADAPTER / "fault.json"], "fault",
+                 True, 10, "blocked", "request_adapter"),
+                ("adapter_repaired", ["request-adapter", REQUEST_ADAPTER / "repaired.json"], "repaired",
+                 True, 0, "worker_observed", None),
+                ("adapter_missing_worker", ["request-adapter", adapter_missing_path], "missing",
+                 True, 20, "awaiting_evidence", "worker_adapter"),
+            ]
+            reload_examples = REQUEST_ADAPTER / "reload"
+            reload_missing = json.loads((reload_examples / "repaired-b.json").read_text(encoding="utf-8"))
+            del reload_missing["execution_weights"]
+            reload_missing_path = work / "reload-missing-worker-weights.json"
+            reload_missing_path.write_text(json.dumps(reload_missing), encoding="utf-8")
+            cases += [
+                ("reload_healthy_a", ["request-adapter", reload_examples / "healthy-a.json"], "reload_healthy",
+                 True, 0, "worker_observed", None),
+                ("reload_stale_a", ["request-adapter", reload_examples / "stale-a.json"], "reload_stale",
+                 True, 10, "blocked", "worker_adapter_weights"),
+                ("reload_repaired_b", ["request-adapter", reload_examples / "repaired-b.json"], "reload_repaired",
+                 True, 0, "worker_observed", None),
+                ("reload_missing_weights", ["request-adapter", reload_missing_path], "reload_missing",
+                 True, 20, "awaiting_evidence", "worker_adapter_weights"),
+            ]
+            inflight = REQUEST_ADAPTER / "inflight"
+            partial = json.loads((inflight / "repaired-b.json").read_text(encoding="utf-8"))
+            partial["tokens"] = partial["tokens"][:2]
+            partial_path = work / "inflight-partial.json"
+            partial_path.write_text(json.dumps(partial), encoding="utf-8")
+            cases += [
+                (f"inflight_{arm}", ["request-adapter-stream", inflight / f"{arm}.json"], arm,
+                 True, 10 if arm == "stale-a" else 0, "blocked" if arm == "stale-a" else "worker_observed",
+                 "worker_adapter_weights" if arm == "stale-a" else None)
+                for arm in ("fixed-a", "stale-a", "repaired-b", "evict-reload-b")
+            ]
+            cases.append(("inflight_partial", ["request-adapter-stream", partial_path], "partial",
+                          True, 20, "awaiting_evidence", "token_coverage"))
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -297,7 +340,39 @@ def main() -> None:
                             raise RuntimeError("KDA foreign evidence was not rejected on update identity")
                     elif report is None or report["reason"] != case:
                         raise RuntimeError(f"{name}: unexpected derived-state diagnosis")
-                elif report is not None and (report.get("evidence_mode"), report.get("score_check_scope")) != (
+                elif arguments[0] == "request-adapter":
+                    observed = report["observations"]
+                    if case.startswith("reload_"):
+                        binding = report["adapter_binding"]
+                        expected_version = {"reload_healthy": "A", "reload_repaired": "B"}.get(case)
+                        if (observed["worker_prefill_adapter_ids"] != [8]
+                                or observed["request_artifact_sha256"] != binding["artifact_sha256"]
+                                or report.get("verified_adapter_version") != expected_version
+                                or ("worker_weights_sha256" in observed) != (case != "reload_missing")
+                                or (case != "reload_missing" and
+                                    (observed["worker_weights_sha256"] == binding["weights_sha256"])
+                                    != (case != "reload_stale"))):
+                            raise RuntimeError(f"{name}: unexpected reload binding or worker weights")
+                    elif (observed.get("registered_adapter_ids") != [8]
+                            or ("worker_prefill_adapter_ids" in observed) != (case != "missing")
+                            or (case != "missing"
+                                and observed["worker_prefill_adapter_ids"] != ([None] if case == "fault" else [8]))):
+                        raise RuntimeError(f"{name}: unexpected request adapter observations")
+                elif arguments[0] == "request-adapter-stream":
+                    versions = {
+                        "fixed-a": ["A"] * 5,
+                        "stale-a": ["A"] * 5,
+                        "repaired-b": ["A", "A", "B", "B", "B"],
+                        "evict-reload-b": ["A", "A", "B", "B", "B"],
+                        "partial": ["A", "A", None, None, None],
+                    }
+                    tokens = report["token_results"]
+                    if (report["first_unverified_token"] != (2 if case in ("stale-a", "partial") else None)
+                            or [token["observed_version"] for token in tokens] != versions[case]):
+                        raise RuntimeError(f"{name}: unexpected first invalid token or adapter sequence")
+                elif arguments[0] == "bf16-reload" and report is not None and (
+                    report.get("evidence_mode"), report.get("score_check_scope")
+                ) != (
                     "archived_receipt", "fixed_token_presence_and_finiteness",
                 ):
                     raise RuntimeError(f"{name}: archived evidence scope was not recorded")

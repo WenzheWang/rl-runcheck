@@ -10,6 +10,12 @@ Launch, rollout weight, derived state, text worker and diffusion LoRA evidence p
 
 An independent evaluator can freeze probes for held-out and target checks. The owner decides whether to submit a retest or reuse a probe after reviewing quality and cost. [Detailed policy review flow](rsi-diagnostic-architecture.svg) · [End-to-end RL workflow](rl-rsi-end-to-end.md) · [Supported evidence and platforms](compatibility.md)
 
+Request adapter diagnostics check the registered IDs, the scheduled request and the GPU prefill routing separately. The pinned vLLM collector owns worker instrumentation. The offline checker owns evidence validation and the first unverified stage. [PiSSA request adapter case](../examples/vllm-request-adapter/README.md)
+
+For a versioned adapter receipt, the experiment owner pins the artifact and expected weight digest to a declared engine layout. The collector records the scheduled artifact separately from the weights in the GPU slot used by the request. The checker can then distinguish a wrong artifact, a routing failure and stale weights under an unchanged adapter ID. [Same-ID reload controls](../examples/vllm-request-adapter/README.md#same-id-adapter-reload)
+
+An in-flight receipt records the original request artifact and the planned adapter version for each generated token. RunCheck checks prefill and decode separately and binds the GPU weight digest to the slot used by each forward. The report identifies the first mismatch or missing token and retains each sampled token ID and logprob. [In-flight controls and replay](../examples/vllm-request-adapter/README.md#same-id-reload-during-decode)
+
 | Handoff | Deliverable | Current integration scope |
 |---|---|---|
 | Caller → training framework | Freeze model, task, reward, candidate, and runtime lock. The scheduler allocates devices. | The tool reads caller-supplied verl receipts. A separate bridge checks supported slime and SGLang capture artifacts. Matched requests after a real weight transfer require device evidence. |
