@@ -1,5 +1,7 @@
 # Replaying PiSSA request adapter routing
 
+These examples use the diagnostic commands from this development checkout. From its repository root, install it into your Python environment with `python -m pip install --no-deps .`, then run the replay commands from the same directory.
+
 Run the same offline CLI against the healthy, fault and repaired requests.
 
 ```sh
