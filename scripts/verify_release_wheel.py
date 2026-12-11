@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -19,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
 KIMI_KDA = ROOT / "examples/kimi-k3-kda"
+REQUEST_ADAPTER = ROOT / "examples/vllm-request-adapter"
+ASYNC_KEEP = REQUEST_ADAPTER / "async-keep.json"
+KDA_RANK_OMISSION = KIMI_KDA / "tp2-rank-omission.json"
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -150,6 +154,99 @@ def _derived_state_cases(work: Path):
     ]
 
 
+def _live_reload_cases(work: Path):
+    """Materialize standard CLI receipts from the two hardware case bundles."""
+    cases, expected_fields = [], {}
+    streams = json.loads(ASYNC_KEEP.read_text(encoding="utf-8"))["arms"]
+    seq_a, seq_b = ["A"] * 32, ["B"] * 32
+    expected = {
+        "fixed-a": (seq_a, ["A"] * 5),
+        "fixed-b": (seq_b, ["B"] * 5),
+        "cached-b": (seq_a, ["A"] * 5),
+        "inplace-b": (["A"] * 4 + ["B"] * 28, ["B"] * 5),
+    }
+    for arm, lane_versions in expected.items():
+        timeline = streams[arm]
+        publication = timeline["publication_sequence"]
+        old, new = (timeline["streams"][lane] for lane in ("old", "new"))
+        old_seq, new_seq = old["forward_sequences"], new["forward_sequences"]
+        if not (old_seq[1] < publication < old_seq[-1] and publication < new_seq[0]
+                and sorted(set(old_seq) & set(new_seq)) == timeline["shared_forwards"]
+                and timeline["shared_forwards"]):
+            raise RuntimeError(f"{arm}: capture does not prove overlapping requests across publication")
+        for lane, stream, versions in zip(("old", "new"), (old, new), lane_versions, strict=True):
+            name = f"async_keep_{arm}_{lane}"
+            payload = stream["receipt"]
+            if len(stream["forward_sequences"]) != len(payload["tokens"]):
+                raise RuntimeError(f"{name}: forward sequence and token counts disagree")
+            path = work / f"{name}.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            failed = arm == "cached-b"
+            cases.append((name, ["request-adapter-stream", path], arm, True, 10 if failed else 0,
+                          "blocked" if failed else "worker_observed",
+                          "worker_adapter_weights" if failed else None))
+            first_failure = (4 if lane == "old" else 0) if failed else None
+            expected_fields[name] = (first_failure, versions)
+    def new_scores(arm):
+        tokens = streams[arm]["streams"]["new"]["receipt"]["tokens"]
+        return [(row["token_id"], row["logprob"]) for row in tokens]
+
+    for captured, control in (("cached-b", "fixed-a"), ("inplace-b", "fixed-b")):
+        if new_scores(captured) != new_scores(control):
+            raise RuntimeError(f"{captured}: new-request scores do not match the fixed-version control")
+    missing = streams["inplace-b"]["streams"]["old"]["receipt"]
+    del missing["tokens"][4]["weights_sha256"]
+    name = "async_keep_missing_weights"
+    path = work / f"{name}.json"
+    path.write_text(json.dumps(missing), encoding="utf-8")
+    cases.append((name, ["request-adapter-stream", path], "missing", True, 20,
+                  "awaiting_evidence", "worker_adapter_weights"))
+    expected_fields[name] = (4, ["A"] * 4 + [None] + ["B"] * 27)
+
+    matrix = json.loads(KDA_RANK_OMISSION.read_text(encoding="utf-8"))
+    targets = {(rank, f"model.layers.{layer}.self_attn") for rank in (0, 1) for layer in range(3)}
+    for arm in ("healthy", "omit-rank1", "repair"):
+        captured = matrix["arms"][arm]
+        components = captured["components"]
+        observed = {(row["target"]["rank"], row["target"]["component"]) for row in components}
+        expected_spans = [[{"version": "kimi-c", "start": 0, "end": 8}]] * 2
+        if len(components) != len(targets) or observed != targets or captured["request_versions"] != expected_spans:
+            raise RuntimeError(f"{arm}: incorrect TP2 component or request coverage")
+        for row in components:
+            rank, component = row["target"]["rank"], row["target"]["component"]
+            target = rank == 1 and component == "model.layers.0.self_attn"
+            layer = component.split(".")[2]
+            name = f"kda_tp2_{arm}_rank{rank}_layer{layer}"
+            path = work / f"{name}.json"
+            path.write_text(json.dumps(row), encoding="utf-8")
+            if arm == "omit-rank1" and not target:
+                # The fault changes the shared engine response. This sibling
+                # must still pass both rank-local weight checks.
+                cases.append((name, ["derived-state", path], "digest_mismatch",
+                              True, 10, "blocked", "fixed_input_output"))
+            elif arm == "omit-rank1":
+                cases.append((name, ["derived-state", path], "matches_previous_derived",
+                              True, 10, "blocked", "derived_state"))
+            else:
+                cases.append((name, ["derived-state", path], None, True, 0, "worker_observed", None))
+            expected_fields[name] = row["target"]
+            if arm == "repair" and target:
+                del row["active"]["digests"]["derived_weight_sha256"]
+                missing_name = "kda_tp2_missing_rank1_layer0"
+                missing_path = work / f"{missing_name}.json"
+                missing_path.write_text(json.dumps(row), encoding="utf-8")
+                cases.append((missing_name, ["derived-state", missing_path], "missing_evidence",
+                              True, 20, "awaiting_evidence", "derived_state"))
+                expected_fields[missing_name] = row["target"]
+    trace = matrix["forced_trace"]
+    cold, stale = trace["cold_c_logprobs"], trace["stale_rank1_logprobs"]
+    if (len(trace["token_ids"]) != 8 or len(cold) != 8 or len(stale) != 8
+            or trace["weight_versions"] != [{"version": "kimi-c", "start": 0, "end": 8}]
+            or any(not math.isfinite(a) or not math.isfinite(b) or a == b for a, b in zip(cold, stale, strict=True))):
+        raise RuntimeError("TP2 fixed trace does not preserve the eight scored tokens and their version")
+    return cases, expected_fields
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", required=True, type=Path,
@@ -182,6 +279,7 @@ def main() -> None:
         "public_receipt": {"path": str(PUBLIC_RECEIPT.relative_to(ROOT)), "sha256": _sha256(PUBLIC_RECEIPT)},
         "ascend_tp2_receipts": {path.name: _sha256(path) for path in sorted(ASCEND_TP2.glob("*.json"))},
         "kimi_kda_receipts": {path.name: _sha256(path) for path in sorted(KIMI_KDA.glob("*.json"))},
+        "async_keep_receipt_sha256": _sha256(ASYNC_KEEP),
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -249,6 +347,50 @@ def main() -> None:
                      for name, receipt, case, ci_policy, code, status, boundary in cases]
             cases += _ascend_cases(work)
             cases += _derived_state_cases(work)
+            adapter_missing = json.loads((REQUEST_ADAPTER / "repaired.json").read_text(encoding="utf-8"))
+            del adapter_missing["execution"]
+            adapter_missing_path = work / "adapter-missing-worker.json"
+            adapter_missing_path.write_text(json.dumps(adapter_missing), encoding="utf-8")
+            cases += [
+                ("adapter_healthy", ["request-adapter", REQUEST_ADAPTER / "healthy.json"], "healthy",
+                 True, 0, "worker_observed", None),
+                ("adapter_fault", ["request-adapter", REQUEST_ADAPTER / "fault.json"], "fault",
+                 True, 10, "blocked", "request_adapter"),
+                ("adapter_repaired", ["request-adapter", REQUEST_ADAPTER / "repaired.json"], "repaired",
+                 True, 0, "worker_observed", None),
+                ("adapter_missing_worker", ["request-adapter", adapter_missing_path], "missing",
+                 True, 20, "awaiting_evidence", "worker_adapter"),
+            ]
+            reload_examples = REQUEST_ADAPTER / "reload"
+            reload_missing = json.loads((reload_examples / "repaired-b.json").read_text(encoding="utf-8"))
+            del reload_missing["execution_weights"]
+            reload_missing_path = work / "reload-missing-worker-weights.json"
+            reload_missing_path.write_text(json.dumps(reload_missing), encoding="utf-8")
+            cases += [
+                ("reload_healthy_a", ["request-adapter", reload_examples / "healthy-a.json"], "reload_healthy",
+                 True, 0, "worker_observed", None),
+                ("reload_stale_a", ["request-adapter", reload_examples / "stale-a.json"], "reload_stale",
+                 True, 10, "blocked", "worker_adapter_weights"),
+                ("reload_repaired_b", ["request-adapter", reload_examples / "repaired-b.json"], "reload_repaired",
+                 True, 0, "worker_observed", None),
+                ("reload_missing_weights", ["request-adapter", reload_missing_path], "reload_missing",
+                 True, 20, "awaiting_evidence", "worker_adapter_weights"),
+            ]
+            inflight = REQUEST_ADAPTER / "inflight"
+            partial = json.loads((inflight / "repaired-b.json").read_text(encoding="utf-8"))
+            partial["tokens"] = partial["tokens"][:2]
+            partial_path = work / "inflight-partial.json"
+            partial_path.write_text(json.dumps(partial), encoding="utf-8")
+            cases += [
+                (f"inflight_{arm}", ["request-adapter-stream", inflight / f"{arm}.json"], arm,
+                 True, 10 if arm == "stale-a" else 0, "blocked" if arm == "stale-a" else "worker_observed",
+                 "worker_adapter_weights" if arm == "stale-a" else None)
+                for arm in ("fixed-a", "stale-a", "repaired-b", "evict-reload-b")
+            ]
+            cases.append(("inflight_partial", ["request-adapter-stream", partial_path], "partial",
+                          True, 20, "awaiting_evidence", "token_coverage"))
+            live_cases, live_expected = _live_reload_cases(work)
+            cases += live_cases
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -297,7 +439,42 @@ def main() -> None:
                             raise RuntimeError("KDA foreign evidence was not rejected on update identity")
                     elif report is None or report["reason"] != case:
                         raise RuntimeError(f"{name}: unexpected derived-state diagnosis")
-                elif report is not None and (report.get("evidence_mode"), report.get("score_check_scope")) != (
+                    if name in live_expected and report["target"] != live_expected[name]:
+                        raise RuntimeError(f"{name}: incorrect rank or component in diagnostic output")
+                elif arguments[0] == "request-adapter":
+                    observed = report["observations"]
+                    if case.startswith("reload_"):
+                        binding = report["adapter_binding"]
+                        expected_version = {"reload_healthy": "A", "reload_repaired": "B"}.get(case)
+                        if (observed["worker_prefill_adapter_ids"] != [8]
+                                or observed["request_artifact_sha256"] != binding["artifact_sha256"]
+                                or report.get("verified_adapter_version") != expected_version
+                                or ("worker_weights_sha256" in observed) != (case != "reload_missing")
+                                or (case != "reload_missing" and
+                                    (observed["worker_weights_sha256"] == binding["weights_sha256"])
+                                    != (case != "reload_stale"))):
+                            raise RuntimeError(f"{name}: unexpected reload binding or worker weights")
+                    elif (observed.get("registered_adapter_ids") != [8]
+                            or ("worker_prefill_adapter_ids" in observed) != (case != "missing")
+                            or (case != "missing"
+                                and observed["worker_prefill_adapter_ids"] != ([None] if case == "fault" else [8]))):
+                        raise RuntimeError(f"{name}: unexpected request adapter observations")
+                elif arguments[0] == "request-adapter-stream":
+                    serial_versions = {
+                        "fixed-a": ["A"] * 5,
+                        "stale-a": ["A"] * 5,
+                        "repaired-b": ["A", "A", "B", "B", "B"],
+                        "evict-reload-b": ["A", "A", "B", "B", "B"],
+                        "partial": ["A", "A", None, None, None],
+                    }
+                    first, versions = (live_expected[name] if name in live_expected else
+                                       (2 if case in ("stale-a", "partial") else None, serial_versions[case]))
+                    if (report["first_unverified_token"] != first
+                            or [token["observed_version"] for token in report["token_results"]] != versions):
+                        raise RuntimeError(f"{name}: unexpected first invalid token or adapter sequence")
+                elif arguments[0] == "bf16-reload" and report is not None and (
+                    report.get("evidence_mode"), report.get("score_check_scope")
+                ) != (
                     "archived_receipt", "fixed_token_presence_and_finiteness",
                 ):
                     raise RuntimeError(f"{name}: archived evidence scope was not recorded")

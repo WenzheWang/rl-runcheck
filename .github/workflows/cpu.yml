@@ -2,6 +2,8 @@ name: CPU regression and wheel
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 

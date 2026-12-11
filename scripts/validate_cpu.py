@@ -29,6 +29,7 @@ PAIRED_CASES = ("empty-ep-rank", "long-context-tail")
 LOGPROB_CASE = ROOT / "examples/qwen3-fixed-token-ablation"
 BUCKET_CASE = ROOT / "examples/autorlbench-bucket-sync"
 BUCKET_CASE_FILES = ("README.md", "capture.py", "check.py", "receipt.json")
+REQUEST_ADAPTER_CASE = ROOT / "examples/vllm-request-adapter"
 
 
 def source_identity():
@@ -39,11 +40,19 @@ def source_identity():
                     *(KIMI_KDA_CASE / name for name in ("provenance.json", "repaired.json", "stale.json")),
                     *(KIMI_KDA_CASE / name for name in ("capture_tp2_ipc.py", "runcheck_kimi_worker.py",
                                                        "check_tp2_ipc.py", "tp2-ipc.json", "tp2-ipc-provenance.json")),
+                    KIMI_KDA_CASE / "tp2-rank-omission.json",
                     *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
                     *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
                     ROOT / "examples/long-context-tail/capture_cptp.py",
                     *LOGPROB_CASE.glob("*.py"), LOGPROB_CASE / "README.md", LOGPROB_CASE / "receipt.json",
                     *(BUCKET_CASE / name for name in BUCKET_CASE_FILES),
+                    *(REQUEST_ADAPTER_CASE / name for name in ("README.md", "capture_pissa.py",
+                                                               "capture_reload.py", "capture_inflight.py", "healthy.json", "fault.json",
+                                                               "repaired.json")),
+                    *(REQUEST_ADAPTER_CASE / "reload" / f"{case}.json"
+                      for case in ("healthy-a", "stale-a", "repaired-b")),
+                    *REQUEST_ADAPTER_CASE.glob("inflight/*.json"),
+                    REQUEST_ADAPTER_CASE / "async-keep.json",
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",

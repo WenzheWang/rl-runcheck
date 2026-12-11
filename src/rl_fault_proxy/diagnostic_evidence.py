@@ -8,12 +8,14 @@ from pathlib import Path
 import re
 
 from .bf16_reload import CASES as BF16_RELOAD_CASES, inspect as inspect_bf16_reload
-from .contracts import ContractError, load_json_with_sha256, nonempty, object_keys, string_list
+from .contracts import ContractError, canonical_hash, load_json_with_sha256, nonempty, object_keys, string_list
 from .derived_state import audit as audit_derived_state
 from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
+from .request_adapter import audit as audit_request_adapter
+from .adapter_stream import audit as audit_adapter_stream
 from .vllm_weight_check import audit as audit_vllm_weight_update, validate_spec as validate_vllm_spec
 
 
@@ -543,6 +545,84 @@ def diffusion_evidence(receipt_path: Path) -> dict:
                    f"Matching captured transfer identities and bytes for {_DIFFUSION_SCOPE}.", last_verified_stage=last)
 
 
+def request_adapter_evidence(receipt_path: Path) -> dict:
+    receipt, receipt_sha = load_json_with_sha256(receipt_path)
+    checks, executed = audit_request_adapter(receipt)
+    last = None
+    boundary = None
+    for stage, kind in checks.items():
+        if kind != "verified":
+            boundary = {"stage": stage, "kind": kind}
+            break
+        last = stage
+    if boundary is None:
+        status, action = "worker_observed", "none"
+        detail = ("Registration, request selection, scheduled artifact and active worker weights match the plan."
+                  if receipt["schema"] == "rollout-request-adapter/v2" else
+                  "Registration, request selection and initial worker prefill routing match the plan.")
+    else:
+        status, action = (("blocked", "inspect_failed_check") if boundary["kind"] == "failed_check"
+                          else ("awaiting_evidence", "collect_stage_evidence"))
+        detail = {
+            "adapter_registration": "Check the engine's registered adapter IDs before the request.",
+            "request_adapter": "Inspect the adapter ID on the scheduled request.",
+            "request_artifact": "Inspect the independently captured scheduled request artifact digest.",
+            "worker_adapter": "Inspect the worker's adapter slot routing for the initial prefill.",
+            "worker_adapter_weights": "Inspect the active worker slot, scope and post-forward weight digest.",
+        }[boundary["stage"]]
+    result = _result("request_adapter", {"receipt": receipt_sha}, status, action, detail,
+                     run_id=receipt["run_id"], last_verified_stage=last, boundary=boundary)
+    observations = {}
+    if "registration" in receipt:
+        observations["registered_adapter_ids"] = receipt["registration"]["adapter_ids"]
+    if "request" in receipt:
+        observations["scheduled_adapter_id"] = receipt["request"]["adapter_id"]
+    if executed is not None:
+        observations["worker_prefill_adapter_ids"] = list(dict.fromkeys(executed))
+        observations["observed_prefill_tokens"] = receipt["prefill_token_count"]
+    if receipt["schema"] == "rollout-request-adapter/v2":
+        if "request_artifact" in receipt:
+            observations["request_artifact_sha256"] = receipt["request_artifact"]["sha256"]
+        if "execution_weights" in receipt:
+            observations["worker_weights_sha256"] = receipt["execution_weights"]["sha256"]
+            observations["worker_weights_slot"] = receipt["execution_weights"]["slot"]
+            observations["worker_weights_scope"] = receipt["execution_weights"]["scope"]
+    result.update(request_id=receipt["request_id"], update_id=receipt["update_id"],
+                  worker_rank=receipt["worker_rank"], expected_adapter_id=receipt["expected_adapter_id"],
+                  stage_checks=checks, observations=observations)
+    if receipt["schema"] == "rollout-request-adapter/v2":
+        result["adapter_binding"] = receipt["adapter_binding"]
+        if boundary is None:
+            result["verified_adapter_version"] = receipt["adapter_binding"]["version"]
+    return result
+
+
+def adapter_stream_evidence(receipt_path: Path) -> dict:
+    receipt, receipt_sha = load_json_with_sha256(receipt_path)
+    checked = audit_adapter_stream(receipt)
+    boundary = checked["boundary"]
+    if boundary is None:
+        status, action = "worker_observed", "none"
+        detail = "All captured prefill and decode tokens match their expected adapter weights."
+    elif boundary["kind"] == "failed_check":
+        status, action = "blocked", "inspect_failed_check"
+        detail = f"Inspect token {checked['first_unverified_token']} at the {boundary['stage']} boundary."
+    else:
+        status, action = "awaiting_evidence", "collect_stage_evidence"
+        detail = f"Collect token {checked['first_unverified_token']} evidence at the {boundary['stage']} boundary."
+    spec_sha = canonical_hash({key: value for key, value in receipt.items() if key != "tokens"})
+    result = _result("request_adapter_stream", {"receipt": receipt_sha, "spec": spec_sha}, status, action, detail,
+                     run_id=receipt["run_id"],
+                     last_verified_stage=("token_coverage" if boundary is None else None),
+                     boundary=boundary)
+    result.update(scope=receipt["scope"], request_id=receipt["request_id"],
+                  worker_rank=receipt["worker_rank"], checked_tokens=checked["checked_tokens"],
+                  expected_token_count=checked["expected_token_count"],
+                  first_unverified_token=checked["first_unverified_token"],
+                  token_results=checked["token_results"])
+    return result
+
+
 def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
     if include_format:
         parser.add_argument("--format", choices=("json", "text"), default="json")
@@ -579,6 +659,10 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     vllm_group.add_argument("evidence", type=Path)
     derived = commands.add_parser("derived-state", help="check active derived weights against a scoped cold load")
     derived.add_argument("receipt", type=Path)
+    request_adapter = commands.add_parser("request-adapter", help="check LoRA routing for a rollout request")
+    request_adapter.add_argument("receipt", type=Path)
+    adapter_stream = commands.add_parser("request-adapter-stream", help="check an in-flight LoRA token stream")
+    adapter_stream.add_argument("receipt", type=Path)
 
 
 def diagnose(args: argparse.Namespace) -> dict:
@@ -600,6 +684,10 @@ def diagnose(args: argparse.Namespace) -> dict:
         return vllm_weight_update_group_evidence(args.spec, args.evidence)
     if args.adapter == "derived-state":
         return derived_state_evidence(args.receipt)
+    if args.adapter == "request-adapter":
+        return request_adapter_evidence(args.receipt)
+    if args.adapter == "request-adapter-stream":
+        return adapter_stream_evidence(args.receipt)
     return diffusion_evidence(args.receipt)
 
 
@@ -610,6 +698,9 @@ def render_text(result: dict) -> str:
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
     if result["adapter"] == "bf16_reload":
         lines.insert(0, f"Archived BF16 rollout publication: {result['case']}")
+    if result["adapter"] == "request_adapter":
+        lines.insert(0, f"Update {result['update_id']}, request {result['request_id']}, rank {result['worker_rank']}")
+        lines.extend(f"{stage}: {status}" for stage, status in result["stage_checks"].items())
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

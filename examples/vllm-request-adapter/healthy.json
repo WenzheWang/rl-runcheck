@@ -1,0 +1,49 @@
+{
+  "schema": "rollout-request-adapter/v1",
+  "run_id": "a800-pissa-8469a0f37ded43bba0561b008286ab59",
+  "update_id": "pissa-loaded-1",
+  "request_id": "0",
+  "worker_rank": 0,
+  "expected_adapter_id": 8,
+  "prefill_token_count": 5,
+  "registration": {
+    "run_id": "a800-pissa-8469a0f37ded43bba0561b008286ab59",
+    "update_id": "pissa-loaded-1",
+    "request_id": "0",
+    "worker_rank": 0,
+    "adapter_ids": [
+      8
+    ]
+  },
+  "request": {
+    "run_id": "a800-pissa-8469a0f37ded43bba0561b008286ab59",
+    "update_id": "pissa-loaded-1",
+    "request_id": "0",
+    "worker_rank": 0,
+    "adapter_id": 8
+  },
+  "execution": {
+    "run_id": "a800-pissa-8469a0f37ded43bba0561b008286ab59",
+    "update_id": "pissa-loaded-1",
+    "request_id": "0",
+    "worker_rank": 0,
+    "source": "vllm_v2_punica_gpu_slots",
+    "positions": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "slot_indices": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slot_adapter_ids": [
+      8
+    ]
+  }
+}

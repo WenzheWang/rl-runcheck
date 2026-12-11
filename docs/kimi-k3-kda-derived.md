@@ -65,3 +65,16 @@ python examples/kimi-k3-kda/capture_tp2_ipc.py MODEL_ASSET_DIR tp2-observations.
 ```
 
 The live capture contains request scores and worker addresses for local review. The [replay receipt](../examples/kimi-k3-kda/tp2-ipc.json) retains hashes, rank and layer coverage, token counts and native version spans. The [provenance record](../examples/kimi-k3-kda/tp2-ipc-provenance.json) binds the runtime, model inputs and both capture hashes.
+
+## Controlled omission on one TP2 rank
+
+The [rank omission case bundle](../examples/kimi-k3-kda/tp2-rank-omission.json) uses the same reduced four-layer BF16 Kimi K3 text model on Ascend TP2. Independent processes cold-loaded B and C as references. The live group received two native unpacked IPC updates, first B and then C. Three KDA layers were read back on each rank. The controlled fault omitted the C repack only for rank 1, `model.layers.0.self_attn`; a fresh-process normal refresh supplied the repair arm.
+
+| After the C update | Source weights | Packed KDA buffers | Request evidence |
+| --- | --- | --- | --- |
+| Controlled omission | All 6 match cold C | 5 match cold C; rank 1 layer 0 remains B | Both request version spans say C, yet natural generation diverges from cold C at token 1 |
+| Normal refresh repair | All 6 match cold C | All 6 match cold C | Both natural requests match cold C across 16 generated token scores |
+
+The rank-tagged source and packed digests localize the omitted refresh. An end-to-end deterministic engine response digest for fixed prompts corroborates the output comparison; it does not replace the rank readback. In a separate forced eight-token trajectory, all eight logprobs differed from cold C despite C version spans (mean absolute difference 0.617437; maximum 1.665607). The natural-generation comparison and forced-token comparison are separate runs, so their token scores are not pooled.
+
+The bundle contains normal `derived-state` receipts for the six scoped rank/layer components and the request observations. Replay it from the source distribution with `python scripts/verify_release_wheel.py --wheel WHEEL --out NEW_DIRECTORY`. The verifier runs `rl-runcheck diagnose --exit-policy ci derived-state` with the installed wheel. In the omission arm, the five unaffected components verify both weight digests and report the shared mismatch at `fixed_input_output`. Only the target component stops at `derived_state`. Removing its active packed-buffer digest from the repair arm returns exit 20. The verifier separately checks request-version coverage and the forced-token score differences in the archived fixture.

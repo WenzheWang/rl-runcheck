@@ -1,0 +1,71 @@
+{
+  "schema": "rollout-request-adapter/v2",
+  "run_id": "a800-lora-reload-bdccf51c671648a9be722bf53a5a4ffa",
+  "update_id": "repaired-b",
+  "request_id": "6",
+  "worker_rank": 0,
+  "expected_adapter_id": 8,
+  "prefill_token_count": 5,
+  "adapter_binding": {
+    "version": "B",
+    "artifact_sha256": "4a25cef7a783c7708f1d936a59e04385cc5700791e7122c1917af99352ac374c",
+    "weights_sha256": "71067faf2692be5ea3fdd64db2433656cc6b03860e22255aac12c18fd06faced",
+    "scope": "vllm_v2_qwen2_qproj_lora_ab_bf16_tp1"
+  },
+  "registration": {
+    "run_id": "a800-lora-reload-bdccf51c671648a9be722bf53a5a4ffa",
+    "update_id": "repaired-b",
+    "request_id": "6",
+    "worker_rank": 0,
+    "adapter_ids": [
+      8
+    ]
+  },
+  "request": {
+    "run_id": "a800-lora-reload-bdccf51c671648a9be722bf53a5a4ffa",
+    "update_id": "repaired-b",
+    "request_id": "6",
+    "worker_rank": 0,
+    "adapter_id": 8
+  },
+  "request_artifact": {
+    "run_id": "a800-lora-reload-bdccf51c671648a9be722bf53a5a4ffa",
+    "update_id": "repaired-b",
+    "request_id": "6",
+    "worker_rank": 0,
+    "sha256": "4a25cef7a783c7708f1d936a59e04385cc5700791e7122c1917af99352ac374c"
+  },
+  "execution": {
+    "run_id": "a800-lora-reload-bdccf51c671648a9be722bf53a5a4ffa",
+    "update_id": "repaired-b",
+    "request_id": "6",
+    "worker_rank": 0,
+    "source": "vllm_v2_punica_gpu_slots",
+    "positions": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "slot_indices": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slot_adapter_ids": [
+      8
+    ]
+  },
+  "execution_weights": {
+    "run_id": "a800-lora-reload-bdccf51c671648a9be722bf53a5a4ffa",
+    "update_id": "repaired-b",
+    "request_id": "6",
+    "worker_rank": 0,
+    "slot": 0,
+    "scope": "vllm_v2_qwen2_qproj_lora_ab_bf16_tp1",
+    "sha256": "71067faf2692be5ea3fdd64db2433656cc6b03860e22255aac12c18fd06faced"
+  }
+}

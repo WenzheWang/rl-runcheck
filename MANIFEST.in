@@ -8,6 +8,7 @@ include examples/ascend-tp2-weight-update/README.md examples/ascend-tp2-weight-u
 include examples/kimi-k3-kda/provenance.json examples/kimi-k3-kda/repaired.json examples/kimi-k3-kda/stale.json
 include examples/kimi-k3-kda/capture_tp2_ipc.py examples/kimi-k3-kda/runcheck_kimi_worker.py
 include examples/kimi-k3-kda/check_tp2_ipc.py examples/kimi-k3-kda/tp2-ipc.json examples/kimi-k3-kda/tp2-ipc-provenance.json
+include examples/kimi-k3-kda/tp2-rank-omission.json
 include examples/layer-trace-spec.json examples/layer-trace-evidence.json
 include examples/layer-replay-spec.json examples/layer-replay-evidence.json
 include examples/qwen3-fixed-token-ablation/README.md examples/qwen3-fixed-token-ablation/receipt.json
@@ -21,6 +22,9 @@ include examples/bf16-rollout-reload/README.md examples/bf16-rollout-reload/capt
 include examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
 include examples/autorlbench-bucket-sync/README.md examples/autorlbench-bucket-sync/capture.py
 include examples/autorlbench-bucket-sync/check.py examples/autorlbench-bucket-sync/receipt.json
+include examples/vllm-request-adapter/README.md examples/vllm-request-adapter/*.json examples/vllm-request-adapter/capture_pissa.py
+include examples/vllm-request-adapter/capture_reload.py examples/vllm-request-adapter/reload/*.json
+include examples/vllm-request-adapter/capture_inflight.py examples/vllm-request-adapter/inflight/*.json
 include examples/diffusion-lora-reload/README.md examples/diffusion-lora-reload/exit-code
 include examples/diffusion-lora-reload/trace/pid-1001.jsonl examples/diffusion-lora-reload/trace/pid-2002.jsonl
 include scripts/audit_launcher_capture.py
