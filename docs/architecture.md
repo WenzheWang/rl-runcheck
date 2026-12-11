@@ -66,6 +66,8 @@ The scope pins the run, component, rank, update sequence, runtime, layout and in
 
 RunCheck reports `matches_previous_derived` when the active derived bytes differ from the cold load and match the declared earlier observation. The check uses byte equality and reports its first failed or missing boundary. [Captured stale and repaired controls](kimi-k3-kda-derived.md#replay-the-device-receipts-offline)
 
+For a TP2 model-level comparison, keep the KDA readback per rank and match each live update to a separate cold checkpoint. The engine supplies the policy-version spans and token scores used for the request-level comparison. The [Kimi K3 TP2 case](kimi-k3-kda-derived.md#two-native-tp2-ipc-updates) shows both scopes and includes a CPU replay of the resulting receipts.
+
 ### Reviewed diagnostic selection
 
 `--next-recipe` reads the experimental preference. For operational diagnostic advice, the caller can instead use `--reviewed-diagnostic --owner-decision PATH` with the current decision at a path fixed by the operator. The selector returns a plan and leaves launch and activation to the caller.

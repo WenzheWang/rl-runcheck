@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="478" viewBox="0 0 960 478" role="img" aria-labelledby="title desc">
+  <title id="title">Two independent cold references for two live IPC updates</title>
+  <desc id="desc">A reduced BF16 Kimi K3 on two Ascend 950DT devices loads B and C independently. The same live worker group receives B and then C over native IPC. For each update, the source convolution weight and derived buffer match the corresponding cold load in all three KDA layers on both ranks. Two requests per update report the correct policy version across all eight generated tokens each and exact logprobs against the corresponding cold load.</desc>
+  <defs>
+    <style>
+      text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3a}
+      .title{font-size:27px;font-weight:700}.subtitle{font-size:15px;fill:#3e5969}
+      .head{font-size:16px;font-weight:700}.body{font-size:14px;fill:#344e5e}
+      .lane{font-size:12px;font-weight:750;letter-spacing:.8px;fill:#315669}
+      .cold{fill:#edf5fa;stroke:#9bbbc9}.hot{fill:#fff7e8;stroke:#c9af7b}
+      .pair{fill:none;stroke:#678393;stroke-width:2;stroke-dasharray:4 4}
+      .result{fill:#eaf6f0;stroke:#9dbbac}.line{fill:none;stroke:#4e7587;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#4e7587"/>
+    </marker>
+  </defs>
+  <rect width="960" height="478" fill="#fcfdfe"/>
+  <text x="28" y="43" class="title">Each live update matches its own cold load</text>
+  <text x="28" y="71" class="subtitle">Reduced BF16 Kimi K3 · native IPC · TP2 on two Ascend 950DT devices</text>
+  <text x="28" y="112" class="lane">INDEPENDENT COLD LOAD</text>
+  <text x="297" y="112" class="lane">SAME LIVE WORKER GROUP</text>
+  <text x="567" y="112" class="lane">CHECKS FOR THE MATCHED UPDATE</text>
+
+  <rect x="28" y="125" width="220" height="95" rx="9" class="cold"/>
+  <text x="46" y="155" class="head">Cold load B</text>
+  <text x="46" y="182" class="body">Start from checkpoint B</text>
+  <text x="46" y="202" class="body">Record rank state and outputs</text>
+  <rect x="297" y="125" width="220" height="95" rx="9" class="hot"/>
+  <text x="315" y="155" class="head">IPC update B</text>
+  <text x="315" y="182" class="body">Load payload B and refresh</text>
+  <text x="315" y="202" class="body">Publish policy kimi-b</text>
+  <path d="M248 173 H297" class="pair"/>
+  <path d="M517 173 H562" class="line"/>
+  <rect x="567" y="125" width="365" height="95" rx="9" class="result"/>
+  <text x="585" y="155" class="head">B matched cold B</text>
+  <text x="585" y="181" class="body">3 KDA layers per rank · 2 TP ranks</text>
+  <text x="585" y="202" class="body">2 requests · 16 tokens all tagged kimi-b</text>
+
+  <path d="M407 222 V245" class="line"/>
+  <rect x="28" y="251" width="220" height="95" rx="9" class="cold"/>
+  <text x="46" y="281" class="head">Cold load C</text>
+  <text x="46" y="308" class="body">Start from checkpoint C</text>
+  <text x="46" y="328" class="body">Record rank state and outputs</text>
+  <rect x="297" y="251" width="220" height="95" rx="9" class="hot"/>
+  <text x="315" y="281" class="head">IPC update C</text>
+  <text x="315" y="308" class="body">Load different weights</text>
+  <text x="315" y="328" class="body">Refresh and publish kimi-c</text>
+  <path d="M248 299 H297" class="pair"/>
+  <path d="M517 299 H562" class="line"/>
+  <rect x="567" y="251" width="365" height="95" rx="9" class="result"/>
+  <text x="585" y="281" class="head">C matched cold C</text>
+  <text x="585" y="307" class="body">3 KDA layers per rank · 2 TP ranks</text>
+  <text x="585" y="328" class="body">2 requests · 16 tokens all tagged kimi-c</text>
+
+  <rect x="28" y="376" width="904" height="73" rx="9" class="result"/>
+  <text x="46" y="405" class="head">Zero maximum absolute logprob difference across all 32 output tokens</text>
+  <text x="46" y="431" class="body">Source and derived digests agreed for every checked KDA layer on both workers and both updates.</text>
+</svg>

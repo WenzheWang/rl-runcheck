@@ -37,6 +37,8 @@ def source_identity():
                     BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
                     ASCEND_TP2_CASE / "README.md", *ASCEND_TP2_CASE.glob("*.json"),
                     *(KIMI_KDA_CASE / name for name in ("provenance.json", "repaired.json", "stale.json")),
+                    *(KIMI_KDA_CASE / name for name in ("capture_tp2_ipc.py", "runcheck_kimi_worker.py",
+                                                       "check_tp2_ipc.py", "tp2-ipc.json", "tp2-ipc-provenance.json")),
                     *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
                     *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
                     ROOT / "examples/long-context-tail/capture_cptp.py",
@@ -127,6 +129,37 @@ def main():
         summary["unit_tests"] = int(match.group(1))
         skipped = re.search(r"OK \(skipped=(\d+)\)", unit.stderr)
         summary["unit_skipped"] = int(skipped.group(1)) if skipped else 0
+        kimi_tp2 = KIMI_KDA_CASE / "tp2-ipc.json"
+        kimi_check = [sys.executable, KIMI_KDA_CASE / "check_tp2_ipc.py"]
+        replay = run("kimi-tp2-ipc", [*kimi_check, kimi_tp2, "--provenance",
+                                    KIMI_KDA_CASE / "tp2-ipc-provenance.json"])
+        summary["kimi_tp2_ipc"] = json.loads(replay.stdout)
+        stale_tp2 = json.loads(kimi_tp2.read_bytes())
+        rank_b, rank_c = (row["live"]["ranks"][1] for row in stale_tp2["rounds"])
+        layer = next(iter(rank_b["layers"]))
+        rank_c["layers"][layer]["derived_sha256"] = rank_b["layers"][layer]["derived_sha256"]
+        stale_path = out / "kimi-tp2-stale-derived.json"
+        stale_path.write_text(json.dumps(stale_tp2), encoding="utf-8")
+        rejected = run("kimi-tp2-reject-stale-derived", [*kimi_check, stale_path], expected=1)
+        if "packed weight mismatch" not in rejected.stderr:
+            raise RuntimeError("Kimi TP2 replay accepted an old packed tensor or rejected it at the wrong stage")
+        stale_source = json.loads(kimi_tp2.read_bytes())
+        rank_b, rank_c = (row["live"]["ranks"][1] for row in stale_source["rounds"])
+        old_digest = rank_b["layers"][layer]["source_sha256"]
+        rank_c["layers"][layer]["source_sha256"] = old_digest
+        stale_source["rounds"][1]["cold"]["ranks"][1]["layers"][layer]["source_sha256"] = old_digest
+        stale_path = out / "kimi-tp2-reused-source.json"
+        stale_path.write_text(json.dumps(stale_source), encoding="utf-8")
+        rejected = run("kimi-tp2-reject-reused-source", [*kimi_check, stale_path], expected=1)
+        if "reused the previous source_sha256" not in rejected.stderr:
+            raise RuntimeError("Kimi TP2 replay accepted a repeated source in a purported new update")
+        stale_request = json.loads(kimi_tp2.read_bytes())
+        stale_request["rounds"][1]["live"]["requests"][0]["weight_versions"][0]["version"] = "kimi-b"
+        stale_path = out / "kimi-tp2-stale-request.json"
+        stale_path.write_text(json.dumps(stale_request), encoding="utf-8")
+        rejected = run("kimi-tp2-reject-stale-request", [*kimi_check, stale_path], expected=1)
+        if "unexpected native policy-version span" not in rejected.stderr:
+            raise RuntimeError("Kimi TP2 replay accepted a stale request version or rejected it at the wrong stage")
         run("plan", cli + ["plan", ROOT / "examples/mock-healthy.json", "--out", out / "plan"])
         run("mock-healthy", cli + ["run", ROOT / "examples/mock-healthy.json", "--out", out / "mock-healthy"])
         run("mock-fault", cli + ["run", ROOT / "examples/mock-late-failure.json", "--scenario", "late_failure",
