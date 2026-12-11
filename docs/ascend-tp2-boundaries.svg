@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" lang="en" role="img" aria-labelledby="title desc">
+  <title id="title">Ascend TP2 weight-update diagnostic boundaries</title>
+  <desc id="desc">The public controlled case uses a small randomly initialized Qwen2 model in BF16, one lm_head.weight parameter, and two Ascend 950DT devices. For each tensor-parallel rank, RunCheck compares actor intent, the sent shard, and the active worker weight. RunCheck checks first-request version spans once at the shared engine. The evidence joins in one diagnostic report. Device faults fail at transfer, worker, or requests. Healthy and repaired cases pass.</desc>
+  <defs>
+    <style>
+      text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3a}
+      .title{font-size:28px;font-weight:750}.sub{font-size:15px;fill:#49616e}.lane{font-size:13px;font-weight:750;letter-spacing:1px;fill:#346276}
+      .head{font-size:17px;font-weight:740}.body{font-size:14px;fill:#435b68}.mini{font-size:12.5px;fill:#435b68}.stage{font-size:13px;font-weight:700;fill:#245365}
+      .outer{fill:#f1f8fa;stroke:#bdd3da;stroke-width:1.5}.engine{fill:#f6f8fa;stroke:#c5d3d9;stroke-width:1.5}.card{fill:#fff;stroke:#b8cad1;stroke-width:1.3}
+      .report{fill:#e7f4f5;stroke:#79abb5;stroke-width:1.5}.fault{fill:#fff8ee;stroke:#d8b98d;stroke-width:1.4}.pass{fill:#edf7f0;stroke:#9fc4aa;stroke-width:1.4}
+      .flow{fill:none;stroke:#47798b;stroke-width:1.8;marker-end:url(#arrow)}.join{fill:none;stroke:#47798b;stroke-width:2;marker-end:url(#arrow)}
+      .rule{stroke:#c8d6dc;stroke-width:1.2}.fail{font-size:13px;font-weight:700;fill:#8b443b}.ok{font-size:13px;font-weight:700;fill:#2f6b46}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#47798b" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="720" fill="#fbfdfe"/>
+  <text x="28" y="43" class="title">Ascend TP2 weight-update boundaries</text>
+  <text x="28" y="69" class="sub">Two rank-local checksum paths and one shared engine request check join one report.</text>
+  <text x="28" y="92" class="mini">Public controlled device case · small synthetic BF16 Qwen2 · one lm_head.weight · two Ascend 950DT</text>
+
+  <g id="diagnostic-topology">
+    <rect x="28" y="111" width="684" height="313" rx="13" class="outer"/>
+    <text x="46" y="139" class="lane">RANK-LOCAL CHECKS · REPEAT FOR EVERY DECLARED TP RANK</text>
+
+    <g id="tp0-path">
+      <text x="47" y="180" class="head">TP0</text>
+      <rect id="tp0-actor" x="104" y="154" width="164" height="54" rx="9" class="card"/>
+      <text x="121" y="178" class="stage">Actor intent</text><text x="121" y="197" class="mini">expected shard digest</text>
+      <rect id="tp0-transfer" x="311" y="154" width="164" height="54" rx="9" class="card"/>
+      <text x="328" y="178" class="stage">Sent shard</text><text x="328" y="197" class="mini">transported digest</text>
+      <rect id="tp0-worker" x="518" y="154" width="164" height="54" rx="9" class="card"/>
+      <text x="535" y="178" class="stage">Active worker weight</text><text x="535" y="197" class="mini">post-load readback</text>
+      <path id="tp0-actor-to-transfer" d="M268 181 H299" class="flow"/>
+      <path id="tp0-transfer-to-worker" d="M475 181 H506" class="flow"/>
+    </g>
+
+    <path d="M46 225 H694" class="rule"/>
+
+    <g id="tp1-path">
+      <text x="47" y="270" class="head">TP1</text>
+      <rect id="tp1-actor" x="104" y="244" width="164" height="54" rx="9" class="card"/>
+      <text x="121" y="268" class="stage">Actor intent</text><text x="121" y="287" class="mini">expected shard digest</text>
+      <rect id="tp1-transfer" x="311" y="244" width="164" height="54" rx="9" class="card"/>
+      <text x="328" y="268" class="stage">Sent shard</text><text x="328" y="287" class="mini">transported digest</text>
+      <rect id="tp1-worker" x="518" y="244" width="164" height="54" rx="9" class="card"/>
+      <text x="535" y="268" class="stage">Active worker weight</text><text x="535" y="287" class="mini">post-load readback</text>
+      <path id="tp1-actor-to-transfer" d="M268 271 H299" class="flow"/>
+      <path id="tp1-transfer-to-worker" d="M475 271 H506" class="flow"/>
+    </g>
+
+    <g id="shared-engine-scope">
+      <rect x="46" y="323" width="648" height="82" rx="10" class="engine"/>
+      <text x="63" y="367" class="lane">SHARED ENGINE CHECK</text>
+      <rect id="engine-request-spans" x="309" y="337" width="355" height="52" rx="8" class="card"/>
+      <text x="326" y="360" class="stage">First request version spans</text>
+      <text x="326" y="379" class="mini">expected policy version across generated tokens</text>
+    </g>
+  </g>
+
+  <g id="diagnostic-report">
+    <rect x="736" y="144" width="196" height="243" rx="12" class="report"/>
+    <text x="754" y="173" class="lane">JOINED REPORT</text>
+    <text x="754" y="204" class="head">Three checks</text>
+    <text x="754" y="233" class="body">TP0 rank result</text>
+    <text x="754" y="257" class="body">TP1 rank result</text>
+    <text x="754" y="281" class="body">Shared engine result</text>
+    <path d="M754 298 H914" class="rule"/>
+    <text x="754" y="324" class="mini">First failed check:</text>
+    <text x="754" y="346" class="mini">transfer · worker</text>
+    <text x="754" y="368" class="mini">requests · or pass</text>
+    <path id="tp0-to-report" d="M682 181 H721 V228 H736" class="join"/>
+    <path id="tp1-to-report" d="M682 271 H721 V252 H736" class="join"/>
+    <path id="engine-to-report" d="M664 363 H721 V276 H736" class="join"/>
+  </g>
+
+  <g id="verified-case-examples">
+    <text x="28" y="458" class="lane">BOUNDARY CONTROLS FROM THE PUBLIC CASE</text>
+
+    <rect x="28" y="474" width="286" height="123" rx="11" class="fault"/>
+    <text x="46" y="502" class="head">Sent shard differs</text>
+    <text x="46" y="528" class="body">The sender gives TP1 an old shard.</text>
+    <text x="46" y="549" class="body">TP1 loads the shard it receives.</text>
+    <text x="46" y="579" class="fail">First failure · transfer</text>
+
+    <rect x="337" y="474" width="286" height="123" rx="11" class="fault"/>
+    <text x="355" y="502" class="head">Worker load omitted</text>
+    <text x="355" y="528" class="body">TP1 receives the intended shard.</text>
+    <text x="355" y="549" class="body">Its active weight stays old.</text>
+    <text x="355" y="579" class="fail">First failure · worker</text>
+
+    <rect x="646" y="474" width="286" height="123" rx="11" class="fault"/>
+    <text x="664" y="502" class="head">Request version is stale</text>
+    <text x="664" y="528" class="body">Both ranks load the intended bytes.</text>
+    <text x="664" y="549" class="body">Actor expects v4. Request shows v3.</text>
+    <text x="664" y="579" class="fail">First failure · requests</text>
+  </g>
+
+  <g id="passing-controls">
+    <rect x="28" y="617" width="904" height="54" rx="10" class="pass"/>
+    <text x="46" y="643" class="head">Healthy and repaired controls</text>
+    <text x="303" y="643" class="body">Both rank checks and the shared engine check pass.</text>
+    <text x="46" y="661" class="ok">A pass requires both rank results and the engine result.</text>
+  </g>
+
+  <text x="28" y="702" class="mini">Scope: one BF16 parameter on one TP2 engine. Broader model, precision and training coverage requires separate evidence.</text>
+</svg>

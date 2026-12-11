@@ -1,27 +1,33 @@
-# A stale BF16 shard under a fresh rollout version
+# Locate an Ascend TP2 rollout update fault
 
-An isolated vLLM-Ascend engine ran a small randomly initialized Qwen2 model on two Ascend 950DT devices. The actor published `lm_head.weight` through native NPU IPC. In the fault case the sender used an older checkpoint shard for TP rank 1. The worker loaded the bytes it received, and the first request carried the new version across all three generated tokens. Only the per-rank checksum join exposed the stale payload.
+The first request can report a fresh version while one rank still uses stale weights. It can also report an old version while both ranks use the intended weights. RunCheck checks the actor's intended bytes, the sent shard and the active weight on each TP rank. It checks the native request version spans once at the shared engine.
 
-The JSON files project the observed actor, payload, and active-weight digests into rank-local records. One engine-level record preserves the original request ID, generated token count, and native version spans. The update IDs and ordinal fields identify the case and collection order in the projection. [Provenance](provenance.json) records the runtime and source receipt hashes.
+![Two rank-local checksum chains and the shared engine's request version record feed one RunCheck report.](../../docs/ascend-tp2-boundaries.svg)
+
+An isolated vLLM-Ascend engine ran a randomly initialized two-layer Qwen2 model on two Ascend 950DT devices. The canary updated one BF16 parameter, `lm_head.weight`, through native NPU IPC. It ran a healthy update, three controlled faults and a repair.
+
+| Device case | Actor version | Native request | RunCheck boundary | CI exit |
+| --- | --- | --- | --- | --- |
+| Healthy | `v1` | `v1` | Both rank checks and the request check pass. | 0 |
+| Sender transmits an old TP1 shard | `v2` | `v2` | TP1 fails at `transfer`. The worker holds the bytes it received. | 10 |
+| TP1 skips loading the correct shard | `v3` | `v3` | TP1 fails at `worker`. The receiver observed the intended bytes. | 10 |
+| The engine retains the old request version | `v4` | `v3` | The engine fails at `requests`. Both ranks hold the intended bytes. | 10 |
+| Repaired | `v4` | `v4` | Both rank checks and the request check pass. | 0 |
+
+The sender and worker faults caused the same maximum absolute logprob difference of 0.619852 across seven fixed prompt positions. The request-version fault and the repair both matched the healthy fixed-position logprobs, generated token IDs, and generated-token logprobs exactly. The device canary measured those values. The CPU replay is scoped to the saved digests and native version spans.
 
 ## Replay from an installed development wheel
 
-Run these commands with the case directory as the current folder. This replay needs Python and the candidate wheel. It uses the archived records to check the selected parameter and first request.
+Run these commands from the case directory with the development wheel installed. The three fault commands return exit code 10 by design.
 
 ```sh
 rl-runcheck diagnose --format text --exit-policy ci vllm-weight-update-group healthy.spec.json healthy.evidence.json
 rl-runcheck diagnose --format text --exit-policy ci vllm-weight-update-group stale-rank1.spec.json stale-rank1.evidence.json
+rl-runcheck diagnose --format text --exit-policy ci vllm-weight-update-group worker-skipped-rank1.spec.json worker-skipped-rank1.evidence.json
+rl-runcheck diagnose --format text --exit-policy ci vllm-weight-update-group stale-request.spec.json stale-request.evidence.json
 rl-runcheck diagnose --format text --exit-policy ci vllm-weight-update-group repaired.spec.json repaired.evidence.json
 ```
 
-| Case | Expected CLI verdict | CI exit |
-| --- | --- | --- |
-| Healthy | Both declared ranks and the engine request agree. | 0 |
-| Stale rank 1 | TP rank 1 fails at `transfer`. The engine request version check passes. | 10 |
-| Repaired | Both declared ranks and the engine request agree. | 0 |
-| Missing rank | The wheel check removes rank 1 from the repaired receipt. Coverage remains incomplete. | 20 |
-| Cross-update | The wheel check substitutes the healthy rank 1 record into the repaired update without changing its identity. The CLI refuses the mixed receipt even though the weight bytes match. | 2 |
-| Worker omission control | The wheel check gives rank 1 the intended sent digest and retains the older active digest. Only `worker` fails. This is a derived offline control. | 10 |
-| Stale request control | The wheel check retains the repaired weight digests and gives the engine request an older version span. Both ranks pass and `requests` fails. This is a derived offline control. | 10 |
+The release verifier also constructs two offline controls. Removing TP1's receipt returns 20 for incomplete evidence. Copying TP1's healthy receipt into the repaired update returns 2 for a foreign update, even when the tensor bytes match.
 
-The device canary also measured a maximum absolute logprob shift of 0.61985 across seven fixed prompt positions, with exact recovery on repair. That measurement is recorded in the provenance. This CLI replay checks checksums and native generated-token version spans. The device experiment covers one BF16 parameter on one TP2 engine.
+[Provenance](provenance.json) records the runtime versions, source record hashes and published fields. Rank records use the caller's declared update version. The engine record preserves the independently observed native version spans. This development case is separate from the published RC2 archive.

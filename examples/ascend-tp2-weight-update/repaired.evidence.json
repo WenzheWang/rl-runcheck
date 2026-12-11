@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "run_id": "ascend-950dt-bf16-tp2-canary",
+  "run_id": "ascend-950dt-bf16-tp2-boundaries",
   "update_id": "repaired",
   "ranks": {
     "dp0:pp0:pcp0:tp0": {
@@ -8,7 +8,7 @@
       "actor": {
         "worker_id": "dp0:pp0:pcp0:tp0",
         "update_id": "repaired",
-        "policy_version": "v3",
+        "policy_version": "v4",
         "sequence": 1,
         "checksums": {
           "dp0:pp0:pcp0:tp0:lm_head.weight": "3c6871d36f238e4859c08f7d03f7fa52d9f0006eb488b147b3c407bf74e20771"
@@ -17,7 +17,7 @@
       "transfer": {
         "worker_id": "dp0:pp0:pcp0:tp0",
         "update_id": "repaired",
-        "policy_version": "v3",
+        "policy_version": "v4",
         "sequence": 2,
         "checksums": {
           "dp0:pp0:pcp0:tp0:lm_head.weight": "3c6871d36f238e4859c08f7d03f7fa52d9f0006eb488b147b3c407bf74e20771"
@@ -26,7 +26,7 @@
       "worker": {
         "worker_id": "dp0:pp0:pcp0:tp0",
         "update_id": "repaired",
-        "policy_version": "v3",
+        "policy_version": "v4",
         "sequence": 3,
         "response": {
           "checksums": {
@@ -41,7 +41,7 @@
       "actor": {
         "worker_id": "dp0:pp0:pcp0:tp1",
         "update_id": "repaired",
-        "policy_version": "v3",
+        "policy_version": "v4",
         "sequence": 1,
         "checksums": {
           "dp0:pp0:pcp0:tp1:lm_head.weight": "1d1930faa6e6d609ab82d259fe2f4c1bfa119129eb842699d50bb21f432f768a"
@@ -50,7 +50,7 @@
       "transfer": {
         "worker_id": "dp0:pp0:pcp0:tp1",
         "update_id": "repaired",
-        "policy_version": "v3",
+        "policy_version": "v4",
         "sequence": 2,
         "checksums": {
           "dp0:pp0:pcp0:tp1:lm_head.weight": "1d1930faa6e6d609ab82d259fe2f4c1bfa119129eb842699d50bb21f432f768a"
@@ -59,7 +59,7 @@
       "worker": {
         "worker_id": "dp0:pp0:pcp0:tp1",
         "update_id": "repaired",
-        "policy_version": "v3",
+        "policy_version": "v4",
         "sequence": 3,
         "response": {
           "checksums": {
@@ -78,7 +78,7 @@
       "token_count": 3,
       "weight_versions": [
         {
-          "version": "v3",
+          "version": "v4",
           "start": 0,
           "end": 3
         }

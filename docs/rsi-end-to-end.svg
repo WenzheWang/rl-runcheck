@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">An RL update and the evidence it leaves</title>
-  <desc id="desc">A synchronous RL loop links generation, scoring and advantages, optimizer commit, weight loading, and generation with the new policy. Receipts identify the point of failure and support independent retesting. Synthetic receipts exercise GRPO and PPO evidence replay. Native low-precision RL and checkpoint restore need separate evidence.</desc>
+  <desc id="desc">A synchronous RL loop links generation, scoring and advantages, optimizer commit, weight loading, and generation with the new policy. Receipts identify the point of failure and support independent retesting. Current public evidence includes CPU replay and controlled native BF16 IPC device cases on A800 and Ascend. Full-model or low-precision RL, longer runs, and reuse need separate evidence.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
       <path d="M0 0 10 5 0 10Z" fill="#536171"/>
@@ -106,7 +106,7 @@
   <g id="evidence-scope">
     <rect x="48" y="744" width="1344" height="53" rx="7" fill="#f8eeed"/>
     <text x="68" y="776" class="label accent">PREVIEW SCOPE</text>
-    <text x="259" y="776" class="body">CPU preview · GRPO and PPO evidence replay with synthetic receipts.</text>
-    <text x="815" y="776" class="body">Pending · native low-precision RL and cross-scenario policy reuse.</text>
+    <text x="259" y="776" class="body">CPU replay · controlled A800 and Ascend BF16 native IPC.</text>
+    <text x="815" y="776" class="body">Separate · full-model, low-precision RL, longer runs, or reuse.</text>
   </g>
 </svg>
