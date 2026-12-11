@@ -14,7 +14,7 @@ Request adapter diagnostics check the registered IDs, the scheduled request and 
 
 For a versioned adapter receipt, the experiment owner pins the artifact and expected weight digest to a declared engine layout. The collector records the scheduled artifact separately from the weights in the GPU slot used by the request. The checker can then distinguish a wrong artifact, a routing failure and stale weights under an unchanged adapter ID. [Same-ID reload controls](../examples/vllm-request-adapter/README.md#same-id-adapter-reload)
 
-An in-flight receipt records the original request artifact and the planned adapter version for each generated token. RunCheck checks prefill and decode separately and binds the GPU weight digest to the slot used by each forward. The report identifies the first mismatch or missing token and retains each sampled token ID and logprob. [In-flight controls and replay](../examples/vllm-request-adapter/README.md#same-id-reload-during-decode)
+An in-flight receipt records the original request artifact and the planned adapter version for each generated token. RunCheck checks prefill and decode separately and binds the GPU weight digest to the slot used by each forward. The report identifies the first mismatch or missing token and retains each sampled token ID and logprob. The [async keep case](../examples/vllm-request-adapter/README.md#async-keep-across-a-same-id-update) extends this boundary across a paused old request and a newly queued request under one adapter ID. [Earlier between-step controls](../examples/vllm-request-adapter/README.md#same-id-reload-during-decode)
 
 | Handoff | Deliverable | Current integration scope |
 |---|---|---|
@@ -72,7 +72,9 @@ The scope pins the run, component, rank, update sequence, runtime, layout and in
 
 RunCheck reports `matches_previous_derived` when the active derived bytes differ from the cold load and match the declared earlier observation. The check uses byte equality and reports its first failed or missing boundary. [Captured stale and repaired controls](kimi-k3-kda-derived.md#replay-the-device-receipts-offline)
 
-For a TP2 model-level comparison, keep the KDA readback per rank and match each live update to a separate cold checkpoint. The engine supplies the policy-version spans and token scores used for the request-level comparison. The [Kimi K3 TP2 case](kimi-k3-kda-derived.md#two-native-tp2-ipc-updates) shows both scopes and includes a CPU replay of the resulting receipts.
+For a TP2 model-level comparison, keep the KDA readback per rank and match each live update to a separate cold checkpoint. The engine supplies the policy-version spans and token scores used for the request-level comparison. The [Kimi K3 TP2 case](kimi-k3-kda-derived.md#two-native-tp2-ipc-updates) establishes healthy native IPC updates. Its [single-rank omission](kimi-k3-kda-derived.md#controlled-omission-on-one-tp2-rank) shows why a complete C request-version span cannot establish that every packed KDA buffer changed to C. Rank-tagged source and packed digests locate the fault; a deterministic engine response digest corroborates the fixed-prompt output difference.
+
+Both hardware case bundles include nested normal CLI receipts. From the source distribution, `python scripts/verify_release_wheel.py --wheel WHEEL --out NEW_DIRECTORY` replays those receipts offline through the installed wheel. Its checks cover the declared async adapter requests, all six scoped KDA rank/layer components per arm, and missing-evidence outcomes. They do not imply whole-model or undeclared-rank coverage.
 
 ### Reviewed diagnostic selection
 

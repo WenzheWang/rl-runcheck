@@ -57,3 +57,18 @@ rl-runcheck diagnose --exit-policy ci request-adapter-stream examples/vllm-reque
 ```
 
 The first command exits 10 and identifies token index 2. The second exits 0. Removing the observed token tail at index 2 while preserving the plan exits 20 at `token_coverage`. Run `capture_inflight.py ASSETS OUTPUT_DIR` to regenerate the receipts using the setup above, `VLLM_DISABLE_REQUEST_ID_RANDOMIZATION=1` and `VLLM_ENABLE_V1_MULTIPROCESSING=0`. Use the normalized checkpoint bindings and a pinned token plan when importing a report. The scope covers one request at a time on TP1 and the declared q_proj LoRA tensors.
+
+## Async keep across a same-ID update
+
+The [async keep case bundle](async-keep.json) records a separate A800 experiment on vLLM 0.33.0 V2, BF16 TP1, Qwen2.5-0.5B-Instruct and a rank-8 PiSSA adapter. In both B-update arms, scheduling paused with `keep` after four generated tokens of the old request, preserving its KV cache. The same-ID update was acknowledged, the new request was queued, and scheduling resumed. The old request had 32 forced tokens and the new request had five. The fixed-A control paused after six old tokens, and fixed B paused after four.
+
+| Arm | Old request, 32 tokens | New request, 5 tokens |
+| --- | --- | --- |
+| Fixed A | A throughout | A throughout |
+| Fixed B | B throughout | B throughout |
+| Ordinary same-ID add of B | A for four, then A for 28 | A for all five, despite a scheduled B artifact |
+| In-place load of B | A for four, then B for 28 | B for all five |
+
+The GPU-slot digest covers the 48 targeted q_proj LoRA A/B matrices on each observed forward. Both update calls were acknowledged, but the ordinary add left A active. The new request's logprobs matched fixed A under the ordinary add and fixed B under the in-place load. The old request's suffix changed after the in-place load; its retained A KV cache means that suffix is not equivalent to a cold-B request. RunCheck locates the ordinary-add mismatch at `worker_adapter_weights`: generated token 5 of the old request and token 1 of the new request, using one-based token numbers. Removing required execution evidence returns exit 20 under `--exit-policy ci`.
+
+The bundle contains the controls and nested normal `request-adapter-stream` receipts. To replay them from an installed wheel using the repository's release verifier, run `python scripts/verify_release_wheel.py --wheel WHEEL --out NEW_DIRECTORY` from this source distribution. The verifier extracts the nested receipts and invokes `rl-runcheck diagnose --exit-policy ci request-adapter-stream` offline. This case covers isolated async scheduling, the declared adapter tensors and these fixed trajectories; it does not establish behavior for multiple concurrent updates or a training launcher.
