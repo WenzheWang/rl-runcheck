@@ -21,5 +21,7 @@ rl-runcheck diagnose --format text --exit-policy ci vllm-weight-update-group rep
 | Repaired | Both declared ranks and the engine request agree. | 0 |
 | Missing rank | The wheel check removes rank 1 from the repaired receipt. Coverage remains incomplete. | 20 |
 | Cross-update | The wheel check substitutes the healthy rank 1 record into the repaired update without changing its identity. The CLI refuses the mixed receipt even though the weight bytes match. | 2 |
+| Worker omission control | The wheel check gives rank 1 the intended sent digest and retains the older active digest. Only `worker` fails. This is a derived offline control. | 10 |
+| Stale request control | The wheel check retains the repaired weight digests and gives the engine request an older version span. Both ranks pass and `requests` fails. This is a derived offline control. | 10 |
 
 The device canary also measured a maximum absolute logprob shift of 0.61985 across seven fixed prompt positions, with exact recovery on repair. That measurement is recorded in the provenance. This CLI replay checks checksums and native generated-token version spans. The device experiment covers one BF16 parameter on one TP2 engine.
