@@ -18,6 +18,7 @@ import venv
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
+KIMI_KDA = ROOT / "examples/kimi-k3-kda"
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -128,6 +129,27 @@ def _verify_group_report(case, result, report):
             raise RuntimeError(f"{case}: unexpected diagnosis at {rank}")
 
 
+def _derived_state_cases(work: Path):
+    stale = KIMI_KDA / "stale.json"
+    repaired = KIMI_KDA / "repaired.json"
+    missing = json.loads(repaired.read_text(encoding="utf-8"))
+    del missing["active"]["digests"]["derived_weight_sha256"]
+    missing_path = work / "kda-missing-derived.json"
+    missing_path.write_text(json.dumps(missing), encoding="utf-8")
+
+    foreign = json.loads(repaired.read_text(encoding="utf-8"))
+    foreign["active"]["scope"]["update"] -= 1
+    foreign_path = work / "kda-foreign-update.json"
+    foreign_path.write_text(json.dumps(foreign), encoding="utf-8")
+    return [
+        ("kda_stale", ["derived-state", stale], "matches_previous_derived", True, 10, "blocked", "derived_state"),
+        ("kda_repaired", ["derived-state", repaired], None, True, 0, "worker_observed", None),
+        ("kda_missing_derived", ["derived-state", missing_path], "missing_evidence", True, 20,
+         "awaiting_evidence", "derived_state"),
+        ("kda_foreign_update", ["derived-state", foreign_path], "foreign", True, 2, None, None),
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", required=True, type=Path,
@@ -159,6 +181,7 @@ def main() -> None:
                      "release": platform.release(), "machine": platform.machine()},
         "public_receipt": {"path": str(PUBLIC_RECEIPT.relative_to(ROOT)), "sha256": _sha256(PUBLIC_RECEIPT)},
         "ascend_tp2_receipts": {path.name: _sha256(path) for path in sorted(ASCEND_TP2.glob("*.json"))},
+        "kimi_kda_receipts": {path.name: _sha256(path) for path in sorted(KIMI_KDA.glob("*.json"))},
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -225,6 +248,7 @@ def main() -> None:
             cases = [(name, ["bf16-reload", receipt, "--case", case], case, ci_policy, code, status, boundary)
                      for name, receipt, case, ci_policy, code, status, boundary in cases]
             cases += _ascend_cases(work)
+            cases += _derived_state_cases(work)
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -267,6 +291,12 @@ def main() -> None:
                     )
                 if arguments[0] == "vllm-weight-update-group":
                     _verify_group_report(case, result, report)
+                elif arguments[0] == "derived-state":
+                    if case == "foreign":
+                        if report is not None or "foreign update" not in result.stderr:
+                            raise RuntimeError("KDA foreign evidence was not rejected on update identity")
+                    elif report is None or report["reason"] != case:
+                        raise RuntimeError(f"{name}: unexpected derived-state diagnosis")
                 elif report is not None and (report.get("evidence_mode"), report.get("score_check_scope")) != (
                     "archived_receipt", "fixed_token_presence_and_finiteness",
                 ):

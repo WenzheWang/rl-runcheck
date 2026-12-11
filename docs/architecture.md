@@ -6,7 +6,7 @@
 
 The launcher collector publishes immutable records. `diagnose capture` selects a job and update from those records and reuses the same checks as explicit launch inspection. The terminal audit adds Slurm accounting. [Capture and inspection flow](launcher-evidence-flow.svg) · [Directory and status contract](launcher-update-capture.md#diagnose-a-saved-directory)
 
-Launch, rollout weight, text worker, and diffusion LoRA evidence produce the same read-only diagnostic record. Rollout diagnostics compare each declared rank and report how much of the synchronized update was observed. An optional text forward experiment compares stock and matched scoring under a pinned profile and saves the paired result. The reviewed choice requires a current operator decision for that exact comparison.
+Launch, rollout weight, derived state, text worker and diffusion LoRA evidence produce the same read-only diagnostic record. Rollout diagnostics compare each declared rank and report how much of the synchronized update was observed. A component diagnosis checks the active source parameter, packed buffer and fixed-input output against a scoped cold load. An optional text forward experiment compares stock and matched scoring under a pinned profile and saves the paired result. The reviewed choice requires a current operator decision for that exact comparison.
 
 An independent evaluator can freeze probes for held-out and target checks. The owner decides whether to submit a retest or reuse a probe after reviewing quality and cost. [Detailed policy review flow](rsi-diagnostic-architecture.svg) · [End-to-end RL workflow](rl-rsi-end-to-end.md) · [Supported evidence and platforms](compatibility.md)
 
@@ -57,6 +57,16 @@ For a synchronized update with rank-local request observations, use `python -m r
 The group result reports declared, observed and missing ranks alongside each observed rank's last verified stage and next check. A missing rank leaves coverage incomplete. A demonstrated mismatch blocks the update even if another rank has no receipt. A malformed or foreign receipt invalidates the group. A pass covers the selected parameters and request observations on the declared ranks. Extend capture separately for async token-version ranges, derived buffers, LoRA and quantization scales.
 
 When TP ranks share one logical engine output, use `rl-runcheck diagnose vllm-weight-update-group SPEC EVIDENCE` with group `schema_version: 2`. The spec declares `first_requests` at engine scope. Each nested v1 rank spec keeps `first_requests` empty, and its evidence keeps `requests` empty. Group evidence adds `engine_requests`, with each request bound to the update and carrying its `request_id`, collector `sequence`, `token_count`, and native `weight_versions`. The spans must cover the generated tokens in order. The report keeps rank-local checksum results and the engine's request result separate. [Ascend TP2 case](../examples/ascend-tp2-weight-update/README.md)
+
+### Audit an active derived buffer
+
+Use `rl-runcheck diagnose derived-state RECEIPT` when a backend transforms a source parameter into a packed tensor used by an operator. A `derived-state-receipt/v1` contains a target scope and optional `cold_reference`, `active` and `previous` observations. Collect the reference from a separate cold load of the target update. Each observation carries the scope and any collected SHA-256 digests for the source weight, derived buffer and output on one fixed input.
+
+The scope pins the run, component, rank, update sequence, runtime, layout and input. The reference and active measurements must match all scope fields. An optional earlier observation must match the same context and have a smaller update sequence. Each observation identifies its retained capture by SHA-256 and a record name within that capture. RunCheck rejects reuse of the same observation across roles. The collector is responsible for verifying those references and establishing that the reference came from a separate cold load.
+
+RunCheck reports `matches_previous_derived` when the active derived bytes differ from the cold load and match the declared earlier observation. The check uses byte equality and reports its first failed or missing boundary. [Captured stale and repaired controls](kimi-k3-kda-derived.md#replay-the-device-receipts-offline)
+
+For a TP2 model-level comparison, keep the KDA readback per rank and match each live update to a separate cold checkpoint. The engine supplies the policy-version spans and token scores used for the request-level comparison. The [Kimi K3 TP2 case](kimi-k3-kda-derived.md#two-native-tp2-ipc-updates) shows both scopes and includes a CPU replay of the resulting receipts.
 
 ### Reviewed diagnostic selection
 

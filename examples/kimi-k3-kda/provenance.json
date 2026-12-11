@@ -1,0 +1,41 @@
+{
+  "schema": "kimi-k3-kda-capture-provenance/v1",
+  "date": "2026-12-11",
+  "capture_scope": "One native KDA component on 950DT using generated tensors",
+  "capture_sha256": "2703c00cc57cf842130d563971dfbdc12d6e0c4e0e00a0eebdd0eecc5362e9e4",
+  "probe_sha256": "fdbe9a7d89d3a4f2ff184cb724ff679c3843b1943f06031bb0d0c78256ec32e6",
+  "runtime": {
+    "device": "Ascend 950DT",
+    "torch_npu": "2.10.0.post7",
+    "implementation_sha256": "36689e6e8d6069fa59fa16f43fbdbd3a08d527b992b7c8cb6fb89de2e3a43ef0",
+    "consumer": "native"
+  },
+  "layout": {
+    "source_shape": [
+      384,
+      1,
+      4
+    ],
+    "source_dtype": "float32",
+    "derived_shape": [
+      4,
+      384
+    ],
+    "derived_dtype": "bfloat16",
+    "input_shape": [
+      8,
+      384
+    ],
+    "input_dtype": "bfloat16"
+  },
+  "input_bytes": "Contiguous little-endian bfloat16 values i % 7 + 1 for i = 0..3071",
+  "case_sources": {
+    "stale": "updated_source_stale_derived",
+    "repaired": "repacked_b",
+    "cold_reference": "cold_b",
+    "previous": "baseline_a"
+  },
+  "stale_output_max_abs_difference": 5.7734375,
+  "repack_exact_cold_b": true,
+  "repack_preserved_derived_address": true
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "kimi-k3-tp2-ipc-provenance/v1",
+  "capture_sha256": "2b1c382584392db3874c2f6bbc2839d16f8e7e4b1450ba08f751281df2faef01",
+  "public_receipt_sha256": "40c01ac7080bc12676dc1751702a6a060c21d7919ca897e7af7352fd155fa27b",
+  "date": "2026-12-11",
+  "device": "Ascend950DT",
+  "tensor_parallel_ranks": 2,
+  "model": "moonshotai/Kimi-K3",
+  "model_assets_repository": "ModelScope",
+  "model_assets_revision": "2eb18524a268f2f87849b2a74a6a2adea50108b0",
+  "model_config_sha256": "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213",
+  "vllm_core_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "vllm_ascend_python_commit": "f5aee58dfef7eb6236a7d7a6a6cf422e73396b56",
+  "vllm_ascend_source_archive_sha256": "31b48f6ea4a70fd9e93d6ae804bc7bf85eabb43a08e4f88821090cca0769e3bf",
+  "vllm_ascend_kda_hook_sha256": "5407c74126d9ba6d72d8432383d4e9d152747bd6da61984a5c330eea6bf30ec8",
+  "vllm_ascend_extension_sha256": "8348f54e2b3504b96beb181076501d973b3c732db0e5f8830129f87f61d18754",
+  "container_image_digest": "sha256:0b2a9f710c504cdb2a1dcbef20231265cbbd8039e16647afdc5208e1a4b54a4a",
+  "container_seconds": 232.736,
+  "console_exit_code": 0
+}
