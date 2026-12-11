@@ -1,0 +1,33 @@
+{
+  "schema_version": 2,
+  "run_id": "ascend-950dt-bf16-tp2-boundaries",
+  "update_id": "worker-skipped-rank1",
+  "ranks": {
+    "dp0:pp0:pcp0:tp0": {
+      "worker_id": "dp0:pp0:pcp0:tp0",
+      "update_id": "worker-skipped-rank1",
+      "policy_version": "v3",
+      "schema_version": 1,
+      "rank": "dp0:pp0:pcp0:tp0",
+      "parameters": [
+        "lm_head.weight"
+      ],
+      "first_requests": []
+    },
+    "dp0:pp0:pcp0:tp1": {
+      "worker_id": "dp0:pp0:pcp0:tp1",
+      "update_id": "worker-skipped-rank1",
+      "policy_version": "v3",
+      "schema_version": 1,
+      "rank": "dp0:pp0:pcp0:tp1",
+      "parameters": [
+        "lm_head.weight"
+      ],
+      "first_requests": []
+    }
+  },
+  "policy_version": "v3",
+  "first_requests": [
+    "worker-skipped-rank1-first"
+  ]
+}

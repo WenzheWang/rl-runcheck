@@ -2,7 +2,7 @@
 
 **The first release helps engineers choose a model, locate evidence gaps, and decide whether to test at target scale within a limited compute budget.** Establish a BF16 baseline, choose a small model or the target conditions for the fault, locate the discrepancy, and compare one change. The package includes synthetic development cases and offline checks of compatible receipts. Users provide native execution evidence separately. [Compatibility and evidence](compatibility.md)
 
-![Run evidence flows through RL RunCheck for import, diagnosis, and measurement before an evaluator and owner decide what to retest](rl-run-overview.svg)
+![The framework captures rollout observations, RunCheck audits the saved records, and the engineer chooses the next check.](rl-run-overview.svg)
 
 The overview shows how saved receipts and scheduler records become a diagnostic result and a cost comparison. The evaluator controls held-out evidence, and the experiment owner decides whether to retest the target or reuse a probe.
 

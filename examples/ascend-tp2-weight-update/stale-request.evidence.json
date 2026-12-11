@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "run_id": "ascend-950dt-bf16-tp2-boundaries",
+  "update_id": "stale-request",
+  "ranks": {
+    "dp0:pp0:pcp0:tp0": {
+      "schema_version": 1,
+      "actor": {
+        "worker_id": "dp0:pp0:pcp0:tp0",
+        "update_id": "stale-request",
+        "policy_version": "v4",
+        "sequence": 1,
+        "checksums": {
+          "dp0:pp0:pcp0:tp0:lm_head.weight": "3c6871d36f238e4859c08f7d03f7fa52d9f0006eb488b147b3c407bf74e20771"
+        }
+      },
+      "transfer": {
+        "worker_id": "dp0:pp0:pcp0:tp0",
+        "update_id": "stale-request",
+        "policy_version": "v4",
+        "sequence": 2,
+        "checksums": {
+          "dp0:pp0:pcp0:tp0:lm_head.weight": "3c6871d36f238e4859c08f7d03f7fa52d9f0006eb488b147b3c407bf74e20771"
+        }
+      },
+      "worker": {
+        "worker_id": "dp0:pp0:pcp0:tp0",
+        "update_id": "stale-request",
+        "policy_version": "v4",
+        "sequence": 3,
+        "response": {
+          "checksums": {
+            "dp0:pp0:pcp0:tp0:lm_head.weight": "3c6871d36f238e4859c08f7d03f7fa52d9f0006eb488b147b3c407bf74e20771"
+          }
+        }
+      },
+      "requests": []
+    },
+    "dp0:pp0:pcp0:tp1": {
+      "schema_version": 1,
+      "actor": {
+        "worker_id": "dp0:pp0:pcp0:tp1",
+        "update_id": "stale-request",
+        "policy_version": "v4",
+        "sequence": 1,
+        "checksums": {
+          "dp0:pp0:pcp0:tp1:lm_head.weight": "1d1930faa6e6d609ab82d259fe2f4c1bfa119129eb842699d50bb21f432f768a"
+        }
+      },
+      "transfer": {
+        "worker_id": "dp0:pp0:pcp0:tp1",
+        "update_id": "stale-request",
+        "policy_version": "v4",
+        "sequence": 2,
+        "checksums": {
+          "dp0:pp0:pcp0:tp1:lm_head.weight": "1d1930faa6e6d609ab82d259fe2f4c1bfa119129eb842699d50bb21f432f768a"
+        }
+      },
+      "worker": {
+        "worker_id": "dp0:pp0:pcp0:tp1",
+        "update_id": "stale-request",
+        "policy_version": "v4",
+        "sequence": 3,
+        "response": {
+          "checksums": {
+            "dp0:pp0:pcp0:tp1:lm_head.weight": "1d1930faa6e6d609ab82d259fe2f4c1bfa119129eb842699d50bb21f432f768a"
+          }
+        }
+      },
+      "requests": []
+    }
+  },
+  "engine_requests": [
+    {
+      "update_id": "stale-request",
+      "request_id": "stale-request-first",
+      "sequence": 4,
+      "token_count": 3,
+      "weight_versions": [
+        {
+          "version": "v3",
+          "start": 0,
+          "end": 3
+        }
+      ]
+    }
+  ]
+}

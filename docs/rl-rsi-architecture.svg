@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1090" viewBox="0 0 1440 1090" role="img" aria-labelledby="diagram-title diagram-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1090" viewBox="0 0 1440 1090" lang="en" role="img" aria-labelledby="diagram-title diagram-desc">
   <title id="diagram-title">RL RunCheck ownership and handoffs</title>
-  <desc id="diagram-desc">The experiment owner approves and submits a pinned run. The training framework owns model state and executes rollout, reward, updates, and weight publication. Adapters bind raw observations and accounting records to the same run. RL RunCheck recomputes checks from those receipts. A candidate that passes development checks goes to a separate evaluator for a one-time held-out decision before target retesting. The owner controls further runs and adoption. Missing evidence and failed checks return to the owner. Slime recovery integration is planned. This preview ships synthetic checks.</desc>
+  <desc id="diagram-desc">The experiment owner approves and submits a pinned run. The training framework owns model state and executes rollout, reward, updates, and weight publication. Adapters bind raw observations and accounting records to the same run. RL RunCheck recomputes checks from those receipts. A candidate that passes development checks goes to a separate evaluator for a one-time held-out decision before target retesting. The owner controls further runs and adoption. Missing evidence and failed checks return to the owner. Slime recovery integration is planned. Current public evidence includes CPU replay and controlled native BF16 IPC device cases on A800 and Ascend. Full-model or low-precision RL, longer runs, and reuse need separate evidence.</desc>
   <defs>
     <style>
       text { font-family: "Arial", sans-serif; fill: #24282e; }
@@ -134,5 +134,5 @@
     <path d="M52 789 H31 M52 971 H31 V237 H61" class="return" marker-end="url(#back)"/>
     <text x="66" y="1023" class="return-text">Feed missed faults, regressions, and candidate recipes into the next run.</text>
   </g>
-  <text x="66" y="1056" class="muted">The preview ships synthetic checks. Native readback, late faults, cross-device behavior, and long-run quality need target evidence.</text>
+  <text x="66" y="1056" class="muted">Evidence: CPU replay and public controlled A800 and Ascend BF16 native IPC cases. Full-model or low-precision RL, longer runs, and reuse remain separate.</text>
 </svg>
