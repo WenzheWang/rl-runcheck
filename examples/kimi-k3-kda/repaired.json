@@ -1,0 +1,72 @@
+{
+  "schema": "derived-state-receipt/v1",
+  "target": {
+    "run_id": "ascend-kimi-k3-kda-bf16-component",
+    "component": "kimi_k3.kda.conv1d",
+    "rank": 0,
+    "update": 1,
+    "runtime_sha256": "cda3e04a982fac6c7c15b6f848934902902c6444431f18ad00b411f4d73f0527",
+    "layout_sha256": "7229ec6a557923b18ae17b69d2c89e15c59b987d9bc074c270ff43dfe7c56318",
+    "input_sha256": "ceaa144c0d84185b225047e9327a8cf16638d0b5126d01a1bc310be0a3501f42"
+  },
+  "cold_reference": {
+    "scope": {
+      "run_id": "ascend-kimi-k3-kda-bf16-component",
+      "component": "kimi_k3.kda.conv1d",
+      "rank": 0,
+      "update": 1,
+      "runtime_sha256": "cda3e04a982fac6c7c15b6f848934902902c6444431f18ad00b411f4d73f0527",
+      "layout_sha256": "7229ec6a557923b18ae17b69d2c89e15c59b987d9bc074c270ff43dfe7c56318",
+      "input_sha256": "ceaa144c0d84185b225047e9327a8cf16638d0b5126d01a1bc310be0a3501f42"
+    },
+    "origin": {
+      "capture_sha256": "2703c00cc57cf842130d563971dfbdc12d6e0c4e0e00a0eebdd0eecc5362e9e4",
+      "observation": "cold_b"
+    },
+    "digests": {
+      "source_weight_sha256": "2a7d07ce7feac98a18f3fc26babaa18382b93ecd8d813e80ea7fa58952eb3b42",
+      "derived_weight_sha256": "39ccd608a2ccb9b6971cdcf04f836d5a6fbf49d44d79aff6806bb7c3695ff108",
+      "output_sha256": "2d13fe26b0668827a0ab8e7afbc2080d9e994d76dc90d48f54e4f2f5782c4f97"
+    }
+  },
+  "active": {
+    "scope": {
+      "run_id": "ascend-kimi-k3-kda-bf16-component",
+      "component": "kimi_k3.kda.conv1d",
+      "rank": 0,
+      "update": 1,
+      "runtime_sha256": "cda3e04a982fac6c7c15b6f848934902902c6444431f18ad00b411f4d73f0527",
+      "layout_sha256": "7229ec6a557923b18ae17b69d2c89e15c59b987d9bc074c270ff43dfe7c56318",
+      "input_sha256": "ceaa144c0d84185b225047e9327a8cf16638d0b5126d01a1bc310be0a3501f42"
+    },
+    "origin": {
+      "capture_sha256": "2703c00cc57cf842130d563971dfbdc12d6e0c4e0e00a0eebdd0eecc5362e9e4",
+      "observation": "repacked_b"
+    },
+    "digests": {
+      "source_weight_sha256": "2a7d07ce7feac98a18f3fc26babaa18382b93ecd8d813e80ea7fa58952eb3b42",
+      "derived_weight_sha256": "39ccd608a2ccb9b6971cdcf04f836d5a6fbf49d44d79aff6806bb7c3695ff108",
+      "output_sha256": "2d13fe26b0668827a0ab8e7afbc2080d9e994d76dc90d48f54e4f2f5782c4f97"
+    }
+  },
+  "previous": {
+    "scope": {
+      "run_id": "ascend-kimi-k3-kda-bf16-component",
+      "component": "kimi_k3.kda.conv1d",
+      "rank": 0,
+      "update": 0,
+      "runtime_sha256": "cda3e04a982fac6c7c15b6f848934902902c6444431f18ad00b411f4d73f0527",
+      "layout_sha256": "7229ec6a557923b18ae17b69d2c89e15c59b987d9bc074c270ff43dfe7c56318",
+      "input_sha256": "ceaa144c0d84185b225047e9327a8cf16638d0b5126d01a1bc310be0a3501f42"
+    },
+    "origin": {
+      "capture_sha256": "2703c00cc57cf842130d563971dfbdc12d6e0c4e0e00a0eebdd0eecc5362e9e4",
+      "observation": "baseline_a"
+    },
+    "digests": {
+      "source_weight_sha256": "a9b662fa4bcc8f371ebfcaaa8c7b72325f591a09468a617d66b4df6e9fc4ffe9",
+      "derived_weight_sha256": "8f2863a17040d7716626561059256ce9970a272a4aa77312511197c016b0abc1",
+      "output_sha256": "e0dd94ff11975cb9e5f2df4830507778b2d73a0fae79674cd9b228f9f464007f"
+    }
+  }
+}

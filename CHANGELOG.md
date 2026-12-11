@@ -4,6 +4,7 @@ Use the [preview release history](docs/releases.md) to find the matching commit,
 
 ## Unreleased
 
+- Use `diagnose derived-state` to separate a source-weight mismatch from stale packed weights or a fixed-input output mismatch. The Kimi K3 KDA case includes stale and repaired Ascend component receipts.
 - Replay five captured cases from an Ascend 950DT BF16 TP2 canary. The recorded faults distinguish a stale sent shard, an omitted worker load, and a stale native request version with correct active weights.
 - Audit a saved launcher attempt as one report, including its replay references, captured rollout updates, and the Slurm parent allocation even when the launcher failed before writing a capture.
 - Diagnose each arm of the recorded BF16 publication case with `rl-runcheck diagnose bf16-reload`, using the same report and next-action fields as other evidence inputs.

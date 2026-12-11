@@ -9,6 +9,7 @@ import re
 
 from .bf16_reload import CASES as BF16_RELOAD_CASES, inspect as inspect_bf16_reload
 from .contracts import ContractError, load_json_with_sha256, nonempty, object_keys, string_list
+from .derived_state import audit as audit_derived_state
 from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
@@ -388,6 +389,36 @@ def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> d
     return result
 
 
+def derived_state_evidence(receipt_path: Path) -> dict:
+    """Project a fixed-input component comparison into the diagnostic record."""
+    receipt, receipt_sha = load_json_with_sha256(receipt_path)
+    verified, stage, reason = audit_derived_state(receipt)
+    target = receipt["target"]
+    if reason is None:
+        status, action, kind = "worker_observed", "none", None
+        detail = "Source weight, derived buffer and fixed-input output match the scoped cold load."
+    elif reason == "missing_evidence":
+        status, action, kind = "awaiting_evidence", "collect_stage_evidence", "missing_evidence"
+        detail = f"Collect both active and cold-reference digests for {stage}."
+    else:
+        status, action, kind = "blocked", "inspect_failed_check", "failed_check"
+        detail = {
+            "worker": "Check the source parameter loaded for this update before checking derived state.",
+            "derived_state": "Check whether the update refreshed the derived buffer used by the kernel.",
+            "fixed_input_output": "Trace the kernel on the same input and check its other execution state.",
+        }[stage]
+        if reason == "matches_previous_derived":
+            detail = "The active derived bytes match the earlier update. Check the refresh hook for this component."
+    result = _result("derived_state", {"receipt": receipt_sha}, status, action, detail,
+                     run_id=target["run_id"], last_verified_stage=verified[-1] if verified else None,
+                     boundary={"stage": stage, "kind": kind} if stage is not None else None)
+    result.update(target=target, reason=reason,
+                  observation_origins={name: receipt[name]["origin"]
+                                       for name in ("cold_reference", "active", "previous")
+                                       if name in receipt})
+    return result
+
+
 def _digest(value, where):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
         raise ContractError(f"{where}: expected lowercase SHA-256")
@@ -546,6 +577,8 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     vllm_group = commands.add_parser("vllm-weight-update-group", help="check declared vLLM rank coverage for one update")
     vllm_group.add_argument("spec", type=Path)
     vllm_group.add_argument("evidence", type=Path)
+    derived = commands.add_parser("derived-state", help="check active derived weights against a scoped cold load")
+    derived.add_argument("receipt", type=Path)
 
 
 def diagnose(args: argparse.Namespace) -> dict:
@@ -565,6 +598,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return vllm_weight_update_evidence(args.spec, args.evidence)
     if args.adapter == "vllm-weight-update-group":
         return vllm_weight_update_group_evidence(args.spec, args.evidence)
+    if args.adapter == "derived-state":
+        return derived_state_evidence(args.receipt)
     return diffusion_evidence(args.receipt)
 
 
