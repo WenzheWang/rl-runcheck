@@ -15,6 +15,7 @@ from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from .request_adapter import audit as audit_request_adapter
+from .resumed_update import audit as audit_resumed_update, STAGES as RESUME_STAGES
 from .adapter_stream import audit as audit_adapter_stream
 from .vllm_weight_check import audit as audit_vllm_weight_update, validate_spec as validate_vllm_spec
 
@@ -623,6 +624,26 @@ def adapter_stream_evidence(receipt_path: Path) -> dict:
     return result
 
 
+def resumed_update_evidence(receipt_path: Path) -> dict:
+    """Project one captured resumed optimizer update into diagnostic schema v1."""
+    receipt, receipt_sha = load_json_with_sha256(receipt_path)
+    stage, kind, detail, summary = audit_resumed_update(receipt)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    last = RESUME_STAGES[RESUME_STAGES.index(stage) - 1] if stage and stage != RESUME_STAGES[0] else None
+    if stage is None:
+        last = RESUME_STAGES[-1]
+    result = _result("resumed_update", {"receipt": receipt_sha}, status, action, detail,
+                     run_id=receipt["run_id"], last_verified_stage=last,
+                     boundary={"stage": stage, "kind": kind} if stage else None)
+    result["scope"] = "one DP rank and one optimizer minibatch; opaque field aliases, no raw tensors"
+    result["resumed_update"] = summary
+    return result
+
+
 def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
     if include_format:
         parser.add_argument("--format", choices=("json", "text"), default="json")
@@ -663,6 +684,8 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     request_adapter.add_argument("receipt", type=Path)
     adapter_stream = commands.add_parser("request-adapter-stream", help="check an in-flight LoRA token stream")
     adapter_stream.add_argument("receipt", type=Path)
+    resumed_update = commands.add_parser("resume-update", help="check one resumed GRPO or PPO optimizer update")
+    resumed_update.add_argument("receipt", type=Path)
 
 
 def diagnose(args: argparse.Namespace) -> dict:
@@ -688,6 +711,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return request_adapter_evidence(args.receipt)
     if args.adapter == "request-adapter-stream":
         return adapter_stream_evidence(args.receipt)
+    if args.adapter == "resume-update":
+        return resumed_update_evidence(args.receipt)
     return diffusion_evidence(args.receipt)
 
 
@@ -701,6 +726,9 @@ def render_text(result: dict) -> str:
     if result["adapter"] == "request_adapter":
         lines.insert(0, f"Update {result['update_id']}, request {result['request_id']}, rank {result['worker_rank']}")
         lines.extend(f"{stage}: {status}" for stage, status in result["stage_checks"].items())
+    if result["adapter"] == "resumed_update":
+        update = result["resumed_update"]
+        lines.insert(0, f"Resumed {update['algorithm'].upper()} update {update['checkpoint_step']} → {update['step']} ({result['run_id']})")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

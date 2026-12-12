@@ -1,0 +1,1979 @@
+{
+  "schema": "resume-update/v1",
+  "run_id": "a800-ppo-resume50",
+  "algorithm": "ppo",
+  "plan": {
+    "checkpoint_step": 50,
+    "checkpoint_id": "ppo-checkpoint-1",
+    "groups": [
+      "ppo-group-1",
+      "ppo-group-2",
+      "ppo-group-3",
+      "ppo-group-4",
+      "ppo-group-5",
+      "ppo-group-6",
+      "ppo-group-7",
+      "ppo-group-8"
+    ],
+    "samples_per_group": 4
+  },
+  "restore": {
+    "step": 50,
+    "checkpoint_id": "ppo-checkpoint-1",
+    "dataloader": true,
+    "roles": {
+      "actor": {
+        "model": true,
+        "optimizer": true,
+        "rng": true,
+        "scheduler_step": 50
+      },
+      "critic": {
+        "model": true,
+        "optimizer": true,
+        "rng": true,
+        "scheduler_step": 50
+      }
+    }
+  },
+  "rollout": [
+    {
+      "id": "ppo-sample-1",
+      "group": "ppo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-2",
+      "group": "ppo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-3",
+      "group": "ppo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-4",
+      "group": "ppo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-5",
+      "group": "ppo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-6",
+      "group": "ppo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-7",
+      "group": "ppo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-8",
+      "group": "ppo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-9",
+      "group": "ppo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-10",
+      "group": "ppo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-11",
+      "group": "ppo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-12",
+      "group": "ppo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-13",
+      "group": "ppo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-14",
+      "group": "ppo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-15",
+      "group": "ppo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-16",
+      "group": "ppo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-17",
+      "group": "ppo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-18",
+      "group": "ppo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-19",
+      "group": "ppo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-20",
+      "group": "ppo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-21",
+      "group": "ppo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-22",
+      "group": "ppo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-23",
+      "group": "ppo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-24",
+      "group": "ppo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-25",
+      "group": "ppo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-26",
+      "group": "ppo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-27",
+      "group": "ppo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-28",
+      "group": "ppo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-29",
+      "group": "ppo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-30",
+      "group": "ppo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-31",
+      "group": "ppo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "ppo-sample-32",
+      "group": "ppo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    }
+  ],
+  "dispatch": {
+    "actor": [
+      {
+        "trajectory": "ppo-trajectory-1",
+        "mask": "ppo-mask-1",
+        "active_tokens": 71,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-1",
+          "advantages": "ppo-advantages-1"
+        },
+        "id": "ppo-sample-1"
+      },
+      {
+        "trajectory": "ppo-trajectory-2",
+        "mask": "ppo-mask-2",
+        "active_tokens": 80,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-2",
+          "advantages": "ppo-advantages-2"
+        },
+        "id": "ppo-sample-2"
+      },
+      {
+        "trajectory": "ppo-trajectory-3",
+        "mask": "ppo-mask-3",
+        "active_tokens": 83,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-3",
+          "advantages": "ppo-advantages-3"
+        },
+        "id": "ppo-sample-3"
+      },
+      {
+        "trajectory": "ppo-trajectory-4",
+        "mask": "ppo-mask-4",
+        "active_tokens": 85,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-4",
+          "advantages": "ppo-advantages-4"
+        },
+        "id": "ppo-sample-4"
+      },
+      {
+        "trajectory": "ppo-trajectory-5",
+        "mask": "ppo-mask-5",
+        "active_tokens": 86,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-5",
+          "advantages": "ppo-advantages-5"
+        },
+        "id": "ppo-sample-5"
+      },
+      {
+        "trajectory": "ppo-trajectory-6",
+        "mask": "ppo-mask-6",
+        "active_tokens": 88,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-6",
+          "advantages": "ppo-advantages-6"
+        },
+        "id": "ppo-sample-6"
+      },
+      {
+        "trajectory": "ppo-trajectory-7",
+        "mask": "ppo-mask-7",
+        "active_tokens": 89,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-7",
+          "advantages": "ppo-advantages-7"
+        },
+        "id": "ppo-sample-7"
+      },
+      {
+        "trajectory": "ppo-trajectory-8",
+        "mask": "ppo-mask-8",
+        "active_tokens": 91,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-8",
+          "advantages": "ppo-advantages-8"
+        },
+        "id": "ppo-sample-8"
+      },
+      {
+        "trajectory": "ppo-trajectory-9",
+        "mask": "ppo-mask-9",
+        "active_tokens": 92,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-9",
+          "advantages": "ppo-advantages-9"
+        },
+        "id": "ppo-sample-9"
+      },
+      {
+        "trajectory": "ppo-trajectory-10",
+        "mask": "ppo-mask-10",
+        "active_tokens": 93,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-10",
+          "advantages": "ppo-advantages-10"
+        },
+        "id": "ppo-sample-10"
+      },
+      {
+        "trajectory": "ppo-trajectory-11",
+        "mask": "ppo-mask-11",
+        "active_tokens": 95,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-11",
+          "advantages": "ppo-advantages-11"
+        },
+        "id": "ppo-sample-11"
+      },
+      {
+        "trajectory": "ppo-trajectory-12",
+        "mask": "ppo-mask-12",
+        "active_tokens": 96,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-12",
+          "advantages": "ppo-advantages-12"
+        },
+        "id": "ppo-sample-12"
+      },
+      {
+        "trajectory": "ppo-trajectory-13",
+        "mask": "ppo-mask-13",
+        "active_tokens": 101,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-13",
+          "advantages": "ppo-advantages-13"
+        },
+        "id": "ppo-sample-13"
+      },
+      {
+        "trajectory": "ppo-trajectory-14",
+        "mask": "ppo-mask-14",
+        "active_tokens": 102,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-14",
+          "advantages": "ppo-advantages-14"
+        },
+        "id": "ppo-sample-14"
+      },
+      {
+        "trajectory": "ppo-trajectory-15",
+        "mask": "ppo-mask-15",
+        "active_tokens": 107,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-15",
+          "advantages": "ppo-advantages-15"
+        },
+        "id": "ppo-sample-15"
+      },
+      {
+        "trajectory": "ppo-trajectory-16",
+        "mask": "ppo-mask-16",
+        "active_tokens": 112,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-16",
+          "advantages": "ppo-advantages-16"
+        },
+        "id": "ppo-sample-16"
+      },
+      {
+        "trajectory": "ppo-trajectory-17",
+        "mask": "ppo-mask-17",
+        "active_tokens": 113,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-17",
+          "advantages": "ppo-advantages-17"
+        },
+        "id": "ppo-sample-17"
+      },
+      {
+        "trajectory": "ppo-trajectory-18",
+        "mask": "ppo-mask-18",
+        "active_tokens": 115,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-18",
+          "advantages": "ppo-advantages-18"
+        },
+        "id": "ppo-sample-18"
+      },
+      {
+        "trajectory": "ppo-trajectory-19",
+        "mask": "ppo-mask-19",
+        "active_tokens": 123,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-19",
+          "advantages": "ppo-advantages-19"
+        },
+        "id": "ppo-sample-19"
+      },
+      {
+        "trajectory": "ppo-trajectory-20",
+        "mask": "ppo-mask-20",
+        "active_tokens": 121,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-20",
+          "advantages": "ppo-advantages-20"
+        },
+        "id": "ppo-sample-20"
+      },
+      {
+        "trajectory": "ppo-trajectory-21",
+        "mask": "ppo-mask-21",
+        "active_tokens": 124,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-21",
+          "advantages": "ppo-advantages-21"
+        },
+        "id": "ppo-sample-21"
+      },
+      {
+        "trajectory": "ppo-trajectory-22",
+        "mask": "ppo-mask-22",
+        "active_tokens": 131,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-22",
+          "advantages": "ppo-advantages-22"
+        },
+        "id": "ppo-sample-22"
+      },
+      {
+        "trajectory": "ppo-trajectory-23",
+        "mask": "ppo-mask-23",
+        "active_tokens": 135,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-23",
+          "advantages": "ppo-advantages-23"
+        },
+        "id": "ppo-sample-23"
+      },
+      {
+        "trajectory": "ppo-trajectory-24",
+        "mask": "ppo-mask-24",
+        "active_tokens": 139,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-24",
+          "advantages": "ppo-advantages-24"
+        },
+        "id": "ppo-sample-24"
+      },
+      {
+        "trajectory": "ppo-trajectory-25",
+        "mask": "ppo-mask-25",
+        "active_tokens": 149,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-25",
+          "advantages": "ppo-advantages-25"
+        },
+        "id": "ppo-sample-25"
+      },
+      {
+        "trajectory": "ppo-trajectory-26",
+        "mask": "ppo-mask-26",
+        "active_tokens": 152,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-26",
+          "advantages": "ppo-advantages-26"
+        },
+        "id": "ppo-sample-26"
+      },
+      {
+        "trajectory": "ppo-trajectory-27",
+        "mask": "ppo-mask-27",
+        "active_tokens": 155,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-27",
+          "advantages": "ppo-advantages-27"
+        },
+        "id": "ppo-sample-27"
+      },
+      {
+        "trajectory": "ppo-trajectory-28",
+        "mask": "ppo-mask-28",
+        "active_tokens": 178,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-28",
+          "advantages": "ppo-advantages-28"
+        },
+        "id": "ppo-sample-28"
+      },
+      {
+        "trajectory": "ppo-trajectory-29",
+        "mask": "ppo-mask-29",
+        "active_tokens": 185,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-29",
+          "advantages": "ppo-advantages-29"
+        },
+        "id": "ppo-sample-29"
+      },
+      {
+        "trajectory": "ppo-trajectory-30",
+        "mask": "ppo-mask-30",
+        "active_tokens": 194,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-30",
+          "advantages": "ppo-advantages-30"
+        },
+        "id": "ppo-sample-30"
+      },
+      {
+        "trajectory": "ppo-trajectory-31",
+        "mask": "ppo-mask-31",
+        "active_tokens": 205,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-31",
+          "advantages": "ppo-advantages-31"
+        },
+        "id": "ppo-sample-31"
+      },
+      {
+        "trajectory": "ppo-trajectory-32",
+        "mask": "ppo-mask-32",
+        "active_tokens": 219,
+        "fields": {
+          "old_log_probs": "ppo-old_log_probs-32",
+          "advantages": "ppo-advantages-32"
+        },
+        "id": "ppo-sample-32"
+      }
+    ],
+    "critic": [
+      {
+        "trajectory": "ppo-trajectory-1",
+        "mask": "ppo-mask-1",
+        "active_tokens": 71,
+        "fields": {
+          "returns": "ppo-returns-1",
+          "values": "ppo-values-1"
+        },
+        "id": "ppo-sample-1"
+      },
+      {
+        "trajectory": "ppo-trajectory-2",
+        "mask": "ppo-mask-2",
+        "active_tokens": 80,
+        "fields": {
+          "returns": "ppo-returns-2",
+          "values": "ppo-values-2"
+        },
+        "id": "ppo-sample-2"
+      },
+      {
+        "trajectory": "ppo-trajectory-3",
+        "mask": "ppo-mask-3",
+        "active_tokens": 83,
+        "fields": {
+          "returns": "ppo-returns-3",
+          "values": "ppo-values-3"
+        },
+        "id": "ppo-sample-3"
+      },
+      {
+        "trajectory": "ppo-trajectory-4",
+        "mask": "ppo-mask-4",
+        "active_tokens": 85,
+        "fields": {
+          "returns": "ppo-returns-4",
+          "values": "ppo-values-4"
+        },
+        "id": "ppo-sample-4"
+      },
+      {
+        "trajectory": "ppo-trajectory-5",
+        "mask": "ppo-mask-5",
+        "active_tokens": 86,
+        "fields": {
+          "returns": "ppo-returns-5",
+          "values": "ppo-values-5"
+        },
+        "id": "ppo-sample-5"
+      },
+      {
+        "trajectory": "ppo-trajectory-6",
+        "mask": "ppo-mask-6",
+        "active_tokens": 88,
+        "fields": {
+          "returns": "ppo-returns-6",
+          "values": "ppo-values-6"
+        },
+        "id": "ppo-sample-6"
+      },
+      {
+        "trajectory": "ppo-trajectory-7",
+        "mask": "ppo-mask-7",
+        "active_tokens": 89,
+        "fields": {
+          "returns": "ppo-returns-7",
+          "values": "ppo-values-7"
+        },
+        "id": "ppo-sample-7"
+      },
+      {
+        "trajectory": "ppo-trajectory-8",
+        "mask": "ppo-mask-8",
+        "active_tokens": 91,
+        "fields": {
+          "returns": "ppo-returns-8",
+          "values": "ppo-values-8"
+        },
+        "id": "ppo-sample-8"
+      },
+      {
+        "trajectory": "ppo-trajectory-9",
+        "mask": "ppo-mask-9",
+        "active_tokens": 92,
+        "fields": {
+          "returns": "ppo-returns-9",
+          "values": "ppo-values-9"
+        },
+        "id": "ppo-sample-9"
+      },
+      {
+        "trajectory": "ppo-trajectory-10",
+        "mask": "ppo-mask-10",
+        "active_tokens": 93,
+        "fields": {
+          "returns": "ppo-returns-10",
+          "values": "ppo-values-10"
+        },
+        "id": "ppo-sample-10"
+      },
+      {
+        "trajectory": "ppo-trajectory-11",
+        "mask": "ppo-mask-11",
+        "active_tokens": 95,
+        "fields": {
+          "returns": "ppo-returns-11",
+          "values": "ppo-values-11"
+        },
+        "id": "ppo-sample-11"
+      },
+      {
+        "trajectory": "ppo-trajectory-12",
+        "mask": "ppo-mask-12",
+        "active_tokens": 96,
+        "fields": {
+          "returns": "ppo-returns-12",
+          "values": "ppo-values-12"
+        },
+        "id": "ppo-sample-12"
+      },
+      {
+        "trajectory": "ppo-trajectory-13",
+        "mask": "ppo-mask-13",
+        "active_tokens": 101,
+        "fields": {
+          "returns": "ppo-returns-13",
+          "values": "ppo-values-13"
+        },
+        "id": "ppo-sample-13"
+      },
+      {
+        "trajectory": "ppo-trajectory-14",
+        "mask": "ppo-mask-14",
+        "active_tokens": 102,
+        "fields": {
+          "returns": "ppo-returns-14",
+          "values": "ppo-values-14"
+        },
+        "id": "ppo-sample-14"
+      },
+      {
+        "trajectory": "ppo-trajectory-15",
+        "mask": "ppo-mask-15",
+        "active_tokens": 107,
+        "fields": {
+          "returns": "ppo-returns-15",
+          "values": "ppo-values-15"
+        },
+        "id": "ppo-sample-15"
+      },
+      {
+        "trajectory": "ppo-trajectory-16",
+        "mask": "ppo-mask-16",
+        "active_tokens": 112,
+        "fields": {
+          "returns": "ppo-returns-16",
+          "values": "ppo-values-16"
+        },
+        "id": "ppo-sample-16"
+      },
+      {
+        "trajectory": "ppo-trajectory-17",
+        "mask": "ppo-mask-17",
+        "active_tokens": 113,
+        "fields": {
+          "returns": "ppo-returns-17",
+          "values": "ppo-values-17"
+        },
+        "id": "ppo-sample-17"
+      },
+      {
+        "trajectory": "ppo-trajectory-18",
+        "mask": "ppo-mask-18",
+        "active_tokens": 115,
+        "fields": {
+          "returns": "ppo-returns-18",
+          "values": "ppo-values-18"
+        },
+        "id": "ppo-sample-18"
+      },
+      {
+        "trajectory": "ppo-trajectory-19",
+        "mask": "ppo-mask-19",
+        "active_tokens": 123,
+        "fields": {
+          "returns": "ppo-returns-19",
+          "values": "ppo-values-19"
+        },
+        "id": "ppo-sample-19"
+      },
+      {
+        "trajectory": "ppo-trajectory-20",
+        "mask": "ppo-mask-20",
+        "active_tokens": 121,
+        "fields": {
+          "returns": "ppo-returns-20",
+          "values": "ppo-values-20"
+        },
+        "id": "ppo-sample-20"
+      },
+      {
+        "trajectory": "ppo-trajectory-21",
+        "mask": "ppo-mask-21",
+        "active_tokens": 124,
+        "fields": {
+          "returns": "ppo-returns-21",
+          "values": "ppo-values-21"
+        },
+        "id": "ppo-sample-21"
+      },
+      {
+        "trajectory": "ppo-trajectory-22",
+        "mask": "ppo-mask-22",
+        "active_tokens": 131,
+        "fields": {
+          "returns": "ppo-returns-22",
+          "values": "ppo-values-22"
+        },
+        "id": "ppo-sample-22"
+      },
+      {
+        "trajectory": "ppo-trajectory-23",
+        "mask": "ppo-mask-23",
+        "active_tokens": 135,
+        "fields": {
+          "returns": "ppo-returns-23",
+          "values": "ppo-values-23"
+        },
+        "id": "ppo-sample-23"
+      },
+      {
+        "trajectory": "ppo-trajectory-24",
+        "mask": "ppo-mask-24",
+        "active_tokens": 139,
+        "fields": {
+          "returns": "ppo-returns-24",
+          "values": "ppo-values-24"
+        },
+        "id": "ppo-sample-24"
+      },
+      {
+        "trajectory": "ppo-trajectory-25",
+        "mask": "ppo-mask-25",
+        "active_tokens": 149,
+        "fields": {
+          "returns": "ppo-returns-25",
+          "values": "ppo-values-25"
+        },
+        "id": "ppo-sample-25"
+      },
+      {
+        "trajectory": "ppo-trajectory-26",
+        "mask": "ppo-mask-26",
+        "active_tokens": 152,
+        "fields": {
+          "returns": "ppo-returns-26",
+          "values": "ppo-values-26"
+        },
+        "id": "ppo-sample-26"
+      },
+      {
+        "trajectory": "ppo-trajectory-27",
+        "mask": "ppo-mask-27",
+        "active_tokens": 155,
+        "fields": {
+          "returns": "ppo-returns-27",
+          "values": "ppo-values-27"
+        },
+        "id": "ppo-sample-27"
+      },
+      {
+        "trajectory": "ppo-trajectory-28",
+        "mask": "ppo-mask-28",
+        "active_tokens": 178,
+        "fields": {
+          "returns": "ppo-returns-28",
+          "values": "ppo-values-28"
+        },
+        "id": "ppo-sample-28"
+      },
+      {
+        "trajectory": "ppo-trajectory-29",
+        "mask": "ppo-mask-29",
+        "active_tokens": 185,
+        "fields": {
+          "returns": "ppo-returns-29",
+          "values": "ppo-values-29"
+        },
+        "id": "ppo-sample-29"
+      },
+      {
+        "trajectory": "ppo-trajectory-30",
+        "mask": "ppo-mask-30",
+        "active_tokens": 194,
+        "fields": {
+          "returns": "ppo-returns-30",
+          "values": "ppo-values-30"
+        },
+        "id": "ppo-sample-30"
+      },
+      {
+        "trajectory": "ppo-trajectory-31",
+        "mask": "ppo-mask-31",
+        "active_tokens": 205,
+        "fields": {
+          "returns": "ppo-returns-31",
+          "values": "ppo-values-31"
+        },
+        "id": "ppo-sample-31"
+      },
+      {
+        "trajectory": "ppo-trajectory-32",
+        "mask": "ppo-mask-32",
+        "active_tokens": 219,
+        "fields": {
+          "returns": "ppo-returns-32",
+          "values": "ppo-values-32"
+        },
+        "id": "ppo-sample-32"
+      }
+    ]
+  },
+  "worker": {
+    "actor": [
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-1",
+            "mask": "ppo-mask-1",
+            "active_tokens": 71,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-1",
+              "advantages": "ppo-advantages-1"
+            },
+            "loss_mask": "ppo-mask-1"
+          },
+          {
+            "trajectory": "ppo-trajectory-2",
+            "mask": "ppo-mask-2",
+            "active_tokens": 80,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-2",
+              "advantages": "ppo-advantages-2"
+            },
+            "loss_mask": "ppo-mask-2"
+          },
+          {
+            "trajectory": "ppo-trajectory-3",
+            "mask": "ppo-mask-3",
+            "active_tokens": 83,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-3",
+              "advantages": "ppo-advantages-3"
+            },
+            "loss_mask": "ppo-mask-3"
+          },
+          {
+            "trajectory": "ppo-trajectory-4",
+            "mask": "ppo-mask-4",
+            "active_tokens": 85,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-4",
+              "advantages": "ppo-advantages-4"
+            },
+            "loss_mask": "ppo-mask-4"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-5",
+            "mask": "ppo-mask-5",
+            "active_tokens": 86,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-5",
+              "advantages": "ppo-advantages-5"
+            },
+            "loss_mask": "ppo-mask-5"
+          },
+          {
+            "trajectory": "ppo-trajectory-6",
+            "mask": "ppo-mask-6",
+            "active_tokens": 88,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-6",
+              "advantages": "ppo-advantages-6"
+            },
+            "loss_mask": "ppo-mask-6"
+          },
+          {
+            "trajectory": "ppo-trajectory-7",
+            "mask": "ppo-mask-7",
+            "active_tokens": 89,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-7",
+              "advantages": "ppo-advantages-7"
+            },
+            "loss_mask": "ppo-mask-7"
+          },
+          {
+            "trajectory": "ppo-trajectory-8",
+            "mask": "ppo-mask-8",
+            "active_tokens": 91,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-8",
+              "advantages": "ppo-advantages-8"
+            },
+            "loss_mask": "ppo-mask-8"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-9",
+            "mask": "ppo-mask-9",
+            "active_tokens": 92,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-9",
+              "advantages": "ppo-advantages-9"
+            },
+            "loss_mask": "ppo-mask-9"
+          },
+          {
+            "trajectory": "ppo-trajectory-10",
+            "mask": "ppo-mask-10",
+            "active_tokens": 93,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-10",
+              "advantages": "ppo-advantages-10"
+            },
+            "loss_mask": "ppo-mask-10"
+          },
+          {
+            "trajectory": "ppo-trajectory-11",
+            "mask": "ppo-mask-11",
+            "active_tokens": 95,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-11",
+              "advantages": "ppo-advantages-11"
+            },
+            "loss_mask": "ppo-mask-11"
+          },
+          {
+            "trajectory": "ppo-trajectory-12",
+            "mask": "ppo-mask-12",
+            "active_tokens": 96,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-12",
+              "advantages": "ppo-advantages-12"
+            },
+            "loss_mask": "ppo-mask-12"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-13",
+            "mask": "ppo-mask-13",
+            "active_tokens": 101,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-13",
+              "advantages": "ppo-advantages-13"
+            },
+            "loss_mask": "ppo-mask-13"
+          },
+          {
+            "trajectory": "ppo-trajectory-14",
+            "mask": "ppo-mask-14",
+            "active_tokens": 102,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-14",
+              "advantages": "ppo-advantages-14"
+            },
+            "loss_mask": "ppo-mask-14"
+          },
+          {
+            "trajectory": "ppo-trajectory-15",
+            "mask": "ppo-mask-15",
+            "active_tokens": 107,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-15",
+              "advantages": "ppo-advantages-15"
+            },
+            "loss_mask": "ppo-mask-15"
+          },
+          {
+            "trajectory": "ppo-trajectory-16",
+            "mask": "ppo-mask-16",
+            "active_tokens": 112,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-16",
+              "advantages": "ppo-advantages-16"
+            },
+            "loss_mask": "ppo-mask-16"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-17",
+            "mask": "ppo-mask-17",
+            "active_tokens": 113,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-17",
+              "advantages": "ppo-advantages-17"
+            },
+            "loss_mask": "ppo-mask-17"
+          },
+          {
+            "trajectory": "ppo-trajectory-18",
+            "mask": "ppo-mask-18",
+            "active_tokens": 115,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-18",
+              "advantages": "ppo-advantages-18"
+            },
+            "loss_mask": "ppo-mask-18"
+          },
+          {
+            "trajectory": "ppo-trajectory-19",
+            "mask": "ppo-mask-19",
+            "active_tokens": 123,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-19",
+              "advantages": "ppo-advantages-19"
+            },
+            "loss_mask": "ppo-mask-19"
+          },
+          {
+            "trajectory": "ppo-trajectory-20",
+            "mask": "ppo-mask-20",
+            "active_tokens": 121,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-20",
+              "advantages": "ppo-advantages-20"
+            },
+            "loss_mask": "ppo-mask-20"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-21",
+            "mask": "ppo-mask-21",
+            "active_tokens": 124,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-21",
+              "advantages": "ppo-advantages-21"
+            },
+            "loss_mask": "ppo-mask-21"
+          },
+          {
+            "trajectory": "ppo-trajectory-22",
+            "mask": "ppo-mask-22",
+            "active_tokens": 131,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-22",
+              "advantages": "ppo-advantages-22"
+            },
+            "loss_mask": "ppo-mask-22"
+          },
+          {
+            "trajectory": "ppo-trajectory-23",
+            "mask": "ppo-mask-23",
+            "active_tokens": 135,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-23",
+              "advantages": "ppo-advantages-23"
+            },
+            "loss_mask": "ppo-mask-23"
+          },
+          {
+            "trajectory": "ppo-trajectory-24",
+            "mask": "ppo-mask-24",
+            "active_tokens": 139,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-24",
+              "advantages": "ppo-advantages-24"
+            },
+            "loss_mask": "ppo-mask-24"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-25",
+            "mask": "ppo-mask-25",
+            "active_tokens": 149,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-25",
+              "advantages": "ppo-advantages-25"
+            },
+            "loss_mask": "ppo-mask-25"
+          },
+          {
+            "trajectory": "ppo-trajectory-26",
+            "mask": "ppo-mask-26",
+            "active_tokens": 152,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-26",
+              "advantages": "ppo-advantages-26"
+            },
+            "loss_mask": "ppo-mask-26"
+          },
+          {
+            "trajectory": "ppo-trajectory-27",
+            "mask": "ppo-mask-27",
+            "active_tokens": 155,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-27",
+              "advantages": "ppo-advantages-27"
+            },
+            "loss_mask": "ppo-mask-27"
+          },
+          {
+            "trajectory": "ppo-trajectory-28",
+            "mask": "ppo-mask-28",
+            "active_tokens": 178,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-28",
+              "advantages": "ppo-advantages-28"
+            },
+            "loss_mask": "ppo-mask-28"
+          }
+        ]
+      },
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-29",
+            "mask": "ppo-mask-29",
+            "active_tokens": 185,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-29",
+              "advantages": "ppo-advantages-29"
+            },
+            "loss_mask": "ppo-mask-29"
+          },
+          {
+            "trajectory": "ppo-trajectory-30",
+            "mask": "ppo-mask-30",
+            "active_tokens": 194,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-30",
+              "advantages": "ppo-advantages-30"
+            },
+            "loss_mask": "ppo-mask-30"
+          },
+          {
+            "trajectory": "ppo-trajectory-31",
+            "mask": "ppo-mask-31",
+            "active_tokens": 205,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-31",
+              "advantages": "ppo-advantages-31"
+            },
+            "loss_mask": "ppo-mask-31"
+          },
+          {
+            "trajectory": "ppo-trajectory-32",
+            "mask": "ppo-mask-32",
+            "active_tokens": 219,
+            "fields": {
+              "old_log_probs": "ppo-old_log_probs-32",
+              "advantages": "ppo-advantages-32"
+            },
+            "loss_mask": "ppo-mask-32"
+          }
+        ]
+      }
+    ],
+    "critic": [
+      {
+        "denominator": 3909,
+        "rows": [
+          {
+            "trajectory": "ppo-trajectory-1",
+            "mask": "ppo-mask-1",
+            "active_tokens": 71,
+            "fields": {
+              "returns": "ppo-returns-1",
+              "values": "ppo-values-1"
+            },
+            "loss_mask": "ppo-mask-1"
+          },
+          {
+            "trajectory": "ppo-trajectory-2",
+            "mask": "ppo-mask-2",
+            "active_tokens": 80,
+            "fields": {
+              "returns": "ppo-returns-2",
+              "values": "ppo-values-2"
+            },
+            "loss_mask": "ppo-mask-2"
+          },
+          {
+            "trajectory": "ppo-trajectory-3",
+            "mask": "ppo-mask-3",
+            "active_tokens": 83,
+            "fields": {
+              "returns": "ppo-returns-3",
+              "values": "ppo-values-3"
+            },
+            "loss_mask": "ppo-mask-3"
+          },
+          {
+            "trajectory": "ppo-trajectory-4",
+            "mask": "ppo-mask-4",
+            "active_tokens": 85,
+            "fields": {
+              "returns": "ppo-returns-4",
+              "values": "ppo-values-4"
+            },
+            "loss_mask": "ppo-mask-4"
+          },
+          {
+            "trajectory": "ppo-trajectory-5",
+            "mask": "ppo-mask-5",
+            "active_tokens": 86,
+            "fields": {
+              "returns": "ppo-returns-5",
+              "values": "ppo-values-5"
+            },
+            "loss_mask": "ppo-mask-5"
+          },
+          {
+            "trajectory": "ppo-trajectory-6",
+            "mask": "ppo-mask-6",
+            "active_tokens": 88,
+            "fields": {
+              "returns": "ppo-returns-6",
+              "values": "ppo-values-6"
+            },
+            "loss_mask": "ppo-mask-6"
+          },
+          {
+            "trajectory": "ppo-trajectory-7",
+            "mask": "ppo-mask-7",
+            "active_tokens": 89,
+            "fields": {
+              "returns": "ppo-returns-7",
+              "values": "ppo-values-7"
+            },
+            "loss_mask": "ppo-mask-7"
+          },
+          {
+            "trajectory": "ppo-trajectory-8",
+            "mask": "ppo-mask-8",
+            "active_tokens": 91,
+            "fields": {
+              "returns": "ppo-returns-8",
+              "values": "ppo-values-8"
+            },
+            "loss_mask": "ppo-mask-8"
+          },
+          {
+            "trajectory": "ppo-trajectory-9",
+            "mask": "ppo-mask-9",
+            "active_tokens": 92,
+            "fields": {
+              "returns": "ppo-returns-9",
+              "values": "ppo-values-9"
+            },
+            "loss_mask": "ppo-mask-9"
+          },
+          {
+            "trajectory": "ppo-trajectory-10",
+            "mask": "ppo-mask-10",
+            "active_tokens": 93,
+            "fields": {
+              "returns": "ppo-returns-10",
+              "values": "ppo-values-10"
+            },
+            "loss_mask": "ppo-mask-10"
+          },
+          {
+            "trajectory": "ppo-trajectory-11",
+            "mask": "ppo-mask-11",
+            "active_tokens": 95,
+            "fields": {
+              "returns": "ppo-returns-11",
+              "values": "ppo-values-11"
+            },
+            "loss_mask": "ppo-mask-11"
+          },
+          {
+            "trajectory": "ppo-trajectory-12",
+            "mask": "ppo-mask-12",
+            "active_tokens": 96,
+            "fields": {
+              "returns": "ppo-returns-12",
+              "values": "ppo-values-12"
+            },
+            "loss_mask": "ppo-mask-12"
+          },
+          {
+            "trajectory": "ppo-trajectory-13",
+            "mask": "ppo-mask-13",
+            "active_tokens": 101,
+            "fields": {
+              "returns": "ppo-returns-13",
+              "values": "ppo-values-13"
+            },
+            "loss_mask": "ppo-mask-13"
+          },
+          {
+            "trajectory": "ppo-trajectory-14",
+            "mask": "ppo-mask-14",
+            "active_tokens": 102,
+            "fields": {
+              "returns": "ppo-returns-14",
+              "values": "ppo-values-14"
+            },
+            "loss_mask": "ppo-mask-14"
+          },
+          {
+            "trajectory": "ppo-trajectory-15",
+            "mask": "ppo-mask-15",
+            "active_tokens": 107,
+            "fields": {
+              "returns": "ppo-returns-15",
+              "values": "ppo-values-15"
+            },
+            "loss_mask": "ppo-mask-15"
+          },
+          {
+            "trajectory": "ppo-trajectory-16",
+            "mask": "ppo-mask-16",
+            "active_tokens": 112,
+            "fields": {
+              "returns": "ppo-returns-16",
+              "values": "ppo-values-16"
+            },
+            "loss_mask": "ppo-mask-16"
+          },
+          {
+            "trajectory": "ppo-trajectory-17",
+            "mask": "ppo-mask-17",
+            "active_tokens": 113,
+            "fields": {
+              "returns": "ppo-returns-17",
+              "values": "ppo-values-17"
+            },
+            "loss_mask": "ppo-mask-17"
+          },
+          {
+            "trajectory": "ppo-trajectory-18",
+            "mask": "ppo-mask-18",
+            "active_tokens": 115,
+            "fields": {
+              "returns": "ppo-returns-18",
+              "values": "ppo-values-18"
+            },
+            "loss_mask": "ppo-mask-18"
+          },
+          {
+            "trajectory": "ppo-trajectory-19",
+            "mask": "ppo-mask-19",
+            "active_tokens": 123,
+            "fields": {
+              "returns": "ppo-returns-19",
+              "values": "ppo-values-19"
+            },
+            "loss_mask": "ppo-mask-19"
+          },
+          {
+            "trajectory": "ppo-trajectory-20",
+            "mask": "ppo-mask-20",
+            "active_tokens": 121,
+            "fields": {
+              "returns": "ppo-returns-20",
+              "values": "ppo-values-20"
+            },
+            "loss_mask": "ppo-mask-20"
+          },
+          {
+            "trajectory": "ppo-trajectory-21",
+            "mask": "ppo-mask-21",
+            "active_tokens": 124,
+            "fields": {
+              "returns": "ppo-returns-21",
+              "values": "ppo-values-21"
+            },
+            "loss_mask": "ppo-mask-21"
+          },
+          {
+            "trajectory": "ppo-trajectory-22",
+            "mask": "ppo-mask-22",
+            "active_tokens": 131,
+            "fields": {
+              "returns": "ppo-returns-22",
+              "values": "ppo-values-22"
+            },
+            "loss_mask": "ppo-mask-22"
+          },
+          {
+            "trajectory": "ppo-trajectory-23",
+            "mask": "ppo-mask-23",
+            "active_tokens": 135,
+            "fields": {
+              "returns": "ppo-returns-23",
+              "values": "ppo-values-23"
+            },
+            "loss_mask": "ppo-mask-23"
+          },
+          {
+            "trajectory": "ppo-trajectory-24",
+            "mask": "ppo-mask-24",
+            "active_tokens": 139,
+            "fields": {
+              "returns": "ppo-returns-24",
+              "values": "ppo-values-24"
+            },
+            "loss_mask": "ppo-mask-24"
+          },
+          {
+            "trajectory": "ppo-trajectory-25",
+            "mask": "ppo-mask-25",
+            "active_tokens": 149,
+            "fields": {
+              "returns": "ppo-returns-25",
+              "values": "ppo-values-25"
+            },
+            "loss_mask": "ppo-mask-25"
+          },
+          {
+            "trajectory": "ppo-trajectory-26",
+            "mask": "ppo-mask-26",
+            "active_tokens": 152,
+            "fields": {
+              "returns": "ppo-returns-26",
+              "values": "ppo-values-26"
+            },
+            "loss_mask": "ppo-mask-26"
+          },
+          {
+            "trajectory": "ppo-trajectory-27",
+            "mask": "ppo-mask-27",
+            "active_tokens": 155,
+            "fields": {
+              "returns": "ppo-returns-27",
+              "values": "ppo-values-27"
+            },
+            "loss_mask": "ppo-mask-27"
+          },
+          {
+            "trajectory": "ppo-trajectory-28",
+            "mask": "ppo-mask-28",
+            "active_tokens": 178,
+            "fields": {
+              "returns": "ppo-returns-28",
+              "values": "ppo-values-28"
+            },
+            "loss_mask": "ppo-mask-28"
+          },
+          {
+            "trajectory": "ppo-trajectory-29",
+            "mask": "ppo-mask-29",
+            "active_tokens": 185,
+            "fields": {
+              "returns": "ppo-returns-29",
+              "values": "ppo-values-29"
+            },
+            "loss_mask": "ppo-mask-29"
+          },
+          {
+            "trajectory": "ppo-trajectory-30",
+            "mask": "ppo-mask-30",
+            "active_tokens": 194,
+            "fields": {
+              "returns": "ppo-returns-30",
+              "values": "ppo-values-30"
+            },
+            "loss_mask": "ppo-mask-30"
+          },
+          {
+            "trajectory": "ppo-trajectory-31",
+            "mask": "ppo-mask-31",
+            "active_tokens": 205,
+            "fields": {
+              "returns": "ppo-returns-31",
+              "values": "ppo-values-31"
+            },
+            "loss_mask": "ppo-mask-31"
+          },
+          {
+            "trajectory": "ppo-trajectory-32",
+            "mask": "ppo-mask-32",
+            "active_tokens": 219,
+            "fields": {
+              "returns": "ppo-returns-32",
+              "values": "ppo-values-32"
+            },
+            "loss_mask": "ppo-mask-32"
+          }
+        ]
+      }
+    ]
+  },
+  "optimizer": {
+    "actor": {
+      "steps_before": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "steps_after": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ],
+      "changed_parameters": 8,
+      "grad_norm": 4.173242568969727
+    },
+    "critic": {
+      "steps_before": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "steps_after": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ],
+      "changed_parameters": 8,
+      "grad_norm": 17.034069061279297
+    }
+  },
+  "commit": {
+    "step": 51,
+    "sample_ids": [
+      "ppo-sample-1",
+      "ppo-sample-2",
+      "ppo-sample-3",
+      "ppo-sample-4",
+      "ppo-sample-5",
+      "ppo-sample-6",
+      "ppo-sample-7",
+      "ppo-sample-8",
+      "ppo-sample-9",
+      "ppo-sample-10",
+      "ppo-sample-11",
+      "ppo-sample-12",
+      "ppo-sample-13",
+      "ppo-sample-14",
+      "ppo-sample-15",
+      "ppo-sample-16",
+      "ppo-sample-17",
+      "ppo-sample-18",
+      "ppo-sample-19",
+      "ppo-sample-20",
+      "ppo-sample-21",
+      "ppo-sample-22",
+      "ppo-sample-23",
+      "ppo-sample-24",
+      "ppo-sample-25",
+      "ppo-sample-26",
+      "ppo-sample-27",
+      "ppo-sample-28",
+      "ppo-sample-29",
+      "ppo-sample-30",
+      "ppo-sample-31",
+      "ppo-sample-32"
+    ],
+    "usage": {
+      "ppo-sample-1": {
+        "response_length": 71,
+        "active_ranges": [
+          [
+            0,
+            71
+          ]
+        ],
+        "mask": "ppo-mask-1"
+      },
+      "ppo-sample-2": {
+        "response_length": 80,
+        "active_ranges": [
+          [
+            0,
+            80
+          ]
+        ],
+        "mask": "ppo-mask-2"
+      },
+      "ppo-sample-3": {
+        "response_length": 83,
+        "active_ranges": [
+          [
+            0,
+            83
+          ]
+        ],
+        "mask": "ppo-mask-3"
+      },
+      "ppo-sample-4": {
+        "response_length": 85,
+        "active_ranges": [
+          [
+            0,
+            85
+          ]
+        ],
+        "mask": "ppo-mask-4"
+      },
+      "ppo-sample-5": {
+        "response_length": 86,
+        "active_ranges": [
+          [
+            0,
+            86
+          ]
+        ],
+        "mask": "ppo-mask-5"
+      },
+      "ppo-sample-6": {
+        "response_length": 88,
+        "active_ranges": [
+          [
+            0,
+            88
+          ]
+        ],
+        "mask": "ppo-mask-6"
+      },
+      "ppo-sample-7": {
+        "response_length": 89,
+        "active_ranges": [
+          [
+            0,
+            89
+          ]
+        ],
+        "mask": "ppo-mask-7"
+      },
+      "ppo-sample-8": {
+        "response_length": 91,
+        "active_ranges": [
+          [
+            0,
+            91
+          ]
+        ],
+        "mask": "ppo-mask-8"
+      },
+      "ppo-sample-9": {
+        "response_length": 92,
+        "active_ranges": [
+          [
+            0,
+            92
+          ]
+        ],
+        "mask": "ppo-mask-9"
+      },
+      "ppo-sample-10": {
+        "response_length": 93,
+        "active_ranges": [
+          [
+            0,
+            93
+          ]
+        ],
+        "mask": "ppo-mask-10"
+      },
+      "ppo-sample-11": {
+        "response_length": 95,
+        "active_ranges": [
+          [
+            0,
+            95
+          ]
+        ],
+        "mask": "ppo-mask-11"
+      },
+      "ppo-sample-12": {
+        "response_length": 96,
+        "active_ranges": [
+          [
+            0,
+            96
+          ]
+        ],
+        "mask": "ppo-mask-12"
+      },
+      "ppo-sample-13": {
+        "response_length": 101,
+        "active_ranges": [
+          [
+            0,
+            101
+          ]
+        ],
+        "mask": "ppo-mask-13"
+      },
+      "ppo-sample-14": {
+        "response_length": 102,
+        "active_ranges": [
+          [
+            0,
+            102
+          ]
+        ],
+        "mask": "ppo-mask-14"
+      },
+      "ppo-sample-15": {
+        "response_length": 107,
+        "active_ranges": [
+          [
+            0,
+            107
+          ]
+        ],
+        "mask": "ppo-mask-15"
+      },
+      "ppo-sample-16": {
+        "response_length": 112,
+        "active_ranges": [
+          [
+            0,
+            112
+          ]
+        ],
+        "mask": "ppo-mask-16"
+      },
+      "ppo-sample-17": {
+        "response_length": 113,
+        "active_ranges": [
+          [
+            0,
+            113
+          ]
+        ],
+        "mask": "ppo-mask-17"
+      },
+      "ppo-sample-18": {
+        "response_length": 115,
+        "active_ranges": [
+          [
+            0,
+            115
+          ]
+        ],
+        "mask": "ppo-mask-18"
+      },
+      "ppo-sample-19": {
+        "response_length": 123,
+        "active_ranges": [
+          [
+            0,
+            123
+          ]
+        ],
+        "mask": "ppo-mask-19"
+      },
+      "ppo-sample-20": {
+        "response_length": 121,
+        "active_ranges": [
+          [
+            0,
+            121
+          ]
+        ],
+        "mask": "ppo-mask-20"
+      },
+      "ppo-sample-21": {
+        "response_length": 124,
+        "active_ranges": [
+          [
+            0,
+            124
+          ]
+        ],
+        "mask": "ppo-mask-21"
+      },
+      "ppo-sample-22": {
+        "response_length": 131,
+        "active_ranges": [
+          [
+            0,
+            131
+          ]
+        ],
+        "mask": "ppo-mask-22"
+      },
+      "ppo-sample-23": {
+        "response_length": 135,
+        "active_ranges": [
+          [
+            0,
+            135
+          ]
+        ],
+        "mask": "ppo-mask-23"
+      },
+      "ppo-sample-24": {
+        "response_length": 139,
+        "active_ranges": [
+          [
+            0,
+            139
+          ]
+        ],
+        "mask": "ppo-mask-24"
+      },
+      "ppo-sample-25": {
+        "response_length": 149,
+        "active_ranges": [
+          [
+            0,
+            149
+          ]
+        ],
+        "mask": "ppo-mask-25"
+      },
+      "ppo-sample-26": {
+        "response_length": 152,
+        "active_ranges": [
+          [
+            0,
+            152
+          ]
+        ],
+        "mask": "ppo-mask-26"
+      },
+      "ppo-sample-27": {
+        "response_length": 155,
+        "active_ranges": [
+          [
+            0,
+            155
+          ]
+        ],
+        "mask": "ppo-mask-27"
+      },
+      "ppo-sample-28": {
+        "response_length": 178,
+        "active_ranges": [
+          [
+            0,
+            178
+          ]
+        ],
+        "mask": "ppo-mask-28"
+      },
+      "ppo-sample-29": {
+        "response_length": 185,
+        "active_ranges": [
+          [
+            0,
+            185
+          ]
+        ],
+        "mask": "ppo-mask-29"
+      },
+      "ppo-sample-30": {
+        "response_length": 194,
+        "active_ranges": [
+          [
+            0,
+            194
+          ]
+        ],
+        "mask": "ppo-mask-30"
+      },
+      "ppo-sample-31": {
+        "response_length": 205,
+        "active_ranges": [
+          [
+            0,
+            205
+          ]
+        ],
+        "mask": "ppo-mask-31"
+      },
+      "ppo-sample-32": {
+        "response_length": 219,
+        "active_ranges": [
+          [
+            0,
+            219
+          ]
+        ],
+        "mask": "ppo-mask-32"
+      }
+    }
+  }
+}

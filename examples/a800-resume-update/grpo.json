@@ -1,0 +1,1364 @@
+{
+  "schema": "resume-update/v1",
+  "run_id": "a800-grpo-resume50",
+  "algorithm": "grpo",
+  "plan": {
+    "checkpoint_step": 50,
+    "checkpoint_id": "grpo-checkpoint-1",
+    "groups": [
+      "grpo-group-1",
+      "grpo-group-2",
+      "grpo-group-3",
+      "grpo-group-4",
+      "grpo-group-5",
+      "grpo-group-6",
+      "grpo-group-7",
+      "grpo-group-8"
+    ],
+    "samples_per_group": 4
+  },
+  "restore": {
+    "step": 50,
+    "checkpoint_id": "grpo-checkpoint-1",
+    "dataloader": true,
+    "roles": {
+      "actor": {
+        "model": true,
+        "optimizer": true,
+        "rng": true,
+        "scheduler_step": 50
+      }
+    }
+  },
+  "rollout": [
+    {
+      "id": "grpo-sample-1",
+      "group": "grpo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-2",
+      "group": "grpo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-3",
+      "group": "grpo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-4",
+      "group": "grpo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-5",
+      "group": "grpo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-6",
+      "group": "grpo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-7",
+      "group": "grpo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-8",
+      "group": "grpo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-9",
+      "group": "grpo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-10",
+      "group": "grpo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-11",
+      "group": "grpo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-12",
+      "group": "grpo-group-8",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-13",
+      "group": "grpo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-14",
+      "group": "grpo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-15",
+      "group": "grpo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-16",
+      "group": "grpo-group-2",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-17",
+      "group": "grpo-group-7",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-18",
+      "group": "grpo-group-1",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-19",
+      "group": "grpo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-20",
+      "group": "grpo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-21",
+      "group": "grpo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-22",
+      "group": "grpo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-23",
+      "group": "grpo-group-5",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-24",
+      "group": "grpo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-25",
+      "group": "grpo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-26",
+      "group": "grpo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-27",
+      "group": "grpo-group-4",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-28",
+      "group": "grpo-group-3",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-29",
+      "group": "grpo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-30",
+      "group": "grpo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-31",
+      "group": "grpo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    },
+    {
+      "id": "grpo-sample-32",
+      "group": "grpo-group-6",
+      "policy_start": 50,
+      "policy_end": 50
+    }
+  ],
+  "dispatch": {
+    "actor": [
+      {
+        "trajectory": "grpo-trajectory-1",
+        "mask": "grpo-mask-1",
+        "active_tokens": 120,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-1",
+          "advantages": "grpo-advantages-1",
+          "ref_log_prob": "grpo-ref_log_prob-1"
+        },
+        "id": "grpo-sample-1"
+      },
+      {
+        "trajectory": "grpo-trajectory-2",
+        "mask": "grpo-mask-2",
+        "active_tokens": 129,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-2",
+          "advantages": "grpo-advantages-2",
+          "ref_log_prob": "grpo-ref_log_prob-2"
+        },
+        "id": "grpo-sample-2"
+      },
+      {
+        "trajectory": "grpo-trajectory-3",
+        "mask": "grpo-mask-3",
+        "active_tokens": 130,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-3",
+          "advantages": "grpo-advantages-3",
+          "ref_log_prob": "grpo-ref_log_prob-3"
+        },
+        "id": "grpo-sample-3"
+      },
+      {
+        "trajectory": "grpo-trajectory-4",
+        "mask": "grpo-mask-4",
+        "active_tokens": 139,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-4",
+          "advantages": "grpo-advantages-4",
+          "ref_log_prob": "grpo-ref_log_prob-4"
+        },
+        "id": "grpo-sample-4"
+      },
+      {
+        "trajectory": "grpo-trajectory-5",
+        "mask": "grpo-mask-5",
+        "active_tokens": 144,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-5",
+          "advantages": "grpo-advantages-5",
+          "ref_log_prob": "grpo-ref_log_prob-5"
+        },
+        "id": "grpo-sample-5"
+      },
+      {
+        "trajectory": "grpo-trajectory-6",
+        "mask": "grpo-mask-6",
+        "active_tokens": 146,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-6",
+          "advantages": "grpo-advantages-6",
+          "ref_log_prob": "grpo-ref_log_prob-6"
+        },
+        "id": "grpo-sample-6"
+      },
+      {
+        "trajectory": "grpo-trajectory-7",
+        "mask": "grpo-mask-6",
+        "active_tokens": 146,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-7",
+          "advantages": "grpo-advantages-6",
+          "ref_log_prob": "grpo-ref_log_prob-7"
+        },
+        "id": "grpo-sample-7"
+      },
+      {
+        "trajectory": "grpo-trajectory-8",
+        "mask": "grpo-mask-7",
+        "active_tokens": 147,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-8",
+          "advantages": "grpo-advantages-7",
+          "ref_log_prob": "grpo-ref_log_prob-8"
+        },
+        "id": "grpo-sample-8"
+      },
+      {
+        "trajectory": "grpo-trajectory-9",
+        "mask": "grpo-mask-8",
+        "active_tokens": 151,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-9",
+          "advantages": "grpo-advantages-8",
+          "ref_log_prob": "grpo-ref_log_prob-9"
+        },
+        "id": "grpo-sample-9"
+      },
+      {
+        "trajectory": "grpo-trajectory-10",
+        "mask": "grpo-mask-8",
+        "active_tokens": 151,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-10",
+          "advantages": "grpo-advantages-9",
+          "ref_log_prob": "grpo-ref_log_prob-10"
+        },
+        "id": "grpo-sample-10"
+      },
+      {
+        "trajectory": "grpo-trajectory-11",
+        "mask": "grpo-mask-9",
+        "active_tokens": 171,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-11",
+          "advantages": "grpo-advantages-10",
+          "ref_log_prob": "grpo-ref_log_prob-11"
+        },
+        "id": "grpo-sample-11"
+      },
+      {
+        "trajectory": "grpo-trajectory-12",
+        "mask": "grpo-mask-10",
+        "active_tokens": 172,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-12",
+          "advantages": "grpo-advantages-11",
+          "ref_log_prob": "grpo-ref_log_prob-12"
+        },
+        "id": "grpo-sample-12"
+      },
+      {
+        "trajectory": "grpo-trajectory-13",
+        "mask": "grpo-mask-11",
+        "active_tokens": 179,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-13",
+          "advantages": "grpo-advantages-12",
+          "ref_log_prob": "grpo-ref_log_prob-13"
+        },
+        "id": "grpo-sample-13"
+      },
+      {
+        "trajectory": "grpo-trajectory-14",
+        "mask": "grpo-mask-12",
+        "active_tokens": 190,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-14",
+          "advantages": "grpo-advantages-13",
+          "ref_log_prob": "grpo-ref_log_prob-14"
+        },
+        "id": "grpo-sample-14"
+      },
+      {
+        "trajectory": "grpo-trajectory-15",
+        "mask": "grpo-mask-13",
+        "active_tokens": 194,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-15",
+          "advantages": "grpo-advantages-14",
+          "ref_log_prob": "grpo-ref_log_prob-15"
+        },
+        "id": "grpo-sample-15"
+      },
+      {
+        "trajectory": "grpo-trajectory-16",
+        "mask": "grpo-mask-14",
+        "active_tokens": 197,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-16",
+          "advantages": "grpo-advantages-15",
+          "ref_log_prob": "grpo-ref_log_prob-16"
+        },
+        "id": "grpo-sample-16"
+      },
+      {
+        "trajectory": "grpo-trajectory-17",
+        "mask": "grpo-mask-15",
+        "active_tokens": 199,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-17",
+          "advantages": "grpo-advantages-16",
+          "ref_log_prob": "grpo-ref_log_prob-17"
+        },
+        "id": "grpo-sample-17"
+      },
+      {
+        "trajectory": "grpo-trajectory-18",
+        "mask": "grpo-mask-15",
+        "active_tokens": 199,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-18",
+          "advantages": "grpo-advantages-16",
+          "ref_log_prob": "grpo-ref_log_prob-18"
+        },
+        "id": "grpo-sample-18"
+      },
+      {
+        "trajectory": "grpo-trajectory-19",
+        "mask": "grpo-mask-16",
+        "active_tokens": 201,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-19",
+          "advantages": "grpo-advantages-17",
+          "ref_log_prob": "grpo-ref_log_prob-19"
+        },
+        "id": "grpo-sample-19"
+      },
+      {
+        "trajectory": "grpo-trajectory-20",
+        "mask": "grpo-mask-17",
+        "active_tokens": 207,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-20",
+          "advantages": "grpo-advantages-18",
+          "ref_log_prob": "grpo-ref_log_prob-20"
+        },
+        "id": "grpo-sample-20"
+      },
+      {
+        "trajectory": "grpo-trajectory-21",
+        "mask": "grpo-mask-18",
+        "active_tokens": 223,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-21",
+          "advantages": "grpo-advantages-19",
+          "ref_log_prob": "grpo-ref_log_prob-21"
+        },
+        "id": "grpo-sample-21"
+      },
+      {
+        "trajectory": "grpo-trajectory-22",
+        "mask": "grpo-mask-19",
+        "active_tokens": 224,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-22",
+          "advantages": "grpo-advantages-20",
+          "ref_log_prob": "grpo-ref_log_prob-22"
+        },
+        "id": "grpo-sample-22"
+      },
+      {
+        "trajectory": "grpo-trajectory-23",
+        "mask": "grpo-mask-20",
+        "active_tokens": 240,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-23",
+          "advantages": "grpo-advantages-21",
+          "ref_log_prob": "grpo-ref_log_prob-23"
+        },
+        "id": "grpo-sample-23"
+      },
+      {
+        "trajectory": "grpo-trajectory-24",
+        "mask": "grpo-mask-21",
+        "active_tokens": 242,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-24",
+          "advantages": "grpo-advantages-22",
+          "ref_log_prob": "grpo-ref_log_prob-24"
+        },
+        "id": "grpo-sample-24"
+      },
+      {
+        "trajectory": "grpo-trajectory-25",
+        "mask": "grpo-mask-21",
+        "active_tokens": 242,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-25",
+          "advantages": "grpo-advantages-23",
+          "ref_log_prob": "grpo-ref_log_prob-25"
+        },
+        "id": "grpo-sample-25"
+      },
+      {
+        "trajectory": "grpo-trajectory-26",
+        "mask": "grpo-mask-22",
+        "active_tokens": 250,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-26",
+          "advantages": "grpo-advantages-24",
+          "ref_log_prob": "grpo-ref_log_prob-26"
+        },
+        "id": "grpo-sample-26"
+      },
+      {
+        "trajectory": "grpo-trajectory-27",
+        "mask": "grpo-mask-23",
+        "active_tokens": 254,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-27",
+          "advantages": "grpo-advantages-25",
+          "ref_log_prob": "grpo-ref_log_prob-27"
+        },
+        "id": "grpo-sample-27"
+      },
+      {
+        "trajectory": "grpo-trajectory-28",
+        "mask": "grpo-mask-24",
+        "active_tokens": 256,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-28",
+          "advantages": "grpo-advantages-26",
+          "ref_log_prob": "grpo-ref_log_prob-28"
+        },
+        "id": "grpo-sample-28"
+      },
+      {
+        "trajectory": "grpo-trajectory-29",
+        "mask": "grpo-mask-25",
+        "active_tokens": 288,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-29",
+          "advantages": "grpo-advantages-27",
+          "ref_log_prob": "grpo-ref_log_prob-29"
+        },
+        "id": "grpo-sample-29"
+      },
+      {
+        "trajectory": "grpo-trajectory-30",
+        "mask": "grpo-mask-26",
+        "active_tokens": 313,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-30",
+          "advantages": "grpo-advantages-28",
+          "ref_log_prob": "grpo-ref_log_prob-30"
+        },
+        "id": "grpo-sample-30"
+      },
+      {
+        "trajectory": "grpo-trajectory-31",
+        "mask": "grpo-mask-27",
+        "active_tokens": 388,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-31",
+          "advantages": "grpo-advantages-29",
+          "ref_log_prob": "grpo-ref_log_prob-31"
+        },
+        "id": "grpo-sample-31"
+      },
+      {
+        "trajectory": "grpo-trajectory-32",
+        "mask": "grpo-mask-28",
+        "active_tokens": 512,
+        "fields": {
+          "old_log_probs": "grpo-old_log_probs-32",
+          "advantages": "grpo-advantages-30",
+          "ref_log_prob": "grpo-ref_log_prob-32"
+        },
+        "id": "grpo-sample-32"
+      }
+    ]
+  },
+  "worker": {
+    "actor": [
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-1",
+            "mask": "grpo-mask-1",
+            "active_tokens": 120,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-1",
+              "advantages": "grpo-advantages-1",
+              "ref_log_prob": "grpo-ref_log_prob-1"
+            },
+            "loss_mask": "grpo-mask-1"
+          },
+          {
+            "trajectory": "grpo-trajectory-2",
+            "mask": "grpo-mask-2",
+            "active_tokens": 129,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-2",
+              "advantages": "grpo-advantages-2",
+              "ref_log_prob": "grpo-ref_log_prob-2"
+            },
+            "loss_mask": "grpo-mask-2"
+          },
+          {
+            "trajectory": "grpo-trajectory-3",
+            "mask": "grpo-mask-3",
+            "active_tokens": 130,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-3",
+              "advantages": "grpo-advantages-3",
+              "ref_log_prob": "grpo-ref_log_prob-3"
+            },
+            "loss_mask": "grpo-mask-3"
+          },
+          {
+            "trajectory": "grpo-trajectory-4",
+            "mask": "grpo-mask-4",
+            "active_tokens": 139,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-4",
+              "advantages": "grpo-advantages-4",
+              "ref_log_prob": "grpo-ref_log_prob-4"
+            },
+            "loss_mask": "grpo-mask-4"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-5",
+            "mask": "grpo-mask-5",
+            "active_tokens": 144,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-5",
+              "advantages": "grpo-advantages-5",
+              "ref_log_prob": "grpo-ref_log_prob-5"
+            },
+            "loss_mask": "grpo-mask-5"
+          },
+          {
+            "trajectory": "grpo-trajectory-6",
+            "mask": "grpo-mask-6",
+            "active_tokens": 146,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-6",
+              "advantages": "grpo-advantages-6",
+              "ref_log_prob": "grpo-ref_log_prob-6"
+            },
+            "loss_mask": "grpo-mask-6"
+          },
+          {
+            "trajectory": "grpo-trajectory-7",
+            "mask": "grpo-mask-6",
+            "active_tokens": 146,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-7",
+              "advantages": "grpo-advantages-6",
+              "ref_log_prob": "grpo-ref_log_prob-7"
+            },
+            "loss_mask": "grpo-mask-6"
+          },
+          {
+            "trajectory": "grpo-trajectory-8",
+            "mask": "grpo-mask-7",
+            "active_tokens": 147,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-8",
+              "advantages": "grpo-advantages-7",
+              "ref_log_prob": "grpo-ref_log_prob-8"
+            },
+            "loss_mask": "grpo-mask-7"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-9",
+            "mask": "grpo-mask-8",
+            "active_tokens": 151,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-9",
+              "advantages": "grpo-advantages-8",
+              "ref_log_prob": "grpo-ref_log_prob-9"
+            },
+            "loss_mask": "grpo-mask-8"
+          },
+          {
+            "trajectory": "grpo-trajectory-10",
+            "mask": "grpo-mask-8",
+            "active_tokens": 151,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-10",
+              "advantages": "grpo-advantages-9",
+              "ref_log_prob": "grpo-ref_log_prob-10"
+            },
+            "loss_mask": "grpo-mask-8"
+          },
+          {
+            "trajectory": "grpo-trajectory-11",
+            "mask": "grpo-mask-9",
+            "active_tokens": 171,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-11",
+              "advantages": "grpo-advantages-10",
+              "ref_log_prob": "grpo-ref_log_prob-11"
+            },
+            "loss_mask": "grpo-mask-9"
+          },
+          {
+            "trajectory": "grpo-trajectory-12",
+            "mask": "grpo-mask-10",
+            "active_tokens": 172,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-12",
+              "advantages": "grpo-advantages-11",
+              "ref_log_prob": "grpo-ref_log_prob-12"
+            },
+            "loss_mask": "grpo-mask-10"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-13",
+            "mask": "grpo-mask-11",
+            "active_tokens": 179,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-13",
+              "advantages": "grpo-advantages-12",
+              "ref_log_prob": "grpo-ref_log_prob-13"
+            },
+            "loss_mask": "grpo-mask-11"
+          },
+          {
+            "trajectory": "grpo-trajectory-14",
+            "mask": "grpo-mask-12",
+            "active_tokens": 190,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-14",
+              "advantages": "grpo-advantages-13",
+              "ref_log_prob": "grpo-ref_log_prob-14"
+            },
+            "loss_mask": "grpo-mask-12"
+          },
+          {
+            "trajectory": "grpo-trajectory-15",
+            "mask": "grpo-mask-13",
+            "active_tokens": 194,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-15",
+              "advantages": "grpo-advantages-14",
+              "ref_log_prob": "grpo-ref_log_prob-15"
+            },
+            "loss_mask": "grpo-mask-13"
+          },
+          {
+            "trajectory": "grpo-trajectory-16",
+            "mask": "grpo-mask-14",
+            "active_tokens": 197,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-16",
+              "advantages": "grpo-advantages-15",
+              "ref_log_prob": "grpo-ref_log_prob-16"
+            },
+            "loss_mask": "grpo-mask-14"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-17",
+            "mask": "grpo-mask-15",
+            "active_tokens": 199,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-17",
+              "advantages": "grpo-advantages-16",
+              "ref_log_prob": "grpo-ref_log_prob-17"
+            },
+            "loss_mask": "grpo-mask-15"
+          },
+          {
+            "trajectory": "grpo-trajectory-18",
+            "mask": "grpo-mask-15",
+            "active_tokens": 199,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-18",
+              "advantages": "grpo-advantages-16",
+              "ref_log_prob": "grpo-ref_log_prob-18"
+            },
+            "loss_mask": "grpo-mask-15"
+          },
+          {
+            "trajectory": "grpo-trajectory-19",
+            "mask": "grpo-mask-16",
+            "active_tokens": 201,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-19",
+              "advantages": "grpo-advantages-17",
+              "ref_log_prob": "grpo-ref_log_prob-19"
+            },
+            "loss_mask": "grpo-mask-16"
+          },
+          {
+            "trajectory": "grpo-trajectory-20",
+            "mask": "grpo-mask-17",
+            "active_tokens": 207,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-20",
+              "advantages": "grpo-advantages-18",
+              "ref_log_prob": "grpo-ref_log_prob-20"
+            },
+            "loss_mask": "grpo-mask-17"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-21",
+            "mask": "grpo-mask-18",
+            "active_tokens": 223,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-21",
+              "advantages": "grpo-advantages-19",
+              "ref_log_prob": "grpo-ref_log_prob-21"
+            },
+            "loss_mask": "grpo-mask-18"
+          },
+          {
+            "trajectory": "grpo-trajectory-22",
+            "mask": "grpo-mask-19",
+            "active_tokens": 224,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-22",
+              "advantages": "grpo-advantages-20",
+              "ref_log_prob": "grpo-ref_log_prob-22"
+            },
+            "loss_mask": "grpo-mask-19"
+          },
+          {
+            "trajectory": "grpo-trajectory-23",
+            "mask": "grpo-mask-20",
+            "active_tokens": 240,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-23",
+              "advantages": "grpo-advantages-21",
+              "ref_log_prob": "grpo-ref_log_prob-23"
+            },
+            "loss_mask": "grpo-mask-20"
+          },
+          {
+            "trajectory": "grpo-trajectory-24",
+            "mask": "grpo-mask-21",
+            "active_tokens": 242,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-24",
+              "advantages": "grpo-advantages-22",
+              "ref_log_prob": "grpo-ref_log_prob-24"
+            },
+            "loss_mask": "grpo-mask-21"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-25",
+            "mask": "grpo-mask-21",
+            "active_tokens": 242,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-25",
+              "advantages": "grpo-advantages-23",
+              "ref_log_prob": "grpo-ref_log_prob-25"
+            },
+            "loss_mask": "grpo-mask-21"
+          },
+          {
+            "trajectory": "grpo-trajectory-26",
+            "mask": "grpo-mask-22",
+            "active_tokens": 250,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-26",
+              "advantages": "grpo-advantages-24",
+              "ref_log_prob": "grpo-ref_log_prob-26"
+            },
+            "loss_mask": "grpo-mask-22"
+          },
+          {
+            "trajectory": "grpo-trajectory-27",
+            "mask": "grpo-mask-23",
+            "active_tokens": 254,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-27",
+              "advantages": "grpo-advantages-25",
+              "ref_log_prob": "grpo-ref_log_prob-27"
+            },
+            "loss_mask": "grpo-mask-23"
+          },
+          {
+            "trajectory": "grpo-trajectory-28",
+            "mask": "grpo-mask-24",
+            "active_tokens": 256,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-28",
+              "advantages": "grpo-advantages-26",
+              "ref_log_prob": "grpo-ref_log_prob-28"
+            },
+            "loss_mask": "grpo-mask-24"
+          }
+        ]
+      },
+      {
+        "denominator": 6744,
+        "rows": [
+          {
+            "trajectory": "grpo-trajectory-29",
+            "mask": "grpo-mask-25",
+            "active_tokens": 288,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-29",
+              "advantages": "grpo-advantages-27",
+              "ref_log_prob": "grpo-ref_log_prob-29"
+            },
+            "loss_mask": "grpo-mask-25"
+          },
+          {
+            "trajectory": "grpo-trajectory-30",
+            "mask": "grpo-mask-26",
+            "active_tokens": 313,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-30",
+              "advantages": "grpo-advantages-28",
+              "ref_log_prob": "grpo-ref_log_prob-30"
+            },
+            "loss_mask": "grpo-mask-26"
+          },
+          {
+            "trajectory": "grpo-trajectory-31",
+            "mask": "grpo-mask-27",
+            "active_tokens": 388,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-31",
+              "advantages": "grpo-advantages-29",
+              "ref_log_prob": "grpo-ref_log_prob-31"
+            },
+            "loss_mask": "grpo-mask-27"
+          },
+          {
+            "trajectory": "grpo-trajectory-32",
+            "mask": "grpo-mask-28",
+            "active_tokens": 512,
+            "fields": {
+              "old_log_probs": "grpo-old_log_probs-32",
+              "advantages": "grpo-advantages-30",
+              "ref_log_prob": "grpo-ref_log_prob-32"
+            },
+            "loss_mask": "grpo-mask-28"
+          }
+        ]
+      }
+    ]
+  },
+  "optimizer": {
+    "actor": {
+      "steps_before": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "steps_after": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ],
+      "changed_parameters": 8,
+      "grad_norm": 2.27089786529541
+    }
+  },
+  "commit": {
+    "step": 51,
+    "sample_ids": [
+      "grpo-sample-1",
+      "grpo-sample-2",
+      "grpo-sample-3",
+      "grpo-sample-4",
+      "grpo-sample-5",
+      "grpo-sample-6",
+      "grpo-sample-7",
+      "grpo-sample-8",
+      "grpo-sample-9",
+      "grpo-sample-10",
+      "grpo-sample-11",
+      "grpo-sample-12",
+      "grpo-sample-13",
+      "grpo-sample-14",
+      "grpo-sample-15",
+      "grpo-sample-16",
+      "grpo-sample-17",
+      "grpo-sample-18",
+      "grpo-sample-19",
+      "grpo-sample-20",
+      "grpo-sample-21",
+      "grpo-sample-22",
+      "grpo-sample-23",
+      "grpo-sample-24",
+      "grpo-sample-25",
+      "grpo-sample-26",
+      "grpo-sample-27",
+      "grpo-sample-28",
+      "grpo-sample-29",
+      "grpo-sample-30",
+      "grpo-sample-31",
+      "grpo-sample-32"
+    ],
+    "usage": {
+      "grpo-sample-1": {
+        "response_length": 120,
+        "active_ranges": [
+          [
+            0,
+            120
+          ]
+        ],
+        "mask": "grpo-mask-1"
+      },
+      "grpo-sample-2": {
+        "response_length": 129,
+        "active_ranges": [
+          [
+            0,
+            129
+          ]
+        ],
+        "mask": "grpo-mask-2"
+      },
+      "grpo-sample-3": {
+        "response_length": 130,
+        "active_ranges": [
+          [
+            0,
+            130
+          ]
+        ],
+        "mask": "grpo-mask-3"
+      },
+      "grpo-sample-4": {
+        "response_length": 139,
+        "active_ranges": [
+          [
+            0,
+            139
+          ]
+        ],
+        "mask": "grpo-mask-4"
+      },
+      "grpo-sample-5": {
+        "response_length": 144,
+        "active_ranges": [
+          [
+            0,
+            144
+          ]
+        ],
+        "mask": "grpo-mask-5"
+      },
+      "grpo-sample-6": {
+        "response_length": 146,
+        "active_ranges": [
+          [
+            0,
+            146
+          ]
+        ],
+        "mask": "grpo-mask-6"
+      },
+      "grpo-sample-7": {
+        "response_length": 146,
+        "active_ranges": [
+          [
+            0,
+            146
+          ]
+        ],
+        "mask": "grpo-mask-6"
+      },
+      "grpo-sample-8": {
+        "response_length": 147,
+        "active_ranges": [
+          [
+            0,
+            147
+          ]
+        ],
+        "mask": "grpo-mask-7"
+      },
+      "grpo-sample-9": {
+        "response_length": 151,
+        "active_ranges": [
+          [
+            0,
+            151
+          ]
+        ],
+        "mask": "grpo-mask-8"
+      },
+      "grpo-sample-10": {
+        "response_length": 151,
+        "active_ranges": [
+          [
+            0,
+            151
+          ]
+        ],
+        "mask": "grpo-mask-8"
+      },
+      "grpo-sample-11": {
+        "response_length": 171,
+        "active_ranges": [
+          [
+            0,
+            171
+          ]
+        ],
+        "mask": "grpo-mask-9"
+      },
+      "grpo-sample-12": {
+        "response_length": 172,
+        "active_ranges": [
+          [
+            0,
+            172
+          ]
+        ],
+        "mask": "grpo-mask-10"
+      },
+      "grpo-sample-13": {
+        "response_length": 179,
+        "active_ranges": [
+          [
+            0,
+            179
+          ]
+        ],
+        "mask": "grpo-mask-11"
+      },
+      "grpo-sample-14": {
+        "response_length": 190,
+        "active_ranges": [
+          [
+            0,
+            190
+          ]
+        ],
+        "mask": "grpo-mask-12"
+      },
+      "grpo-sample-15": {
+        "response_length": 194,
+        "active_ranges": [
+          [
+            0,
+            194
+          ]
+        ],
+        "mask": "grpo-mask-13"
+      },
+      "grpo-sample-16": {
+        "response_length": 197,
+        "active_ranges": [
+          [
+            0,
+            197
+          ]
+        ],
+        "mask": "grpo-mask-14"
+      },
+      "grpo-sample-17": {
+        "response_length": 199,
+        "active_ranges": [
+          [
+            0,
+            199
+          ]
+        ],
+        "mask": "grpo-mask-15"
+      },
+      "grpo-sample-18": {
+        "response_length": 199,
+        "active_ranges": [
+          [
+            0,
+            199
+          ]
+        ],
+        "mask": "grpo-mask-15"
+      },
+      "grpo-sample-19": {
+        "response_length": 201,
+        "active_ranges": [
+          [
+            0,
+            201
+          ]
+        ],
+        "mask": "grpo-mask-16"
+      },
+      "grpo-sample-20": {
+        "response_length": 207,
+        "active_ranges": [
+          [
+            0,
+            207
+          ]
+        ],
+        "mask": "grpo-mask-17"
+      },
+      "grpo-sample-21": {
+        "response_length": 223,
+        "active_ranges": [
+          [
+            0,
+            223
+          ]
+        ],
+        "mask": "grpo-mask-18"
+      },
+      "grpo-sample-22": {
+        "response_length": 224,
+        "active_ranges": [
+          [
+            0,
+            224
+          ]
+        ],
+        "mask": "grpo-mask-19"
+      },
+      "grpo-sample-23": {
+        "response_length": 240,
+        "active_ranges": [
+          [
+            0,
+            240
+          ]
+        ],
+        "mask": "grpo-mask-20"
+      },
+      "grpo-sample-24": {
+        "response_length": 242,
+        "active_ranges": [
+          [
+            0,
+            242
+          ]
+        ],
+        "mask": "grpo-mask-21"
+      },
+      "grpo-sample-25": {
+        "response_length": 242,
+        "active_ranges": [
+          [
+            0,
+            242
+          ]
+        ],
+        "mask": "grpo-mask-21"
+      },
+      "grpo-sample-26": {
+        "response_length": 250,
+        "active_ranges": [
+          [
+            0,
+            250
+          ]
+        ],
+        "mask": "grpo-mask-22"
+      },
+      "grpo-sample-27": {
+        "response_length": 254,
+        "active_ranges": [
+          [
+            0,
+            254
+          ]
+        ],
+        "mask": "grpo-mask-23"
+      },
+      "grpo-sample-28": {
+        "response_length": 256,
+        "active_ranges": [
+          [
+            0,
+            256
+          ]
+        ],
+        "mask": "grpo-mask-24"
+      },
+      "grpo-sample-29": {
+        "response_length": 288,
+        "active_ranges": [
+          [
+            0,
+            288
+          ]
+        ],
+        "mask": "grpo-mask-25"
+      },
+      "grpo-sample-30": {
+        "response_length": 313,
+        "active_ranges": [
+          [
+            0,
+            313
+          ]
+        ],
+        "mask": "grpo-mask-26"
+      },
+      "grpo-sample-31": {
+        "response_length": 388,
+        "active_ranges": [
+          [
+            0,
+            388
+          ]
+        ],
+        "mask": "grpo-mask-27"
+      },
+      "grpo-sample-32": {
+        "response_length": 512,
+        "active_ranges": [
+          [
+            0,
+            512
+          ]
+        ],
+        "mask": "grpo-mask-28"
+      }
+    }
+  }
+}
