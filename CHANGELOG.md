@@ -4,6 +4,7 @@ Use the [preview release history](docs/releases.md) to find the matching commit,
 
 ## Unreleased
 
+- Replay the first GRPO or PPO update after restoring an A800 checkpoint. The diagnostic checks sample consumption, worker loss inputs and token denominators, and sampled optimizer state.
 - Replay two consecutive native Kimi K3 TP2 IPC updates against independent cold loads, with KDA readback on both Ascend ranks and policy-version spans and logprobs from the first requests.
 - Use `diagnose derived-state` to separate a source-weight mismatch from stale packed weights or a fixed-input output mismatch. The Kimi K3 KDA case includes stale and repaired Ascend component receipts.
 - Replay five captured cases from an Ascend 950DT BF16 TP2 canary. The recorded faults distinguish a stale sent shard, an omitted worker load, and a stale native request version with correct active weights.

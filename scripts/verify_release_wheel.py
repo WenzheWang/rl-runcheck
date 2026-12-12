@@ -26,6 +26,7 @@ KDA_RANK_OMISSION = KIMI_KDA / "tp2-rank-omission.json"
 KDA_RECOVERY = KIMI_KDA / "tp2-recovery.json"
 QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
 QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
+A800_RESUME = ROOT / "examples/a800-resume-update"
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -407,6 +408,40 @@ def _verify_qwen_tp2_hccl_report(case, report):
         raise RuntimeError("Qwen TP2 HCCL report did not account for the first request")
 
 
+def _resume_update_cases(work: Path):
+    grpo = A800_RESUME / "grpo.json"
+    ppo = A800_RESUME / "ppo.json"
+
+    def mutation(name, source, stage, change, *, missing=False):
+        receipt = json.loads(source.read_text(encoding="utf-8"))
+        change(receipt)
+        path = work / f"resume-{name}.json"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        return (f"resume_{name}", ["resume-update", path], name, True,
+                20 if missing else 10, "awaiting_evidence" if missing else "blocked", stage)
+
+    def duplicate(receipt):
+        ids = receipt["commit"]["sample_ids"]
+        ids[-1] = ids[0]
+
+    return [
+        ("resume_grpo", ["resume-update", grpo], "grpo", True, 0, "worker_observed", None),
+        ("resume_ppo", ["resume-update", ppo], "ppo", True, 0, "worker_observed", None),
+        mutation("duplicate", grpo, "commit", duplicate),
+        mutation("policy", grpo, "rollout", lambda r: r["rollout"][0].update(policy_end=49)),
+        mutation("checkpoint", ppo, "restore", lambda r: r["restore"].update(checkpoint_id="wrong-checkpoint")),
+        mutation("mask", ppo, "worker_loss",
+                 lambda r: r["worker"]["critic"][0]["rows"][0].update(loss_mask="wrong-mask")),
+        mutation("denominator", grpo, "worker_loss",
+                 lambda r: r["worker"]["actor"][0].update(denominator=6743)),
+        mutation("committed_usage", ppo, "commit",
+                 lambda r: next(iter(r["commit"]["usage"].values())).update(active_ranges=[])),
+        mutation("missing", ppo, "worker_loss", lambda r: r["worker"].pop("critic"), missing=True),
+        mutation("missing_ref", grpo, "worker_loss",
+                 lambda r: r["worker"]["actor"][0]["rows"][0]["fields"].pop("ref_log_prob"), missing=True),
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", required=True, type=Path,
@@ -442,6 +477,7 @@ def main() -> None:
         "async_keep_receipt_sha256": _sha256(ASYNC_KEEP),
         "qwen_hccl_receipt_sha256": _sha256(QWEN_HCCL),
         "qwen_tp2_hccl_receipt_sha256": _sha256(QWEN_TP2_HCCL),
+        "a800_resume_receipts": {name: _sha256(A800_RESUME / f"{name}.json") for name in ("grpo", "ppo")},
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -556,6 +592,7 @@ def main() -> None:
             cases += _kimi_recovery_cases(work, live_expected)
             cases += _qwen_hccl_cases(work)
             cases += _qwen_tp2_hccl_cases(work)
+            cases += _resume_update_cases(work)
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -596,7 +633,14 @@ def main() -> None:
                         f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
                         f"expected {(expected_exit, expected_status, expected_boundary)!r}"
                     )
-                if name.startswith("qwen_tp2_hccl_"):
+                if name in ("resume_grpo", "resume_ppo"):
+                    tokens = {"actor": 6744} if case == "grpo" else {"actor": 3909, "critic": 3909}
+                    update = report["resumed_update"]
+                    if (update["algorithm"], update["checkpoint_step"], update["step"],
+                            update["trajectories"], update["active_tokens"],
+                            report["last_verified_stage"]) != (case, 50, 51, 32, tokens, "commit"):
+                        raise RuntimeError(f"{name}: resumed step or consumed token evidence disagrees")
+                elif name.startswith("qwen_tp2_hccl_"):
                     _verify_qwen_tp2_hccl_report(case, report)
                 elif name.startswith("qwen_hccl_"):
                     expected_request = {"check_status": expected_status, "observed_boundary": (

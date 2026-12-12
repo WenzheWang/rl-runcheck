@@ -82,6 +82,10 @@ A separate [native HCCL receipt](../examples/ascend-qwen-hccl.json) covers a sma
 
 The [TP2 HCCL receipt](../examples/ascend-qwen-tp2-hccl.json) uses the same reduced Qwen2 configuration with one sender NPU and two rollout NPUs. The fault skips one rank's application of `lm_head.weight` after the HCCL receive completes. Both ranks receive the new tensor, but the group audit locates the stale shard at rank 1's `worker` boundary even when the first completion reports the new policy. A separate fixed-token request scores the output change. Retransmitting the same payload to the same workers restores both shard digests and the fixed-token scores to the cold reference. The installed-wheel check replays the healthy, stale and repaired updates and treats missing rank or completion observations as incomplete evidence.
 
+### Verify the first trainer update after restoring a checkpoint
+
+The framework owns loading the checkpoint and updating the model. [The GRPO and PPO receipts](../examples/a800-resume-update/README.md) describe one observed synchronous update from checkpoint 50. They record which state was restored, which samples came from the restored policy, which inputs reached each worker loss, and whether sampled optimizer entries advanced. The read-only diagnostic compares the sample sets and worker row multiplicities, then verifies the effective token denominator and commit step. It reports the first failed stage or missing observation through the same JSON and text CLI used for other saved evidence.
+
 ### Reviewed diagnostic selection
 
 `--next-recipe` reads the experimental preference. For operational diagnostic advice, the caller can instead use `--reviewed-diagnostic --owner-decision PATH` with the current decision at a path fixed by the operator. The selector returns a plan and leaves launch and activation to the caller.

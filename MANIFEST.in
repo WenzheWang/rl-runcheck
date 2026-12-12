@@ -7,6 +7,7 @@ include examples/vllm-weight-spec.json examples/vllm-weight-evidence.json
 include examples/ascend-tp2-weight-update/README.md examples/ascend-tp2-weight-update/*.json
 include examples/ascend-qwen-hccl.json
 include examples/ascend-qwen-tp2-hccl.json
+include examples/a800-resume-update/*.json examples/a800-resume-update/README.md
 include examples/kimi-k3-kda/provenance.json examples/kimi-k3-kda/repaired.json examples/kimi-k3-kda/stale.json
 include examples/kimi-k3-kda/capture_tp2_ipc.py examples/kimi-k3-kda/runcheck_kimi_worker.py
 include examples/kimi-k3-kda/check_tp2_ipc.py examples/kimi-k3-kda/tp2-ipc.json examples/kimi-k3-kda/tp2-ipc-provenance.json

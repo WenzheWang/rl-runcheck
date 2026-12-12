@@ -30,6 +30,7 @@ LOGPROB_CASE = ROOT / "examples/qwen3-fixed-token-ablation"
 BUCKET_CASE = ROOT / "examples/autorlbench-bucket-sync"
 BUCKET_CASE_FILES = ("README.md", "capture.py", "check.py", "receipt.json")
 REQUEST_ADAPTER_CASE = ROOT / "examples/vllm-request-adapter"
+A800_RESUME_CASE = ROOT / "examples/a800-resume-update"
 
 
 def source_identity():
@@ -54,6 +55,7 @@ def source_identity():
                       for case in ("healthy-a", "stale-a", "repaired-b")),
                     *REQUEST_ADAPTER_CASE.glob("inflight/*.json"),
                     REQUEST_ADAPTER_CASE / "async-keep.json",
+                    *(A800_RESUME_CASE / name for name in ("README.md", "grpo.json", "ppo.json")),
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
