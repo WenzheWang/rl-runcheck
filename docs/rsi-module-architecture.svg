@@ -13,7 +13,7 @@ text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3
 <rect x="354" y="133" width="280" height="155" rx="10" class="record"/><text x="371" y="160" class="head">One diagnostic record</text><text x="371" y="187" class="body">Last verified stage</text><text x="371" y="211" class="body">First failed check or gap</text><text x="371" y="235" class="body">Suggested next check</text><text x="371" y="270" class="mini">Declared-rank coverage if audited</text>
 <g id="record-to-consumers"><path d="M634 210 H665" class="flow"/><path d="M664 205 L675 210 L664 215 Z" fill="#47798b"/></g>
 <rect x="677" y="133" width="237" height="155" rx="10" class="card"/><text x="693" y="160" class="head">CLI and integrations</text><text x="693" y="187" class="body">Read the same record</text><text x="693" y="211" class="body">for inspection and triage</text><text x="693" y="235" class="body">Offline replay and CI checks</text><text x="693" y="270" class="mini">Caller schedules any retest</text>
-<text x="46" y="318" class="em">IPC / HCCL · expected weights → sender digest → active rank → first-request policy version</text>
+<text x="46" y="318" class="em">HCCL TP2 · sender digest → each rank receives → each rank applies → first-request version</text>
 <text x="46" y="344" class="em">KDA TP2 · rank readback → hold wake on stale buffer → repack → verify before wake</text>
 <text x="46" y="370" class="em">Async adapter · old/new tokens → GPU slot and digest → active version and logprob</text></g>
 <g id="optional-text-probe" transform="translate(0 52)"><rect x="28" y="362" width="904" height="239" rx="13" class="optional"/><text x="46" y="390" class="lane">OPTIONAL · SUPPORTED TEXT SCORING PROBE</text>

@@ -25,6 +25,7 @@ ASYNC_KEEP = REQUEST_ADAPTER / "async-keep.json"
 KDA_RANK_OMISSION = KIMI_KDA / "tp2-rank-omission.json"
 KDA_RECOVERY = KIMI_KDA / "tp2-recovery.json"
 QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
+QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -334,6 +335,78 @@ def _qwen_hccl_cases(work: Path):
     return cases
 
 
+def _qwen_tp2_hccl_cases(work: Path):
+    bundle = json.loads(QWEN_TP2_HCCL.read_text(encoding="utf-8"))
+    if (bundle["backend"], bundle["trainer_ranks"], bundle["rollout_ranks"]) != ("hccl", 1, 2):
+        raise RuntimeError("Qwen TP2 HCCL needs a separate sender and two rollout ranks")
+    if bundle["same_workers"] != [{"rank": rank, "continuous": True} for rank in (0, 1)]:
+        raise RuntimeError("Qwen HCCL repair did not preserve each rollout worker")
+    arms = bundle["arms"]
+    if (arms["rank1_stale"]["cold_shards"] != arms["repaired"]["cold_shards"]
+            or arms["rank1_stale"]["sender_full_sha256"] != arms["repaired"]["sender_full_sha256"]
+            or arms["healthy"]["sender_full_sha256"] == arms["repaired"]["sender_full_sha256"]):
+        raise RuntimeError("Qwen HCCL repair did not retransmit the same distinct weights")
+    cases = []
+    for arm in ("healthy", "rank1_stale", "repaired"):
+        sampled = arms[arm]
+        spec, evidence = sampled["spec"], sampled["evidence"]
+        version = f"qwen-hccl-tp2-{arm}"
+        blocked = arm == "rank1_stale"
+        if spec["policy_version"] != version or set(spec["ranks"]) != {TP0, TP1}:
+            raise RuntimeError(f"{version}: incorrect rollout rank or version coverage")
+        for rank in (TP0, TP1):
+            key = f"{rank}:lm_head.weight"
+            observed = evidence["ranks"][rank]["worker"]["response"]["checksums"]
+            omitted = blocked and rank == TP1
+            expected = arms["healthy" if omitted else arm]["cold_shards"][rank]
+            received = sampled["receive"][rank]
+            if (observed != {key: expected} or received["omitted"] is not omitted
+                    or received["full_sha256"] != sampled["sender_full_sha256"]
+                    or received["shard_sha256"] != sampled["cold_shards"][rank]
+                    or evidence["ranks"][rank]["transfer"]["checksums"] != {key: received["shard_sha256"]}):
+                raise RuntimeError(f"{version}: incorrect native receive or active shard for {rank}")
+        scores, cold = sampled["live_logprobs"], sampled["cold_logprobs"]
+        if (len(sampled["fixed_token_ids"]) != 8 or len(scores) != 8 or len(cold) != 8
+                or not all(math.isfinite(value) for value in scores + cold)
+                or sampled["fixed_weight_versions"] != [{"version": version, "start": 0, "end": 8}]
+                or (scores == cold) == blocked):
+            raise RuntimeError(f"{version}: fixed trajectory or engine version does not match its expected control")
+        name = f"qwen_tp2_hccl_{arm}"
+        spec_path, evidence_path = (work / f"{name}.{kind}.json" for kind in ("spec", "evidence"))
+        spec_path.write_text(json.dumps(spec), encoding="utf-8")
+        evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
+        cases.append((name, ["vllm-weight-update-group", spec_path, evidence_path], arm,
+                      True, 10 if blocked else 0, "blocked" if blocked else "worker_observed", None))
+        if arm == "repaired":
+            for missing, field in (("rank", "ranks"), ("request", "engine_requests")):
+                partial = dict(evidence)
+                partial[field] = {TP0: evidence["ranks"][TP0]} if missing == "rank" else []
+                path = work / f"{name}.missing-{missing}.json"
+                path.write_text(json.dumps(partial), encoding="utf-8")
+                cases.append((f"qwen_tp2_hccl_missing_{missing}", ["vllm-weight-update-group", spec_path, path],
+                              f"missing-{missing}", True, 20, "awaiting_evidence",
+                              "requests" if missing == "request" else None))
+    return cases
+
+
+def _verify_qwen_tp2_hccl_report(case, report):
+    ranks = report["rank_results"]
+    expected_ranks = {TP0} if case == "missing-rank" else {TP0, TP1}
+    if set(ranks) != expected_ranks or report["missing_ranks"] != ([TP1] if case == "missing-rank" else []):
+        raise RuntimeError("Qwen TP2 HCCL report has incorrect rank coverage")
+    for rank, observed in ranks.items():
+        stale = case == "rank1_stale" and rank == TP1
+        status = "blocked" if stale else "worker_observed"
+        boundary = {"stage": "worker", "kind": "failed_check"} if stale else None
+        if (observed["check_status"], observed["observed_boundary"]) != (status, boundary):
+            raise RuntimeError(f"Qwen TP2 HCCL {case}: incorrect check result at {rank}")
+    request_gap = case == "missing-request"
+    engine = {"check_status": "awaiting_evidence" if request_gap else "worker_observed",
+              "observed_boundary": {"stage": "requests", "kind": "missing_evidence"} if request_gap else None}
+    if report["engine_requests"] != engine:
+        raise RuntimeError("Qwen TP2 HCCL report did not account for the first request")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", required=True, type=Path,
@@ -368,6 +441,7 @@ def main() -> None:
         "kimi_kda_receipts": {path.name: _sha256(path) for path in sorted(KIMI_KDA.glob("*.json"))},
         "async_keep_receipt_sha256": _sha256(ASYNC_KEEP),
         "qwen_hccl_receipt_sha256": _sha256(QWEN_HCCL),
+        "qwen_tp2_hccl_receipt_sha256": _sha256(QWEN_TP2_HCCL),
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -481,6 +555,7 @@ def main() -> None:
             cases += live_cases
             cases += _kimi_recovery_cases(work, live_expected)
             cases += _qwen_hccl_cases(work)
+            cases += _qwen_tp2_hccl_cases(work)
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -521,7 +596,9 @@ def main() -> None:
                         f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
                         f"expected {(expected_exit, expected_status, expected_boundary)!r}"
                     )
-                if name.startswith("qwen_hccl_"):
+                if name.startswith("qwen_tp2_hccl_"):
+                    _verify_qwen_tp2_hccl_report(case, report)
+                elif name.startswith("qwen_hccl_"):
                     expected_request = {"check_status": expected_status, "observed_boundary": (
                         {"stage": "requests", "kind": "missing_evidence"} if case == "missing" else None
                     )}
