@@ -41,6 +41,7 @@ def source_identity():
                     *(KIMI_KDA_CASE / name for name in ("capture_tp2_ipc.py", "runcheck_kimi_worker.py",
                                                        "check_tp2_ipc.py", "tp2-ipc.json", "tp2-ipc-provenance.json")),
                     KIMI_KDA_CASE / "tp2-rank-omission.json",
+                    KIMI_KDA_CASE / "tp2-recovery.json",
                     *(DIFFUSION_CASE / name for name in DIFFUSION_CASE_FILES),
                     *(ROOT / "examples" / case / name for case in PAIRED_CASES for name in ("README.md", "check.py")),
                     ROOT / "examples/long-context-tail/capture_cptp.py",

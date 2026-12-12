@@ -76,6 +76,10 @@ For a TP2 model-level comparison, keep the KDA readback per rank and match each 
 
 Both hardware case bundles include nested normal CLI receipts. From the source distribution, `python scripts/verify_release_wheel.py --wheel WHEEL --out NEW_DIRECTORY` replays those receipts offline through the installed wheel. Its checks cover the declared async adapter requests, all six scoped KDA rank/layer components per arm, and missing-evidence outcomes. They do not imply whole-model or undeclared-rank coverage.
 
+The [Kimi same-process recovery case](kimi-k3-kda-derived.md#block-resume-and-repair-in-the-same-workers) places the component check between weight publication and KV wake. The caller keeps the rollout paused when the rank-local derived digest is stale, invokes the native refresh hook and repeats the readback before waking generation. First-request version spans and fixed-token scores then validate the resumed worker.
+
+A separate [native HCCL receipt](../examples/ascend-qwen-hccl.json) covers a small two-layer BF16 Qwen2 with generated weights, one sender NPU and one TP1 rollout NPU. For two updates, the digest of the sender's actual `lm_head.weight` input matches the declared tensor, active worker and independent cold load. The first resumed request records the engine's policy version, and eight fixed-token scores match each cold load. The wheel verifier replays both updates through `vllm-weight-update-group` and checks exit 20 when the first request evidence is missing. [vLLM-Ascend weight-transfer guide](https://docs.vllm.ai/projects/ascend/en/latest/user_guide/feature_guide/rl.html#weight-transfer)
+
 ### Reviewed diagnostic selection
 
 `--next-recipe` reads the experimental preference. For operational diagnostic advice, the caller can instead use `--reviewed-diagnostic --owner-decision PATH` with the current decision at a path fixed by the operator. The selector returns a plan and leaves launch and activation to the caller.

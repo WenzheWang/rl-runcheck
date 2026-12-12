@@ -5,10 +5,12 @@ include examples/rl-layout.json examples/operator-gate.json examples/migration-v
 include examples/rl-upstreams.json examples/study-qwen05b.json
 include examples/vllm-weight-spec.json examples/vllm-weight-evidence.json
 include examples/ascend-tp2-weight-update/README.md examples/ascend-tp2-weight-update/*.json
+include examples/ascend-qwen-hccl.json
 include examples/kimi-k3-kda/provenance.json examples/kimi-k3-kda/repaired.json examples/kimi-k3-kda/stale.json
 include examples/kimi-k3-kda/capture_tp2_ipc.py examples/kimi-k3-kda/runcheck_kimi_worker.py
 include examples/kimi-k3-kda/check_tp2_ipc.py examples/kimi-k3-kda/tp2-ipc.json examples/kimi-k3-kda/tp2-ipc-provenance.json
 include examples/kimi-k3-kda/tp2-rank-omission.json
+include examples/kimi-k3-kda/tp2-recovery.json
 include examples/layer-trace-spec.json examples/layer-trace-evidence.json
 include examples/layer-replay-spec.json examples/layer-replay-evidence.json
 include examples/qwen3-fixed-token-ablation/README.md examples/qwen3-fixed-token-ablation/receipt.json
