@@ -1,0 +1,556 @@
+{
+  "capture_sha256": "748beced3416c0ca4cad6c3b4ea101b23e0c5c7f2988af80b96a7155ade3a1de",
+  "runtime": {
+    "device": "Ascend950DT",
+    "vllm_core_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+    "vllm_ascend_python_commit": "f5aee58dfef7eb6236a7d7a6a6cf422e73396b56",
+    "vllm_ascend_extension_sha256": "8348f54e2b3504b96beb181076501d973b3c732db0e5f8830129f87f61d18754"
+  },
+  "model": "Qwen2ForCausalLM, generated 2-layer BF16 random checkpoint",
+  "backend": "hccl",
+  "trainer_ranks": 1,
+  "rollout_ranks": 2,
+  "same_workers": [
+    {
+      "rank": 0,
+      "continuous": true
+    },
+    {
+      "rank": 1,
+      "continuous": true
+    }
+  ],
+  "arms": {
+    "healthy": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-qwen-hccl-tp2",
+        "update_id": "qwen-hccl-tp2-healthy",
+        "policy_version": "qwen-hccl-tp2-healthy",
+        "first_requests": [
+          "request-a8cbe45bb170e5fad3c325e93e00e64a48dcd4831ffee7f9e3a64d4c9f0458f1"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-hccl-tp2-healthy",
+            "policy_version": "qwen-hccl-tp2-healthy",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-hccl-tp2-healthy",
+            "policy_version": "qwen-hccl-tp2-healthy",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-qwen-hccl-tp2",
+        "update_id": "qwen-hccl-tp2-healthy",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-healthy",
+              "policy_version": "qwen-hccl-tp2-healthy",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-healthy",
+              "policy_version": "qwen-hccl-tp2-healthy",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-healthy",
+              "policy_version": "qwen-hccl-tp2-healthy",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-healthy",
+              "policy_version": "qwen-hccl-tp2-healthy",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-healthy",
+              "policy_version": "qwen-hccl-tp2-healthy",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-healthy",
+              "policy_version": "qwen-hccl-tp2-healthy",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "update_id": "qwen-hccl-tp2-healthy",
+            "request_id": "request-a8cbe45bb170e5fad3c325e93e00e64a48dcd4831ffee7f9e3a64d4c9f0458f1",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-hccl-tp2-healthy",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "receive": {
+        "dp0:pp0:pcp0:tp0": {
+          "full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+          "shard_sha256": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+          "omitted": false
+        },
+        "dp0:pp0:pcp0:tp1": {
+          "full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+          "shard_sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+          "omitted": false
+        }
+      },
+      "cold_shards": {
+        "dp0:pp0:pcp0:tp0": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+        "dp0:pp0:pcp0:tp1": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+      },
+      "sender_full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+      "fixed_token_ids": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ],
+      "live_logprobs": [
+        -5.549143314361572,
+        -5.387362957000732,
+        -5.344594955444336,
+        -5.769759654998779,
+        -5.6245646476745605,
+        -5.773347854614258,
+        -5.31386661529541,
+        -5.592507362365723
+      ],
+      "cold_logprobs": [
+        -5.549143314361572,
+        -5.387362957000732,
+        -5.344594955444336,
+        -5.769759654998779,
+        -5.6245646476745605,
+        -5.773347854614258,
+        -5.31386661529541,
+        -5.592507362365723
+      ],
+      "fixed_weight_versions": [
+        {
+          "version": "qwen-hccl-tp2-healthy",
+          "start": 0,
+          "end": 8
+        }
+      ]
+    },
+    "rank1_stale": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-qwen-hccl-tp2",
+        "update_id": "qwen-hccl-tp2-rank1_stale",
+        "policy_version": "qwen-hccl-tp2-rank1_stale",
+        "first_requests": [
+          "request-e0d793e349bc6125ee99b8637cd2cfecc8fbd379c72aabfb94c46d22edd60d43"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-hccl-tp2-rank1_stale",
+            "policy_version": "qwen-hccl-tp2-rank1_stale",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-hccl-tp2-rank1_stale",
+            "policy_version": "qwen-hccl-tp2-rank1_stale",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-qwen-hccl-tp2",
+        "update_id": "qwen-hccl-tp2-rank1_stale",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-rank1_stale",
+              "policy_version": "qwen-hccl-tp2-rank1_stale",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-rank1_stale",
+              "policy_version": "qwen-hccl-tp2-rank1_stale",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-rank1_stale",
+              "policy_version": "qwen-hccl-tp2-rank1_stale",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-rank1_stale",
+              "policy_version": "qwen-hccl-tp2-rank1_stale",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-rank1_stale",
+              "policy_version": "qwen-hccl-tp2-rank1_stale",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-rank1_stale",
+              "policy_version": "qwen-hccl-tp2-rank1_stale",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "update_id": "qwen-hccl-tp2-rank1_stale",
+            "request_id": "request-e0d793e349bc6125ee99b8637cd2cfecc8fbd379c72aabfb94c46d22edd60d43",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-hccl-tp2-rank1_stale",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "receive": {
+        "dp0:pp0:pcp0:tp0": {
+          "full_sha256": "170289e6f3ff4cf4aca0259cf77f09502a8e639a87f6c95b41d4eb7330cb09c3",
+          "shard_sha256": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447",
+          "omitted": false
+        },
+        "dp0:pp0:pcp0:tp1": {
+          "full_sha256": "170289e6f3ff4cf4aca0259cf77f09502a8e639a87f6c95b41d4eb7330cb09c3",
+          "shard_sha256": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6",
+          "omitted": true
+        }
+      },
+      "cold_shards": {
+        "dp0:pp0:pcp0:tp0": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447",
+        "dp0:pp0:pcp0:tp1": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+      },
+      "sender_full_sha256": "170289e6f3ff4cf4aca0259cf77f09502a8e639a87f6c95b41d4eb7330cb09c3",
+      "fixed_token_ids": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ],
+      "live_logprobs": [
+        -5.441667556762695,
+        -5.457448959350586,
+        -5.506799221038818,
+        -5.625377655029297,
+        -5.950788974761963,
+        -5.41049861907959,
+        -5.434398651123047,
+        -5.646584510803223
+      ],
+      "cold_logprobs": [
+        -5.467620372772217,
+        -5.649524688720703,
+        -5.67948579788208,
+        -4.817850112915039,
+        -5.429254531860352,
+        -5.333996295928955,
+        -5.414358615875244,
+        -5.489863395690918
+      ],
+      "fixed_weight_versions": [
+        {
+          "version": "qwen-hccl-tp2-rank1_stale",
+          "start": 0,
+          "end": 8
+        }
+      ]
+    },
+    "repaired": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-qwen-hccl-tp2",
+        "update_id": "qwen-hccl-tp2-repaired",
+        "policy_version": "qwen-hccl-tp2-repaired",
+        "first_requests": [
+          "request-976ce4cb76820ad0d8d404bb42a3e0b74e23a970ae5a5320f4cd6e02603cef8a"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-hccl-tp2-repaired",
+            "policy_version": "qwen-hccl-tp2-repaired",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-hccl-tp2-repaired",
+            "policy_version": "qwen-hccl-tp2-repaired",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-qwen-hccl-tp2",
+        "update_id": "qwen-hccl-tp2-repaired",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-repaired",
+              "policy_version": "qwen-hccl-tp2-repaired",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-repaired",
+              "policy_version": "qwen-hccl-tp2-repaired",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-hccl-tp2-repaired",
+              "policy_version": "qwen-hccl-tp2-repaired",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-repaired",
+              "policy_version": "qwen-hccl-tp2-repaired",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-repaired",
+              "policy_version": "qwen-hccl-tp2-repaired",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-hccl-tp2-repaired",
+              "policy_version": "qwen-hccl-tp2-repaired",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "update_id": "qwen-hccl-tp2-repaired",
+            "request_id": "request-976ce4cb76820ad0d8d404bb42a3e0b74e23a970ae5a5320f4cd6e02603cef8a",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-hccl-tp2-repaired",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "receive": {
+        "dp0:pp0:pcp0:tp0": {
+          "full_sha256": "170289e6f3ff4cf4aca0259cf77f09502a8e639a87f6c95b41d4eb7330cb09c3",
+          "shard_sha256": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447",
+          "omitted": false
+        },
+        "dp0:pp0:pcp0:tp1": {
+          "full_sha256": "170289e6f3ff4cf4aca0259cf77f09502a8e639a87f6c95b41d4eb7330cb09c3",
+          "shard_sha256": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6",
+          "omitted": false
+        }
+      },
+      "cold_shards": {
+        "dp0:pp0:pcp0:tp0": "7f5bfc1f1e3edbb67cd0c467f039f11a2c1f5474cbc0638a8e1a83c7ba19d447",
+        "dp0:pp0:pcp0:tp1": "ed1abfe206635a2abedcdfdfd6033ea52822815204bd5729aab59e69ac04b7b6"
+      },
+      "sender_full_sha256": "170289e6f3ff4cf4aca0259cf77f09502a8e639a87f6c95b41d4eb7330cb09c3",
+      "fixed_token_ids": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ],
+      "live_logprobs": [
+        -5.467620372772217,
+        -5.649524688720703,
+        -5.67948579788208,
+        -4.817850112915039,
+        -5.429254531860352,
+        -5.333996295928955,
+        -5.414358615875244,
+        -5.489863395690918
+      ],
+      "cold_logprobs": [
+        -5.467620372772217,
+        -5.649524688720703,
+        -5.67948579788208,
+        -4.817850112915039,
+        -5.429254531860352,
+        -5.333996295928955,
+        -5.414358615875244,
+        -5.489863395690918
+      ],
+      "fixed_weight_versions": [
+        {
+          "version": "qwen-hccl-tp2-repaired",
+          "start": 0,
+          "end": 8
+        }
+      ]
+    }
+  }
+}

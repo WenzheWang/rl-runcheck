@@ -23,6 +23,9 @@ KIMI_KDA = ROOT / "examples/kimi-k3-kda"
 REQUEST_ADAPTER = ROOT / "examples/vllm-request-adapter"
 ASYNC_KEEP = REQUEST_ADAPTER / "async-keep.json"
 KDA_RANK_OMISSION = KIMI_KDA / "tp2-rank-omission.json"
+KDA_RECOVERY = KIMI_KDA / "tp2-recovery.json"
+QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
+QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -247,6 +250,163 @@ def _live_reload_cases(work: Path):
     return cases, expected_fields
 
 
+def _kimi_recovery_cases(work: Path, expected_fields: dict):
+    bundle = json.loads(KDA_RECOVERY.read_text(encoding="utf-8"))
+    hold = bundle["hold"]
+    paused = {"is_paused": True, "is_sleeping": True}
+    workers = [{"rank": rank, "same_process": True, "same_buffers": True} for rank in (0, 1)]
+    if (hold["before_repack"] != paused or hold["after_repack"] != paused
+            or hold["workers"] != workers or hold["blocked_before_resume"] is not True
+            or min(hold["hold_to_wake_ns"], hold["wake_to_first_request_ns"]) <= 0):
+        raise RuntimeError("Kimi recovery did not prove the same-worker hold before release")
+    trace = bundle["trace"]
+    c_span = [{"version": "kimi-c", "start": 0, "end": 8}]
+    if (trace["weight_versions"] != c_span or bundle["request_versions"] != [c_span, c_span]
+            or len(trace["token_ids"]) != 8 or len(trace["logprobs"]) != 8
+            or trace["logprobs"] != bundle["cold_trace_logprobs"]
+            or not all(math.isfinite(value) for value in trace["logprobs"])):
+        raise RuntimeError("Kimi recovery did not restore its fixed trajectory and first request versions")
+    states = bundle["states"]
+    if states["healthy_b"] != states["cold_b"] or states["repaired_c"] != states["cold_c"]:
+        raise RuntimeError("Kimi recovery weight readback did not match the cold loads")
+    blocked = json.loads(json.dumps(states["repaired_c"]))
+    for rank, row in enumerate(blocked):
+        if row["rank"] != rank or set(row["layers"]) != {f"model.layers.{i}.self_attn" for i in range(3)}:
+            raise RuntimeError("Kimi recovery component coverage is incomplete")
+    component = "model.layers.0.self_attn"
+    c_digest = blocked[1]["layers"][component]["derived_sha256"]
+    b_digest = states["healthy_b"][1]["layers"][component]["derived_sha256"]
+    blocked[1]["layers"][component]["derived_sha256"] = b_digest
+    if len(blocked) != 2 or b_digest == c_digest or blocked != states["blocked_c"]:
+        raise RuntimeError("Kimi blocked state does not isolate one stale derived buffer")
+    diagnostics = bundle["diagnostics"]
+    missing = json.loads(json.dumps(diagnostics["repaired"]))
+    del missing["active"]["digests"]["derived_weight_sha256"]
+    cases = []
+    for arm, receipt, code, status, stage, reason in (
+        ("healthy", diagnostics["healthy"], 0, "worker_observed", None, None),
+        ("blocked", diagnostics["blocked"], 10, "blocked", "derived_state", "matches_previous_derived"),
+        ("repaired", diagnostics["repaired"], 0, "worker_observed", None, None),
+        ("missing", missing, 20, "awaiting_evidence", "derived_state", "missing_evidence"),
+    ):
+        name = f"kda_tp2_recovery_{arm}"
+        if (receipt["target"]["rank"], receipt["target"]["component"]) != (1, component):
+            raise RuntimeError(f"{name}: expected the affected rank and component")
+        path = work / f"{name}.json"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        cases.append((name, ["derived-state", path], reason, True, code, status, stage))
+        expected_fields[name] = receipt["target"]
+    return cases
+
+
+def _qwen_hccl_cases(work: Path):
+    bundle = json.loads(QWEN_HCCL.read_text(encoding="utf-8"))
+    if (bundle["backend"], bundle["trainer_ranks"], bundle["rollout_ranks"]) != ("hccl", 1, 1):
+        raise RuntimeError("Qwen HCCL fixture must bind a separate sender and one rollout rank")
+    rounds = bundle["receipts"]
+    if (len(rounds) != 2 or rounds[0]["cold_lm_head_sha256"] == rounds[1]["cold_lm_head_sha256"]
+            or rounds[0]["cold_logprobs"] == rounds[1]["cold_logprobs"]):
+        raise RuntimeError("Qwen HCCL updates do not have distinct cold controls")
+    cases = []
+    for num, receipt in enumerate(rounds, 1):
+        spec, evidence = receipt["spec"], receipt["evidence"]
+        version = f"qwen-hccl-{num}"
+        sampled = evidence["ranks"][TP0]["worker"]["response"]["checksums"]
+        tokens, scores = receipt["fixed_token_ids"], receipt["live_logprobs"]
+        if (spec["policy_version"] != version or list(spec["ranks"]) != [TP0]
+                or sampled != {f"{TP0}:lm_head.weight": receipt["cold_lm_head_sha256"]}
+                or len(tokens) != 8 or len(scores) != 8 or not all(math.isfinite(score) for score in scores)
+                or receipt["fixed_weight_versions"] != [{"version": version, "start": 0, "end": 8}]
+                or scores != receipt["cold_logprobs"]):
+            raise RuntimeError(f"{version}: wrong rank, source digest, or fixed-score evidence")
+        name = f"qwen_hccl_{num}"
+        spec_path = work / f"{name}.spec.json"
+        evidence_path = work / f"{name}.evidence.json"
+        spec_path.write_text(json.dumps(spec), encoding="utf-8")
+        evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
+        cases.append((name, ["vllm-weight-update-group", spec_path, evidence_path],
+                      "healthy", True, 0, "worker_observed", None))
+        if num == 2:
+            evidence["engine_requests"] = []
+            missing = work / f"{name}.missing-request.json"
+            missing.write_text(json.dumps(evidence), encoding="utf-8")
+            cases.append(("qwen_hccl_missing_request", ["vllm-weight-update-group", spec_path, missing],
+                          "missing", True, 20, "awaiting_evidence", "requests"))
+    return cases
+
+
+def _qwen_tp2_hccl_cases(work: Path):
+    bundle = json.loads(QWEN_TP2_HCCL.read_text(encoding="utf-8"))
+    if (bundle["backend"], bundle["trainer_ranks"], bundle["rollout_ranks"]) != ("hccl", 1, 2):
+        raise RuntimeError("Qwen TP2 HCCL needs a separate sender and two rollout ranks")
+    if bundle["same_workers"] != [{"rank": rank, "continuous": True} for rank in (0, 1)]:
+        raise RuntimeError("Qwen HCCL repair did not preserve each rollout worker")
+    arms = bundle["arms"]
+    if (arms["rank1_stale"]["cold_shards"] != arms["repaired"]["cold_shards"]
+            or arms["rank1_stale"]["sender_full_sha256"] != arms["repaired"]["sender_full_sha256"]
+            or arms["healthy"]["sender_full_sha256"] == arms["repaired"]["sender_full_sha256"]):
+        raise RuntimeError("Qwen HCCL repair did not retransmit the same distinct weights")
+    cases = []
+    for arm in ("healthy", "rank1_stale", "repaired"):
+        sampled = arms[arm]
+        spec, evidence = sampled["spec"], sampled["evidence"]
+        version = f"qwen-hccl-tp2-{arm}"
+        blocked = arm == "rank1_stale"
+        if spec["policy_version"] != version or set(spec["ranks"]) != {TP0, TP1}:
+            raise RuntimeError(f"{version}: incorrect rollout rank or version coverage")
+        for rank in (TP0, TP1):
+            key = f"{rank}:lm_head.weight"
+            observed = evidence["ranks"][rank]["worker"]["response"]["checksums"]
+            omitted = blocked and rank == TP1
+            expected = arms["healthy" if omitted else arm]["cold_shards"][rank]
+            received = sampled["receive"][rank]
+            if (observed != {key: expected} or received["omitted"] is not omitted
+                    or received["full_sha256"] != sampled["sender_full_sha256"]
+                    or received["shard_sha256"] != sampled["cold_shards"][rank]
+                    or evidence["ranks"][rank]["transfer"]["checksums"] != {key: received["shard_sha256"]}):
+                raise RuntimeError(f"{version}: incorrect native receive or active shard for {rank}")
+        scores, cold = sampled["live_logprobs"], sampled["cold_logprobs"]
+        if (len(sampled["fixed_token_ids"]) != 8 or len(scores) != 8 or len(cold) != 8
+                or not all(math.isfinite(value) for value in scores + cold)
+                or sampled["fixed_weight_versions"] != [{"version": version, "start": 0, "end": 8}]
+                or (scores == cold) == blocked):
+            raise RuntimeError(f"{version}: fixed trajectory or engine version does not match its expected control")
+        name = f"qwen_tp2_hccl_{arm}"
+        spec_path, evidence_path = (work / f"{name}.{kind}.json" for kind in ("spec", "evidence"))
+        spec_path.write_text(json.dumps(spec), encoding="utf-8")
+        evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
+        cases.append((name, ["vllm-weight-update-group", spec_path, evidence_path], arm,
+                      True, 10 if blocked else 0, "blocked" if blocked else "worker_observed", None))
+        if arm == "repaired":
+            for missing, field in (("rank", "ranks"), ("request", "engine_requests")):
+                partial = dict(evidence)
+                partial[field] = {TP0: evidence["ranks"][TP0]} if missing == "rank" else []
+                path = work / f"{name}.missing-{missing}.json"
+                path.write_text(json.dumps(partial), encoding="utf-8")
+                cases.append((f"qwen_tp2_hccl_missing_{missing}", ["vllm-weight-update-group", spec_path, path],
+                              f"missing-{missing}", True, 20, "awaiting_evidence",
+                              "requests" if missing == "request" else None))
+    return cases
+
+
+def _verify_qwen_tp2_hccl_report(case, report):
+    ranks = report["rank_results"]
+    expected_ranks = {TP0} if case == "missing-rank" else {TP0, TP1}
+    if set(ranks) != expected_ranks or report["missing_ranks"] != ([TP1] if case == "missing-rank" else []):
+        raise RuntimeError("Qwen TP2 HCCL report has incorrect rank coverage")
+    for rank, observed in ranks.items():
+        stale = case == "rank1_stale" and rank == TP1
+        status = "blocked" if stale else "worker_observed"
+        boundary = {"stage": "worker", "kind": "failed_check"} if stale else None
+        if (observed["check_status"], observed["observed_boundary"]) != (status, boundary):
+            raise RuntimeError(f"Qwen TP2 HCCL {case}: incorrect check result at {rank}")
+    request_gap = case == "missing-request"
+    engine = {"check_status": "awaiting_evidence" if request_gap else "worker_observed",
+              "observed_boundary": {"stage": "requests", "kind": "missing_evidence"} if request_gap else None}
+    if report["engine_requests"] != engine:
+        raise RuntimeError("Qwen TP2 HCCL report did not account for the first request")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", required=True, type=Path,
@@ -280,6 +440,8 @@ def main() -> None:
         "ascend_tp2_receipts": {path.name: _sha256(path) for path in sorted(ASCEND_TP2.glob("*.json"))},
         "kimi_kda_receipts": {path.name: _sha256(path) for path in sorted(KIMI_KDA.glob("*.json"))},
         "async_keep_receipt_sha256": _sha256(ASYNC_KEEP),
+        "qwen_hccl_receipt_sha256": _sha256(QWEN_HCCL),
+        "qwen_tp2_hccl_receipt_sha256": _sha256(QWEN_TP2_HCCL),
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -391,6 +553,9 @@ def main() -> None:
                           True, 20, "awaiting_evidence", "token_coverage"))
             live_cases, live_expected = _live_reload_cases(work)
             cases += live_cases
+            cases += _kimi_recovery_cases(work, live_expected)
+            cases += _qwen_hccl_cases(work)
+            cases += _qwen_tp2_hccl_cases(work)
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -431,7 +596,17 @@ def main() -> None:
                         f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
                         f"expected {(expected_exit, expected_status, expected_boundary)!r}"
                     )
-                if arguments[0] == "vllm-weight-update-group":
+                if name.startswith("qwen_tp2_hccl_"):
+                    _verify_qwen_tp2_hccl_report(case, report)
+                elif name.startswith("qwen_hccl_"):
+                    expected_request = {"check_status": expected_status, "observed_boundary": (
+                        {"stage": "requests", "kind": "missing_evidence"} if case == "missing" else None
+                    )}
+                    if (report["observed_ranks"] != [TP0]
+                            or report["rank_results"][TP0]["check_status"] != "worker_observed"
+                            or report["engine_requests"] != expected_request):
+                        raise RuntimeError(f"{name}: unexpected HCCL rank and engine verdicts")
+                elif arguments[0] == "vllm-weight-update-group":
                     _verify_group_report(case, result, report)
                 elif arguments[0] == "derived-state":
                     if case == "foreign":
