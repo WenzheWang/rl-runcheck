@@ -27,6 +27,8 @@ KDA_RECOVERY = KIMI_KDA / "tp2-recovery.json"
 QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
 QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
 A800_RESUME = ROOT / "examples/a800-resume-update"
+A800_DP2_COUNTS = {"grpo": {"actor": {"0": 3756, "1": 3440}},
+                   "ppo": {role: {"0": 2262, "1": 2280} for role in ("actor", "critic")}}
 TP0 = "dp0:pp0:pcp0:tp0"
 TP1 = "dp0:pp0:pcp0:tp1"
 
@@ -411,6 +413,8 @@ def _verify_qwen_tp2_hccl_report(case, report):
 def _resume_update_cases(work: Path):
     grpo = A800_RESUME / "grpo.json"
     ppo = A800_RESUME / "ppo.json"
+    dp2_grpo = A800_RESUME / "dp2-grpo.json"
+    dp2_ppo = A800_RESUME / "dp2-ppo.json"
 
     def mutation(name, source, stage, change, *, missing=False):
         receipt = json.loads(source.read_text(encoding="utf-8"))
@@ -439,6 +443,14 @@ def _resume_update_cases(work: Path):
         mutation("missing", ppo, "worker_loss", lambda r: r["worker"].pop("critic"), missing=True),
         mutation("missing_ref", grpo, "worker_loss",
                  lambda r: r["worker"]["actor"][0]["rows"][0]["fields"].pop("ref_log_prob"), missing=True),
+        ("resume_dp2_grpo", ["resume-update", dp2_grpo], "grpo", True, 0, "worker_observed", None),
+        ("resume_dp2_ppo", ["resume-update", dp2_ppo], "ppo", True, 0, "worker_observed", None),
+        ("resume_dp2_duplicate", ["resume-update", A800_RESUME / "dp2-grpo-duplicate.json"],
+         "dp2-duplicate", True, 10, "blocked", "worker_loss"),
+        mutation("dp2_local_denominator", dp2_grpo, "worker_loss",
+                 lambda r: r["resumed"]["worker"]["actor"]["1"].update(denominators=[3440, 7196, 7196, 7196])),
+        mutation("dp2_missing_critic_rank", dp2_ppo, "worker_loss",
+                 lambda r: r["resumed"]["worker"]["critic"].pop("1"), missing=True),
     ]
 
 
@@ -477,7 +489,7 @@ def main() -> None:
         "async_keep_receipt_sha256": _sha256(ASYNC_KEEP),
         "qwen_hccl_receipt_sha256": _sha256(QWEN_HCCL),
         "qwen_tp2_hccl_receipt_sha256": _sha256(QWEN_TP2_HCCL),
-        "a800_resume_receipts": {name: _sha256(A800_RESUME / f"{name}.json") for name in ("grpo", "ppo")},
+        "a800_resume_receipts": {path.stem: _sha256(path) for path in sorted(A800_RESUME.glob("*.json"))},
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -640,6 +652,17 @@ def main() -> None:
                             update["trajectories"], update["active_tokens"],
                             report["last_verified_stage"]) != (case, 50, 51, 32, tokens, "commit"):
                         raise RuntimeError(f"{name}: resumed step or consumed token evidence disagrees")
+                elif name in ("resume_dp2_grpo", "resume_dp2_ppo"):
+                    ranks = A800_DP2_COUNTS[case]
+                    totals = {role: sum(counts.values()) for role, counts in ranks.items()}
+                    update = report["resumed_update"]
+                    if (update["algorithm"], update["checkpoint_step"], update["step"], update["trajectories"],
+                            update["active_tokens"], update["rank_active_tokens"], report["last_verified_stage"]
+                            ) != (case, 50, 51, 32, totals, ranks, "commit"):
+                        raise RuntimeError(f"{name}: resumed step or rank token evidence disagrees")
+                elif name == "resume_dp2_duplicate":
+                    if report["next_action"]["detail"] != "Duplicate worker sample ID observed at resumed actor rank 1.":
+                        raise RuntimeError(f"{name}: did not identify the worker rank consuming a duplicate")
                 elif name.startswith("qwen_tp2_hccl_"):
                     _verify_qwen_tp2_hccl_report(case, report)
                 elif name.startswith("qwen_hccl_"):

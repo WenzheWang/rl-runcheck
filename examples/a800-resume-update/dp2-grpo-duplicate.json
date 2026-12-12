@@ -1,0 +1,2846 @@
+{
+  "schema": "resume-update-pair/v1",
+  "run_id": "a800-dp2-grpo-duplicate",
+  "algorithm": "grpo",
+  "checkpoint_step": 50,
+  "checkpoint_id": "checkpoint-1",
+  "continuous": {
+    "step": 51,
+    "checkpoint_id": "checkpoint-1",
+    "input": {
+      "sample-1": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-1",
+        "mask": "mask-1",
+        "reward": "reward-1"
+      },
+      "sample-2": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-2",
+        "mask": "mask-2",
+        "reward": "reward-2"
+      },
+      "sample-3": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-3",
+        "mask": "mask-3",
+        "reward": "reward-3"
+      },
+      "sample-4": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-4",
+        "mask": "mask-4",
+        "reward": "reward-4"
+      },
+      "sample-5": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-5",
+        "mask": "mask-5",
+        "reward": "reward-5"
+      },
+      "sample-6": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-6",
+        "mask": "mask-6",
+        "reward": "reward-6"
+      },
+      "sample-7": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-7",
+        "mask": "mask-7",
+        "reward": "reward-7"
+      },
+      "sample-8": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-8",
+        "mask": "mask-7",
+        "reward": "reward-8"
+      },
+      "sample-9": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-9",
+        "mask": "mask-8",
+        "reward": "reward-9"
+      },
+      "sample-10": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-10",
+        "mask": "mask-9",
+        "reward": "reward-10"
+      },
+      "sample-11": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-11",
+        "mask": "mask-10",
+        "reward": "reward-11"
+      },
+      "sample-12": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-12",
+        "mask": "mask-11",
+        "reward": "reward-12"
+      },
+      "sample-13": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-13",
+        "mask": "mask-12",
+        "reward": "reward-13"
+      },
+      "sample-14": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-14",
+        "mask": "mask-13",
+        "reward": "reward-14"
+      },
+      "sample-15": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-15",
+        "mask": "mask-14",
+        "reward": "reward-15"
+      },
+      "sample-16": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-16",
+        "mask": "mask-15",
+        "reward": "reward-16"
+      },
+      "sample-17": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-17",
+        "mask": "mask-16",
+        "reward": "reward-17"
+      },
+      "sample-18": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-18",
+        "mask": "mask-17",
+        "reward": "reward-18"
+      },
+      "sample-19": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-19",
+        "mask": "mask-18",
+        "reward": "reward-19"
+      },
+      "sample-20": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-20",
+        "mask": "mask-19",
+        "reward": "reward-20"
+      },
+      "sample-21": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-21",
+        "mask": "mask-19",
+        "reward": "reward-20"
+      },
+      "sample-22": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-22",
+        "mask": "mask-20",
+        "reward": "reward-21"
+      },
+      "sample-23": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-23",
+        "mask": "mask-21",
+        "reward": "reward-22"
+      },
+      "sample-24": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-24",
+        "mask": "mask-6",
+        "reward": "reward-6"
+      },
+      "sample-25": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-25",
+        "mask": "mask-22",
+        "reward": "reward-23"
+      },
+      "sample-26": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-26",
+        "mask": "mask-23",
+        "reward": "reward-24"
+      },
+      "sample-27": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-27",
+        "mask": "mask-24",
+        "reward": "reward-25"
+      },
+      "sample-28": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-28",
+        "mask": "mask-25",
+        "reward": "reward-26"
+      },
+      "sample-29": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-29",
+        "mask": "mask-26",
+        "reward": "reward-27"
+      },
+      "sample-30": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-30",
+        "mask": "mask-27",
+        "reward": "reward-28"
+      },
+      "sample-31": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-31",
+        "mask": "mask-14",
+        "reward": "reward-15"
+      },
+      "sample-32": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-32",
+        "mask": "mask-28",
+        "reward": "reward-29"
+      }
+    },
+    "dispatch": {
+      "actor": {
+        "sample-1": {
+          "trajectory": "trajectory-1",
+          "mask": "mask-1",
+          "active_tokens": 116,
+          "fields": {
+            "old_log_probs": "old_log_probs-1",
+            "advantages": "advantages-1",
+            "ref_log_prob": "ref_log_prob-1"
+          },
+          "reward": "reward-1"
+        },
+        "sample-2": {
+          "trajectory": "trajectory-2",
+          "mask": "mask-2",
+          "active_tokens": 162,
+          "fields": {
+            "old_log_probs": "old_log_probs-2",
+            "advantages": "advantages-2",
+            "ref_log_prob": "ref_log_prob-2"
+          },
+          "reward": "reward-2"
+        },
+        "sample-3": {
+          "trajectory": "trajectory-3",
+          "mask": "mask-3",
+          "active_tokens": 165,
+          "fields": {
+            "old_log_probs": "old_log_probs-3",
+            "advantages": "advantages-3",
+            "ref_log_prob": "ref_log_prob-3"
+          },
+          "reward": "reward-3"
+        },
+        "sample-4": {
+          "trajectory": "trajectory-4",
+          "mask": "mask-4",
+          "active_tokens": 167,
+          "fields": {
+            "old_log_probs": "old_log_probs-4",
+            "advantages": "advantages-4",
+            "ref_log_prob": "ref_log_prob-4"
+          },
+          "reward": "reward-4"
+        },
+        "sample-5": {
+          "trajectory": "trajectory-5",
+          "mask": "mask-5",
+          "active_tokens": 194,
+          "fields": {
+            "old_log_probs": "old_log_probs-5",
+            "advantages": "advantages-5",
+            "ref_log_prob": "ref_log_prob-5"
+          },
+          "reward": "reward-5"
+        },
+        "sample-6": {
+          "trajectory": "trajectory-6",
+          "mask": "mask-6",
+          "active_tokens": 195,
+          "fields": {
+            "old_log_probs": "old_log_probs-6",
+            "advantages": "advantages-6",
+            "ref_log_prob": "ref_log_prob-6"
+          },
+          "reward": "reward-6"
+        },
+        "sample-7": {
+          "trajectory": "trajectory-7",
+          "mask": "mask-7",
+          "active_tokens": 202,
+          "fields": {
+            "old_log_probs": "old_log_probs-7",
+            "advantages": "advantages-7",
+            "ref_log_prob": "ref_log_prob-7"
+          },
+          "reward": "reward-7"
+        },
+        "sample-8": {
+          "trajectory": "trajectory-8",
+          "mask": "mask-7",
+          "active_tokens": 202,
+          "fields": {
+            "old_log_probs": "old_log_probs-8",
+            "advantages": "advantages-7",
+            "ref_log_prob": "ref_log_prob-8"
+          },
+          "reward": "reward-8"
+        },
+        "sample-9": {
+          "trajectory": "trajectory-9",
+          "mask": "mask-8",
+          "active_tokens": 221,
+          "fields": {
+            "old_log_probs": "old_log_probs-9",
+            "advantages": "advantages-8",
+            "ref_log_prob": "ref_log_prob-9"
+          },
+          "reward": "reward-9"
+        },
+        "sample-10": {
+          "trajectory": "trajectory-10",
+          "mask": "mask-9",
+          "active_tokens": 241,
+          "fields": {
+            "old_log_probs": "old_log_probs-10",
+            "advantages": "advantages-9",
+            "ref_log_prob": "ref_log_prob-10"
+          },
+          "reward": "reward-10"
+        },
+        "sample-11": {
+          "trajectory": "trajectory-11",
+          "mask": "mask-10",
+          "active_tokens": 246,
+          "fields": {
+            "old_log_probs": "old_log_probs-11",
+            "advantages": "advantages-10",
+            "ref_log_prob": "ref_log_prob-11"
+          },
+          "reward": "reward-11"
+        },
+        "sample-12": {
+          "trajectory": "trajectory-12",
+          "mask": "mask-11",
+          "active_tokens": 255,
+          "fields": {
+            "old_log_probs": "old_log_probs-12",
+            "advantages": "advantages-11",
+            "ref_log_prob": "ref_log_prob-12"
+          },
+          "reward": "reward-12"
+        },
+        "sample-13": {
+          "trajectory": "trajectory-13",
+          "mask": "mask-12",
+          "active_tokens": 289,
+          "fields": {
+            "old_log_probs": "old_log_probs-13",
+            "advantages": "advantages-12",
+            "ref_log_prob": "ref_log_prob-13"
+          },
+          "reward": "reward-13"
+        },
+        "sample-14": {
+          "trajectory": "trajectory-14",
+          "mask": "mask-13",
+          "active_tokens": 292,
+          "fields": {
+            "old_log_probs": "old_log_probs-14",
+            "advantages": "advantages-13",
+            "ref_log_prob": "ref_log_prob-14"
+          },
+          "reward": "reward-14"
+        },
+        "sample-15": {
+          "trajectory": "trajectory-15",
+          "mask": "mask-14",
+          "active_tokens": 297,
+          "fields": {
+            "old_log_probs": "old_log_probs-15",
+            "advantages": "advantages-14",
+            "ref_log_prob": "ref_log_prob-15"
+          },
+          "reward": "reward-15"
+        },
+        "sample-16": {
+          "trajectory": "trajectory-16",
+          "mask": "mask-15",
+          "active_tokens": 512,
+          "fields": {
+            "old_log_probs": "old_log_probs-16",
+            "advantages": "advantages-15",
+            "ref_log_prob": "ref_log_prob-16"
+          },
+          "reward": "reward-16"
+        },
+        "sample-17": {
+          "trajectory": "trajectory-17",
+          "mask": "mask-16",
+          "active_tokens": 127,
+          "fields": {
+            "old_log_probs": "old_log_probs-17",
+            "advantages": "advantages-16",
+            "ref_log_prob": "ref_log_prob-17"
+          },
+          "reward": "reward-17"
+        },
+        "sample-18": {
+          "trajectory": "trajectory-18",
+          "mask": "mask-17",
+          "active_tokens": 159,
+          "fields": {
+            "old_log_probs": "old_log_probs-18",
+            "advantages": "advantages-17",
+            "ref_log_prob": "ref_log_prob-18"
+          },
+          "reward": "reward-18"
+        },
+        "sample-19": {
+          "trajectory": "trajectory-19",
+          "mask": "mask-18",
+          "active_tokens": 169,
+          "fields": {
+            "old_log_probs": "old_log_probs-19",
+            "advantages": "advantages-18",
+            "ref_log_prob": "ref_log_prob-19"
+          },
+          "reward": "reward-19"
+        },
+        "sample-20": {
+          "trajectory": "trajectory-20",
+          "mask": "mask-19",
+          "active_tokens": 171,
+          "fields": {
+            "old_log_probs": "old_log_probs-20",
+            "advantages": "advantages-19",
+            "ref_log_prob": "ref_log_prob-20"
+          },
+          "reward": "reward-20"
+        },
+        "sample-21": {
+          "trajectory": "trajectory-21",
+          "mask": "mask-19",
+          "active_tokens": 171,
+          "fields": {
+            "old_log_probs": "old_log_probs-21",
+            "advantages": "advantages-19",
+            "ref_log_prob": "ref_log_prob-21"
+          },
+          "reward": "reward-20"
+        },
+        "sample-22": {
+          "trajectory": "trajectory-22",
+          "mask": "mask-20",
+          "active_tokens": 176,
+          "fields": {
+            "old_log_probs": "old_log_probs-22",
+            "advantages": "advantages-20",
+            "ref_log_prob": "ref_log_prob-22"
+          },
+          "reward": "reward-21"
+        },
+        "sample-23": {
+          "trajectory": "trajectory-23",
+          "mask": "mask-21",
+          "active_tokens": 187,
+          "fields": {
+            "old_log_probs": "old_log_probs-23",
+            "advantages": "advantages-21",
+            "ref_log_prob": "ref_log_prob-23"
+          },
+          "reward": "reward-22"
+        },
+        "sample-24": {
+          "trajectory": "trajectory-24",
+          "mask": "mask-6",
+          "active_tokens": 195,
+          "fields": {
+            "old_log_probs": "old_log_probs-24",
+            "advantages": "advantages-6",
+            "ref_log_prob": "ref_log_prob-24"
+          },
+          "reward": "reward-6"
+        },
+        "sample-25": {
+          "trajectory": "trajectory-25",
+          "mask": "mask-22",
+          "active_tokens": 206,
+          "fields": {
+            "old_log_probs": "old_log_probs-25",
+            "advantages": "advantages-22",
+            "ref_log_prob": "ref_log_prob-25"
+          },
+          "reward": "reward-23"
+        },
+        "sample-26": {
+          "trajectory": "trajectory-26",
+          "mask": "mask-23",
+          "active_tokens": 237,
+          "fields": {
+            "old_log_probs": "old_log_probs-26",
+            "advantages": "advantages-23",
+            "ref_log_prob": "ref_log_prob-26"
+          },
+          "reward": "reward-24"
+        },
+        "sample-27": {
+          "trajectory": "trajectory-27",
+          "mask": "mask-24",
+          "active_tokens": 243,
+          "fields": {
+            "old_log_probs": "old_log_probs-27",
+            "advantages": "advantages-24",
+            "ref_log_prob": "ref_log_prob-27"
+          },
+          "reward": "reward-25"
+        },
+        "sample-28": {
+          "trajectory": "trajectory-28",
+          "mask": "mask-25",
+          "active_tokens": 244,
+          "fields": {
+            "old_log_probs": "old_log_probs-28",
+            "advantages": "advantages-25",
+            "ref_log_prob": "ref_log_prob-28"
+          },
+          "reward": "reward-26"
+        },
+        "sample-29": {
+          "trajectory": "trajectory-29",
+          "mask": "mask-26",
+          "active_tokens": 269,
+          "fields": {
+            "old_log_probs": "old_log_probs-29",
+            "advantages": "advantages-26",
+            "ref_log_prob": "ref_log_prob-29"
+          },
+          "reward": "reward-27"
+        },
+        "sample-30": {
+          "trajectory": "trajectory-30",
+          "mask": "mask-27",
+          "active_tokens": 288,
+          "fields": {
+            "old_log_probs": "old_log_probs-30",
+            "advantages": "advantages-27",
+            "ref_log_prob": "ref_log_prob-30"
+          },
+          "reward": "reward-28"
+        },
+        "sample-31": {
+          "trajectory": "trajectory-31",
+          "mask": "mask-14",
+          "active_tokens": 297,
+          "fields": {
+            "old_log_probs": "old_log_probs-31",
+            "advantages": "advantages-14",
+            "ref_log_prob": "ref_log_prob-31"
+          },
+          "reward": "reward-15"
+        },
+        "sample-32": {
+          "trajectory": "trajectory-32",
+          "mask": "mask-28",
+          "active_tokens": 301,
+          "fields": {
+            "old_log_probs": "old_log_probs-32",
+            "advantages": "advantages-28",
+            "ref_log_prob": "ref_log_prob-32"
+          },
+          "reward": "reward-29"
+        }
+      }
+    },
+    "worker": {
+      "actor": {
+        "0": {
+          "local_tokens": 3756,
+          "denominators": [
+            7196,
+            7196,
+            7196,
+            7196
+          ],
+          "rows": [
+            {
+              "trajectory": "trajectory-1",
+              "mask": "mask-1",
+              "active_tokens": 116,
+              "fields": {
+                "old_log_probs": "old_log_probs-1",
+                "advantages": "advantages-1",
+                "ref_log_prob": "ref_log_prob-1"
+              },
+              "id": "sample-1",
+              "loss_mask": "mask-1"
+            },
+            {
+              "trajectory": "trajectory-2",
+              "mask": "mask-2",
+              "active_tokens": 162,
+              "fields": {
+                "old_log_probs": "old_log_probs-2",
+                "advantages": "advantages-2",
+                "ref_log_prob": "ref_log_prob-2"
+              },
+              "id": "sample-2",
+              "loss_mask": "mask-2"
+            },
+            {
+              "trajectory": "trajectory-3",
+              "mask": "mask-3",
+              "active_tokens": 165,
+              "fields": {
+                "old_log_probs": "old_log_probs-3",
+                "advantages": "advantages-3",
+                "ref_log_prob": "ref_log_prob-3"
+              },
+              "id": "sample-3",
+              "loss_mask": "mask-3"
+            },
+            {
+              "trajectory": "trajectory-4",
+              "mask": "mask-4",
+              "active_tokens": 167,
+              "fields": {
+                "old_log_probs": "old_log_probs-4",
+                "advantages": "advantages-4",
+                "ref_log_prob": "ref_log_prob-4"
+              },
+              "id": "sample-4",
+              "loss_mask": "mask-4"
+            },
+            {
+              "trajectory": "trajectory-5",
+              "mask": "mask-5",
+              "active_tokens": 194,
+              "fields": {
+                "old_log_probs": "old_log_probs-5",
+                "advantages": "advantages-5",
+                "ref_log_prob": "ref_log_prob-5"
+              },
+              "id": "sample-5",
+              "loss_mask": "mask-5"
+            },
+            {
+              "trajectory": "trajectory-6",
+              "mask": "mask-6",
+              "active_tokens": 195,
+              "fields": {
+                "old_log_probs": "old_log_probs-6",
+                "advantages": "advantages-6",
+                "ref_log_prob": "ref_log_prob-6"
+              },
+              "id": "sample-6",
+              "loss_mask": "mask-6"
+            },
+            {
+              "trajectory": "trajectory-7",
+              "mask": "mask-7",
+              "active_tokens": 202,
+              "fields": {
+                "old_log_probs": "old_log_probs-7",
+                "advantages": "advantages-7",
+                "ref_log_prob": "ref_log_prob-7"
+              },
+              "id": "sample-7",
+              "loss_mask": "mask-7"
+            },
+            {
+              "trajectory": "trajectory-8",
+              "mask": "mask-7",
+              "active_tokens": 202,
+              "fields": {
+                "old_log_probs": "old_log_probs-8",
+                "advantages": "advantages-7",
+                "ref_log_prob": "ref_log_prob-8"
+              },
+              "id": "sample-8",
+              "loss_mask": "mask-7"
+            },
+            {
+              "trajectory": "trajectory-9",
+              "mask": "mask-8",
+              "active_tokens": 221,
+              "fields": {
+                "old_log_probs": "old_log_probs-9",
+                "advantages": "advantages-8",
+                "ref_log_prob": "ref_log_prob-9"
+              },
+              "id": "sample-9",
+              "loss_mask": "mask-8"
+            },
+            {
+              "trajectory": "trajectory-10",
+              "mask": "mask-9",
+              "active_tokens": 241,
+              "fields": {
+                "old_log_probs": "old_log_probs-10",
+                "advantages": "advantages-9",
+                "ref_log_prob": "ref_log_prob-10"
+              },
+              "id": "sample-10",
+              "loss_mask": "mask-9"
+            },
+            {
+              "trajectory": "trajectory-11",
+              "mask": "mask-10",
+              "active_tokens": 246,
+              "fields": {
+                "old_log_probs": "old_log_probs-11",
+                "advantages": "advantages-10",
+                "ref_log_prob": "ref_log_prob-11"
+              },
+              "id": "sample-11",
+              "loss_mask": "mask-10"
+            },
+            {
+              "trajectory": "trajectory-12",
+              "mask": "mask-11",
+              "active_tokens": 255,
+              "fields": {
+                "old_log_probs": "old_log_probs-12",
+                "advantages": "advantages-11",
+                "ref_log_prob": "ref_log_prob-12"
+              },
+              "id": "sample-12",
+              "loss_mask": "mask-11"
+            },
+            {
+              "trajectory": "trajectory-13",
+              "mask": "mask-12",
+              "active_tokens": 289,
+              "fields": {
+                "old_log_probs": "old_log_probs-13",
+                "advantages": "advantages-12",
+                "ref_log_prob": "ref_log_prob-13"
+              },
+              "id": "sample-13",
+              "loss_mask": "mask-12"
+            },
+            {
+              "trajectory": "trajectory-14",
+              "mask": "mask-13",
+              "active_tokens": 292,
+              "fields": {
+                "old_log_probs": "old_log_probs-14",
+                "advantages": "advantages-13",
+                "ref_log_prob": "ref_log_prob-14"
+              },
+              "id": "sample-14",
+              "loss_mask": "mask-13"
+            },
+            {
+              "trajectory": "trajectory-15",
+              "mask": "mask-14",
+              "active_tokens": 297,
+              "fields": {
+                "old_log_probs": "old_log_probs-15",
+                "advantages": "advantages-14",
+                "ref_log_prob": "ref_log_prob-15"
+              },
+              "id": "sample-15",
+              "loss_mask": "mask-14"
+            },
+            {
+              "trajectory": "trajectory-16",
+              "mask": "mask-15",
+              "active_tokens": 512,
+              "fields": {
+                "old_log_probs": "old_log_probs-16",
+                "advantages": "advantages-15",
+                "ref_log_prob": "ref_log_prob-16"
+              },
+              "id": "sample-16",
+              "loss_mask": "mask-15"
+            }
+          ],
+          "optimizer": {
+            "steps_before": [
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50
+            ],
+            "steps_after": [
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51
+            ],
+            "parameters_before": [
+              "parameter-1",
+              "parameter-2",
+              "parameter-3",
+              "parameter-4",
+              "parameter-5",
+              "parameter-6",
+              "parameter-7",
+              "parameter-8"
+            ],
+            "parameters_after": [
+              "parameter-9",
+              "parameter-10",
+              "parameter-11",
+              "parameter-12",
+              "parameter-13",
+              "parameter-14",
+              "parameter-15",
+              "parameter-16"
+            ],
+            "scheduler_epoch": 50,
+            "learning_rates": [
+              3e-06
+            ]
+          }
+        },
+        "1": {
+          "local_tokens": 3440,
+          "denominators": [
+            7196,
+            7196,
+            7196,
+            7196
+          ],
+          "rows": [
+            {
+              "trajectory": "trajectory-17",
+              "mask": "mask-16",
+              "active_tokens": 127,
+              "fields": {
+                "old_log_probs": "old_log_probs-17",
+                "advantages": "advantages-16",
+                "ref_log_prob": "ref_log_prob-17"
+              },
+              "id": "sample-17",
+              "loss_mask": "mask-16"
+            },
+            {
+              "trajectory": "trajectory-18",
+              "mask": "mask-17",
+              "active_tokens": 159,
+              "fields": {
+                "old_log_probs": "old_log_probs-18",
+                "advantages": "advantages-17",
+                "ref_log_prob": "ref_log_prob-18"
+              },
+              "id": "sample-18",
+              "loss_mask": "mask-17"
+            },
+            {
+              "trajectory": "trajectory-19",
+              "mask": "mask-18",
+              "active_tokens": 169,
+              "fields": {
+                "old_log_probs": "old_log_probs-19",
+                "advantages": "advantages-18",
+                "ref_log_prob": "ref_log_prob-19"
+              },
+              "id": "sample-19",
+              "loss_mask": "mask-18"
+            },
+            {
+              "trajectory": "trajectory-20",
+              "mask": "mask-19",
+              "active_tokens": 171,
+              "fields": {
+                "old_log_probs": "old_log_probs-20",
+                "advantages": "advantages-19",
+                "ref_log_prob": "ref_log_prob-20"
+              },
+              "id": "sample-20",
+              "loss_mask": "mask-19"
+            },
+            {
+              "trajectory": "trajectory-21",
+              "mask": "mask-19",
+              "active_tokens": 171,
+              "fields": {
+                "old_log_probs": "old_log_probs-21",
+                "advantages": "advantages-19",
+                "ref_log_prob": "ref_log_prob-21"
+              },
+              "id": "sample-21",
+              "loss_mask": "mask-19"
+            },
+            {
+              "trajectory": "trajectory-22",
+              "mask": "mask-20",
+              "active_tokens": 176,
+              "fields": {
+                "old_log_probs": "old_log_probs-22",
+                "advantages": "advantages-20",
+                "ref_log_prob": "ref_log_prob-22"
+              },
+              "id": "sample-22",
+              "loss_mask": "mask-20"
+            },
+            {
+              "trajectory": "trajectory-23",
+              "mask": "mask-21",
+              "active_tokens": 187,
+              "fields": {
+                "old_log_probs": "old_log_probs-23",
+                "advantages": "advantages-21",
+                "ref_log_prob": "ref_log_prob-23"
+              },
+              "id": "sample-23",
+              "loss_mask": "mask-21"
+            },
+            {
+              "trajectory": "trajectory-24",
+              "mask": "mask-6",
+              "active_tokens": 195,
+              "fields": {
+                "old_log_probs": "old_log_probs-24",
+                "advantages": "advantages-6",
+                "ref_log_prob": "ref_log_prob-24"
+              },
+              "id": "sample-24",
+              "loss_mask": "mask-6"
+            },
+            {
+              "trajectory": "trajectory-25",
+              "mask": "mask-22",
+              "active_tokens": 206,
+              "fields": {
+                "old_log_probs": "old_log_probs-25",
+                "advantages": "advantages-22",
+                "ref_log_prob": "ref_log_prob-25"
+              },
+              "id": "sample-25",
+              "loss_mask": "mask-22"
+            },
+            {
+              "trajectory": "trajectory-26",
+              "mask": "mask-23",
+              "active_tokens": 237,
+              "fields": {
+                "old_log_probs": "old_log_probs-26",
+                "advantages": "advantages-23",
+                "ref_log_prob": "ref_log_prob-26"
+              },
+              "id": "sample-26",
+              "loss_mask": "mask-23"
+            },
+            {
+              "trajectory": "trajectory-27",
+              "mask": "mask-24",
+              "active_tokens": 243,
+              "fields": {
+                "old_log_probs": "old_log_probs-27",
+                "advantages": "advantages-24",
+                "ref_log_prob": "ref_log_prob-27"
+              },
+              "id": "sample-27",
+              "loss_mask": "mask-24"
+            },
+            {
+              "trajectory": "trajectory-28",
+              "mask": "mask-25",
+              "active_tokens": 244,
+              "fields": {
+                "old_log_probs": "old_log_probs-28",
+                "advantages": "advantages-25",
+                "ref_log_prob": "ref_log_prob-28"
+              },
+              "id": "sample-28",
+              "loss_mask": "mask-25"
+            },
+            {
+              "trajectory": "trajectory-29",
+              "mask": "mask-26",
+              "active_tokens": 269,
+              "fields": {
+                "old_log_probs": "old_log_probs-29",
+                "advantages": "advantages-26",
+                "ref_log_prob": "ref_log_prob-29"
+              },
+              "id": "sample-29",
+              "loss_mask": "mask-26"
+            },
+            {
+              "trajectory": "trajectory-30",
+              "mask": "mask-27",
+              "active_tokens": 288,
+              "fields": {
+                "old_log_probs": "old_log_probs-30",
+                "advantages": "advantages-27",
+                "ref_log_prob": "ref_log_prob-30"
+              },
+              "id": "sample-30",
+              "loss_mask": "mask-27"
+            },
+            {
+              "trajectory": "trajectory-31",
+              "mask": "mask-14",
+              "active_tokens": 297,
+              "fields": {
+                "old_log_probs": "old_log_probs-31",
+                "advantages": "advantages-14",
+                "ref_log_prob": "ref_log_prob-31"
+              },
+              "id": "sample-31",
+              "loss_mask": "mask-14"
+            },
+            {
+              "trajectory": "trajectory-32",
+              "mask": "mask-28",
+              "active_tokens": 301,
+              "fields": {
+                "old_log_probs": "old_log_probs-32",
+                "advantages": "advantages-28",
+                "ref_log_prob": "ref_log_prob-32"
+              },
+              "id": "sample-32",
+              "loss_mask": "mask-28"
+            }
+          ],
+          "optimizer": {
+            "steps_before": [
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50
+            ],
+            "steps_after": [
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51
+            ],
+            "parameters_before": [
+              "parameter-17",
+              "parameter-18",
+              "parameter-19",
+              "parameter-20",
+              "parameter-21",
+              "parameter-22",
+              "parameter-23",
+              "parameter-24"
+            ],
+            "parameters_after": [
+              "parameter-25",
+              "parameter-26",
+              "parameter-27",
+              "parameter-28",
+              "parameter-29",
+              "parameter-30",
+              "parameter-31",
+              "parameter-32"
+            ],
+            "scheduler_epoch": 50,
+            "learning_rates": [
+              3e-06
+            ]
+          }
+        }
+      }
+    },
+    "commit": {
+      "sample-1": {
+        "mask": "mask-1",
+        "response_length": 116,
+        "active_ranges": [
+          [
+            0,
+            116
+          ]
+        ]
+      },
+      "sample-2": {
+        "mask": "mask-2",
+        "response_length": 162,
+        "active_ranges": [
+          [
+            0,
+            162
+          ]
+        ]
+      },
+      "sample-3": {
+        "mask": "mask-3",
+        "response_length": 165,
+        "active_ranges": [
+          [
+            0,
+            165
+          ]
+        ]
+      },
+      "sample-4": {
+        "mask": "mask-4",
+        "response_length": 167,
+        "active_ranges": [
+          [
+            0,
+            167
+          ]
+        ]
+      },
+      "sample-5": {
+        "mask": "mask-5",
+        "response_length": 194,
+        "active_ranges": [
+          [
+            0,
+            194
+          ]
+        ]
+      },
+      "sample-6": {
+        "mask": "mask-6",
+        "response_length": 195,
+        "active_ranges": [
+          [
+            0,
+            195
+          ]
+        ]
+      },
+      "sample-7": {
+        "mask": "mask-7",
+        "response_length": 202,
+        "active_ranges": [
+          [
+            0,
+            202
+          ]
+        ]
+      },
+      "sample-8": {
+        "mask": "mask-7",
+        "response_length": 202,
+        "active_ranges": [
+          [
+            0,
+            202
+          ]
+        ]
+      },
+      "sample-9": {
+        "mask": "mask-8",
+        "response_length": 221,
+        "active_ranges": [
+          [
+            0,
+            221
+          ]
+        ]
+      },
+      "sample-10": {
+        "mask": "mask-9",
+        "response_length": 241,
+        "active_ranges": [
+          [
+            0,
+            241
+          ]
+        ]
+      },
+      "sample-11": {
+        "mask": "mask-10",
+        "response_length": 246,
+        "active_ranges": [
+          [
+            0,
+            246
+          ]
+        ]
+      },
+      "sample-12": {
+        "mask": "mask-11",
+        "response_length": 255,
+        "active_ranges": [
+          [
+            0,
+            255
+          ]
+        ]
+      },
+      "sample-13": {
+        "mask": "mask-12",
+        "response_length": 289,
+        "active_ranges": [
+          [
+            0,
+            289
+          ]
+        ]
+      },
+      "sample-14": {
+        "mask": "mask-13",
+        "response_length": 292,
+        "active_ranges": [
+          [
+            0,
+            292
+          ]
+        ]
+      },
+      "sample-15": {
+        "mask": "mask-14",
+        "response_length": 297,
+        "active_ranges": [
+          [
+            0,
+            297
+          ]
+        ]
+      },
+      "sample-16": {
+        "mask": "mask-15",
+        "response_length": 512,
+        "active_ranges": [
+          [
+            0,
+            512
+          ]
+        ]
+      },
+      "sample-17": {
+        "mask": "mask-16",
+        "response_length": 127,
+        "active_ranges": [
+          [
+            0,
+            127
+          ]
+        ]
+      },
+      "sample-18": {
+        "mask": "mask-17",
+        "response_length": 159,
+        "active_ranges": [
+          [
+            0,
+            159
+          ]
+        ]
+      },
+      "sample-19": {
+        "mask": "mask-18",
+        "response_length": 169,
+        "active_ranges": [
+          [
+            0,
+            169
+          ]
+        ]
+      },
+      "sample-20": {
+        "mask": "mask-19",
+        "response_length": 171,
+        "active_ranges": [
+          [
+            0,
+            171
+          ]
+        ]
+      },
+      "sample-21": {
+        "mask": "mask-19",
+        "response_length": 171,
+        "active_ranges": [
+          [
+            0,
+            171
+          ]
+        ]
+      },
+      "sample-22": {
+        "mask": "mask-20",
+        "response_length": 176,
+        "active_ranges": [
+          [
+            0,
+            176
+          ]
+        ]
+      },
+      "sample-23": {
+        "mask": "mask-21",
+        "response_length": 187,
+        "active_ranges": [
+          [
+            0,
+            187
+          ]
+        ]
+      },
+      "sample-24": {
+        "mask": "mask-6",
+        "response_length": 195,
+        "active_ranges": [
+          [
+            0,
+            195
+          ]
+        ]
+      },
+      "sample-25": {
+        "mask": "mask-22",
+        "response_length": 206,
+        "active_ranges": [
+          [
+            0,
+            206
+          ]
+        ]
+      },
+      "sample-26": {
+        "mask": "mask-23",
+        "response_length": 237,
+        "active_ranges": [
+          [
+            0,
+            237
+          ]
+        ]
+      },
+      "sample-27": {
+        "mask": "mask-24",
+        "response_length": 243,
+        "active_ranges": [
+          [
+            0,
+            243
+          ]
+        ]
+      },
+      "sample-28": {
+        "mask": "mask-25",
+        "response_length": 244,
+        "active_ranges": [
+          [
+            0,
+            244
+          ]
+        ]
+      },
+      "sample-29": {
+        "mask": "mask-26",
+        "response_length": 269,
+        "active_ranges": [
+          [
+            0,
+            269
+          ]
+        ]
+      },
+      "sample-30": {
+        "mask": "mask-27",
+        "response_length": 288,
+        "active_ranges": [
+          [
+            0,
+            288
+          ]
+        ]
+      },
+      "sample-31": {
+        "mask": "mask-14",
+        "response_length": 297,
+        "active_ranges": [
+          [
+            0,
+            297
+          ]
+        ]
+      },
+      "sample-32": {
+        "mask": "mask-28",
+        "response_length": 301,
+        "active_ranges": [
+          [
+            0,
+            301
+          ]
+        ]
+      }
+    }
+  },
+  "resumed": {
+    "step": 51,
+    "checkpoint_id": "checkpoint-1",
+    "input": {
+      "sample-1": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-1",
+        "mask": "mask-1",
+        "reward": "reward-1"
+      },
+      "sample-2": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-2",
+        "mask": "mask-2",
+        "reward": "reward-2"
+      },
+      "sample-3": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-3",
+        "mask": "mask-3",
+        "reward": "reward-3"
+      },
+      "sample-4": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-4",
+        "mask": "mask-4",
+        "reward": "reward-4"
+      },
+      "sample-5": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-5",
+        "mask": "mask-5",
+        "reward": "reward-5"
+      },
+      "sample-6": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-6",
+        "mask": "mask-6",
+        "reward": "reward-6"
+      },
+      "sample-7": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-7",
+        "mask": "mask-7",
+        "reward": "reward-7"
+      },
+      "sample-8": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-8",
+        "mask": "mask-7",
+        "reward": "reward-8"
+      },
+      "sample-9": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-9",
+        "mask": "mask-8",
+        "reward": "reward-9"
+      },
+      "sample-10": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-10",
+        "mask": "mask-9",
+        "reward": "reward-10"
+      },
+      "sample-11": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-11",
+        "mask": "mask-10",
+        "reward": "reward-11"
+      },
+      "sample-12": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-12",
+        "mask": "mask-11",
+        "reward": "reward-12"
+      },
+      "sample-13": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-13",
+        "mask": "mask-12",
+        "reward": "reward-13"
+      },
+      "sample-14": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-14",
+        "mask": "mask-13",
+        "reward": "reward-14"
+      },
+      "sample-15": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-15",
+        "mask": "mask-14",
+        "reward": "reward-15"
+      },
+      "sample-16": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-16",
+        "mask": "mask-15",
+        "reward": "reward-16"
+      },
+      "sample-17": {
+        "group": "group-1",
+        "policy": 50,
+        "trajectory": "trajectory-17",
+        "mask": "mask-16",
+        "reward": "reward-17"
+      },
+      "sample-18": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-18",
+        "mask": "mask-17",
+        "reward": "reward-18"
+      },
+      "sample-19": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-19",
+        "mask": "mask-18",
+        "reward": "reward-19"
+      },
+      "sample-20": {
+        "group": "group-4",
+        "policy": 50,
+        "trajectory": "trajectory-20",
+        "mask": "mask-19",
+        "reward": "reward-20"
+      },
+      "sample-21": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-21",
+        "mask": "mask-19",
+        "reward": "reward-20"
+      },
+      "sample-22": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-22",
+        "mask": "mask-20",
+        "reward": "reward-21"
+      },
+      "sample-23": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-23",
+        "mask": "mask-21",
+        "reward": "reward-22"
+      },
+      "sample-24": {
+        "group": "group-3",
+        "policy": 50,
+        "trajectory": "trajectory-24",
+        "mask": "mask-6",
+        "reward": "reward-6"
+      },
+      "sample-25": {
+        "group": "group-2",
+        "policy": 50,
+        "trajectory": "trajectory-25",
+        "mask": "mask-22",
+        "reward": "reward-23"
+      },
+      "sample-26": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-26",
+        "mask": "mask-23",
+        "reward": "reward-24"
+      },
+      "sample-27": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-27",
+        "mask": "mask-24",
+        "reward": "reward-25"
+      },
+      "sample-28": {
+        "group": "group-8",
+        "policy": 50,
+        "trajectory": "trajectory-28",
+        "mask": "mask-25",
+        "reward": "reward-26"
+      },
+      "sample-29": {
+        "group": "group-7",
+        "policy": 50,
+        "trajectory": "trajectory-29",
+        "mask": "mask-26",
+        "reward": "reward-27"
+      },
+      "sample-30": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-30",
+        "mask": "mask-27",
+        "reward": "reward-28"
+      },
+      "sample-31": {
+        "group": "group-5",
+        "policy": 50,
+        "trajectory": "trajectory-31",
+        "mask": "mask-14",
+        "reward": "reward-15"
+      },
+      "sample-32": {
+        "group": "group-6",
+        "policy": 50,
+        "trajectory": "trajectory-32",
+        "mask": "mask-28",
+        "reward": "reward-29"
+      }
+    },
+    "dispatch": {
+      "actor": {
+        "sample-1": {
+          "trajectory": "trajectory-1",
+          "mask": "mask-1",
+          "active_tokens": 116,
+          "fields": {
+            "old_log_probs": "old_log_probs-1",
+            "advantages": "advantages-1",
+            "ref_log_prob": "ref_log_prob-1"
+          },
+          "reward": "reward-1"
+        },
+        "sample-2": {
+          "trajectory": "trajectory-2",
+          "mask": "mask-2",
+          "active_tokens": 162,
+          "fields": {
+            "old_log_probs": "old_log_probs-2",
+            "advantages": "advantages-2",
+            "ref_log_prob": "ref_log_prob-2"
+          },
+          "reward": "reward-2"
+        },
+        "sample-3": {
+          "trajectory": "trajectory-3",
+          "mask": "mask-3",
+          "active_tokens": 165,
+          "fields": {
+            "old_log_probs": "old_log_probs-3",
+            "advantages": "advantages-3",
+            "ref_log_prob": "ref_log_prob-3"
+          },
+          "reward": "reward-3"
+        },
+        "sample-4": {
+          "trajectory": "trajectory-4",
+          "mask": "mask-4",
+          "active_tokens": 167,
+          "fields": {
+            "old_log_probs": "old_log_probs-4",
+            "advantages": "advantages-4",
+            "ref_log_prob": "ref_log_prob-4"
+          },
+          "reward": "reward-4"
+        },
+        "sample-5": {
+          "trajectory": "trajectory-5",
+          "mask": "mask-5",
+          "active_tokens": 194,
+          "fields": {
+            "old_log_probs": "old_log_probs-5",
+            "advantages": "advantages-5",
+            "ref_log_prob": "ref_log_prob-5"
+          },
+          "reward": "reward-5"
+        },
+        "sample-6": {
+          "trajectory": "trajectory-6",
+          "mask": "mask-6",
+          "active_tokens": 195,
+          "fields": {
+            "old_log_probs": "old_log_probs-6",
+            "advantages": "advantages-6",
+            "ref_log_prob": "ref_log_prob-6"
+          },
+          "reward": "reward-6"
+        },
+        "sample-7": {
+          "trajectory": "trajectory-7",
+          "mask": "mask-7",
+          "active_tokens": 202,
+          "fields": {
+            "old_log_probs": "old_log_probs-7",
+            "advantages": "advantages-7",
+            "ref_log_prob": "ref_log_prob-7"
+          },
+          "reward": "reward-7"
+        },
+        "sample-8": {
+          "trajectory": "trajectory-8",
+          "mask": "mask-7",
+          "active_tokens": 202,
+          "fields": {
+            "old_log_probs": "old_log_probs-8",
+            "advantages": "advantages-7",
+            "ref_log_prob": "ref_log_prob-8"
+          },
+          "reward": "reward-8"
+        },
+        "sample-9": {
+          "trajectory": "trajectory-9",
+          "mask": "mask-8",
+          "active_tokens": 221,
+          "fields": {
+            "old_log_probs": "old_log_probs-9",
+            "advantages": "advantages-8",
+            "ref_log_prob": "ref_log_prob-9"
+          },
+          "reward": "reward-9"
+        },
+        "sample-10": {
+          "trajectory": "trajectory-10",
+          "mask": "mask-9",
+          "active_tokens": 241,
+          "fields": {
+            "old_log_probs": "old_log_probs-10",
+            "advantages": "advantages-9",
+            "ref_log_prob": "ref_log_prob-10"
+          },
+          "reward": "reward-10"
+        },
+        "sample-11": {
+          "trajectory": "trajectory-11",
+          "mask": "mask-10",
+          "active_tokens": 246,
+          "fields": {
+            "old_log_probs": "old_log_probs-11",
+            "advantages": "advantages-10",
+            "ref_log_prob": "ref_log_prob-11"
+          },
+          "reward": "reward-11"
+        },
+        "sample-12": {
+          "trajectory": "trajectory-12",
+          "mask": "mask-11",
+          "active_tokens": 255,
+          "fields": {
+            "old_log_probs": "old_log_probs-12",
+            "advantages": "advantages-11",
+            "ref_log_prob": "ref_log_prob-12"
+          },
+          "reward": "reward-12"
+        },
+        "sample-13": {
+          "trajectory": "trajectory-13",
+          "mask": "mask-12",
+          "active_tokens": 289,
+          "fields": {
+            "old_log_probs": "old_log_probs-13",
+            "advantages": "advantages-12",
+            "ref_log_prob": "ref_log_prob-13"
+          },
+          "reward": "reward-13"
+        },
+        "sample-14": {
+          "trajectory": "trajectory-14",
+          "mask": "mask-13",
+          "active_tokens": 292,
+          "fields": {
+            "old_log_probs": "old_log_probs-14",
+            "advantages": "advantages-13",
+            "ref_log_prob": "ref_log_prob-14"
+          },
+          "reward": "reward-14"
+        },
+        "sample-15": {
+          "trajectory": "trajectory-15",
+          "mask": "mask-14",
+          "active_tokens": 297,
+          "fields": {
+            "old_log_probs": "old_log_probs-15",
+            "advantages": "advantages-14",
+            "ref_log_prob": "ref_log_prob-15"
+          },
+          "reward": "reward-15"
+        },
+        "sample-16": {
+          "trajectory": "trajectory-16",
+          "mask": "mask-15",
+          "active_tokens": 512,
+          "fields": {
+            "old_log_probs": "old_log_probs-16",
+            "advantages": "advantages-15",
+            "ref_log_prob": "ref_log_prob-16"
+          },
+          "reward": "reward-16"
+        },
+        "sample-17": {
+          "trajectory": "trajectory-17",
+          "mask": "mask-16",
+          "active_tokens": 127,
+          "fields": {
+            "old_log_probs": "old_log_probs-17",
+            "advantages": "advantages-16",
+            "ref_log_prob": "ref_log_prob-17"
+          },
+          "reward": "reward-17"
+        },
+        "sample-18": {
+          "trajectory": "trajectory-18",
+          "mask": "mask-17",
+          "active_tokens": 159,
+          "fields": {
+            "old_log_probs": "old_log_probs-18",
+            "advantages": "advantages-17",
+            "ref_log_prob": "ref_log_prob-18"
+          },
+          "reward": "reward-18"
+        },
+        "sample-19": {
+          "trajectory": "trajectory-19",
+          "mask": "mask-18",
+          "active_tokens": 169,
+          "fields": {
+            "old_log_probs": "old_log_probs-19",
+            "advantages": "advantages-18",
+            "ref_log_prob": "ref_log_prob-19"
+          },
+          "reward": "reward-19"
+        },
+        "sample-20": {
+          "trajectory": "trajectory-20",
+          "mask": "mask-19",
+          "active_tokens": 171,
+          "fields": {
+            "old_log_probs": "old_log_probs-20",
+            "advantages": "advantages-19",
+            "ref_log_prob": "ref_log_prob-20"
+          },
+          "reward": "reward-20"
+        },
+        "sample-21": {
+          "trajectory": "trajectory-21",
+          "mask": "mask-19",
+          "active_tokens": 171,
+          "fields": {
+            "old_log_probs": "old_log_probs-21",
+            "advantages": "advantages-19",
+            "ref_log_prob": "ref_log_prob-21"
+          },
+          "reward": "reward-20"
+        },
+        "sample-22": {
+          "trajectory": "trajectory-22",
+          "mask": "mask-20",
+          "active_tokens": 176,
+          "fields": {
+            "old_log_probs": "old_log_probs-22",
+            "advantages": "advantages-20",
+            "ref_log_prob": "ref_log_prob-22"
+          },
+          "reward": "reward-21"
+        },
+        "sample-23": {
+          "trajectory": "trajectory-23",
+          "mask": "mask-21",
+          "active_tokens": 187,
+          "fields": {
+            "old_log_probs": "old_log_probs-23",
+            "advantages": "advantages-21",
+            "ref_log_prob": "ref_log_prob-23"
+          },
+          "reward": "reward-22"
+        },
+        "sample-24": {
+          "trajectory": "trajectory-24",
+          "mask": "mask-6",
+          "active_tokens": 195,
+          "fields": {
+            "old_log_probs": "old_log_probs-24",
+            "advantages": "advantages-6",
+            "ref_log_prob": "ref_log_prob-24"
+          },
+          "reward": "reward-6"
+        },
+        "sample-25": {
+          "trajectory": "trajectory-25",
+          "mask": "mask-22",
+          "active_tokens": 206,
+          "fields": {
+            "old_log_probs": "old_log_probs-25",
+            "advantages": "advantages-22",
+            "ref_log_prob": "ref_log_prob-25"
+          },
+          "reward": "reward-23"
+        },
+        "sample-26": {
+          "trajectory": "trajectory-26",
+          "mask": "mask-23",
+          "active_tokens": 237,
+          "fields": {
+            "old_log_probs": "old_log_probs-26",
+            "advantages": "advantages-23",
+            "ref_log_prob": "ref_log_prob-26"
+          },
+          "reward": "reward-24"
+        },
+        "sample-27": {
+          "trajectory": "trajectory-27",
+          "mask": "mask-24",
+          "active_tokens": 243,
+          "fields": {
+            "old_log_probs": "old_log_probs-27",
+            "advantages": "advantages-24",
+            "ref_log_prob": "ref_log_prob-27"
+          },
+          "reward": "reward-25"
+        },
+        "sample-28": {
+          "trajectory": "trajectory-28",
+          "mask": "mask-25",
+          "active_tokens": 244,
+          "fields": {
+            "old_log_probs": "old_log_probs-28",
+            "advantages": "advantages-25",
+            "ref_log_prob": "ref_log_prob-28"
+          },
+          "reward": "reward-26"
+        },
+        "sample-29": {
+          "trajectory": "trajectory-29",
+          "mask": "mask-26",
+          "active_tokens": 269,
+          "fields": {
+            "old_log_probs": "old_log_probs-29",
+            "advantages": "advantages-26",
+            "ref_log_prob": "ref_log_prob-29"
+          },
+          "reward": "reward-27"
+        },
+        "sample-30": {
+          "trajectory": "trajectory-30",
+          "mask": "mask-27",
+          "active_tokens": 288,
+          "fields": {
+            "old_log_probs": "old_log_probs-30",
+            "advantages": "advantages-27",
+            "ref_log_prob": "ref_log_prob-30"
+          },
+          "reward": "reward-28"
+        },
+        "sample-31": {
+          "trajectory": "trajectory-31",
+          "mask": "mask-14",
+          "active_tokens": 297,
+          "fields": {
+            "old_log_probs": "old_log_probs-31",
+            "advantages": "advantages-14",
+            "ref_log_prob": "ref_log_prob-31"
+          },
+          "reward": "reward-15"
+        },
+        "sample-32": {
+          "trajectory": "trajectory-32",
+          "mask": "mask-28",
+          "active_tokens": 301,
+          "fields": {
+            "old_log_probs": "old_log_probs-32",
+            "advantages": "advantages-28",
+            "ref_log_prob": "ref_log_prob-32"
+          },
+          "reward": "reward-29"
+        }
+      }
+    },
+    "worker": {
+      "actor": {
+        "0": {
+          "local_tokens": 3756,
+          "denominators": [
+            7196,
+            7196,
+            7196,
+            7196
+          ],
+          "rows": [
+            {
+              "trajectory": "trajectory-1",
+              "mask": "mask-1",
+              "active_tokens": 116,
+              "fields": {
+                "old_log_probs": "old_log_probs-1",
+                "advantages": "advantages-1",
+                "ref_log_prob": "ref_log_prob-1"
+              },
+              "id": "sample-1",
+              "loss_mask": "mask-1"
+            },
+            {
+              "trajectory": "trajectory-2",
+              "mask": "mask-2",
+              "active_tokens": 162,
+              "fields": {
+                "old_log_probs": "old_log_probs-2",
+                "advantages": "advantages-2",
+                "ref_log_prob": "ref_log_prob-2"
+              },
+              "id": "sample-2",
+              "loss_mask": "mask-2"
+            },
+            {
+              "trajectory": "trajectory-3",
+              "mask": "mask-3",
+              "active_tokens": 165,
+              "fields": {
+                "old_log_probs": "old_log_probs-3",
+                "advantages": "advantages-3",
+                "ref_log_prob": "ref_log_prob-3"
+              },
+              "id": "sample-3",
+              "loss_mask": "mask-3"
+            },
+            {
+              "trajectory": "trajectory-4",
+              "mask": "mask-4",
+              "active_tokens": 167,
+              "fields": {
+                "old_log_probs": "old_log_probs-4",
+                "advantages": "advantages-4",
+                "ref_log_prob": "ref_log_prob-4"
+              },
+              "id": "sample-4",
+              "loss_mask": "mask-4"
+            },
+            {
+              "trajectory": "trajectory-5",
+              "mask": "mask-5",
+              "active_tokens": 194,
+              "fields": {
+                "old_log_probs": "old_log_probs-5",
+                "advantages": "advantages-5",
+                "ref_log_prob": "ref_log_prob-5"
+              },
+              "id": "sample-5",
+              "loss_mask": "mask-5"
+            },
+            {
+              "trajectory": "trajectory-6",
+              "mask": "mask-6",
+              "active_tokens": 195,
+              "fields": {
+                "old_log_probs": "old_log_probs-6",
+                "advantages": "advantages-6",
+                "ref_log_prob": "ref_log_prob-6"
+              },
+              "id": "sample-6",
+              "loss_mask": "mask-6"
+            },
+            {
+              "trajectory": "trajectory-7",
+              "mask": "mask-7",
+              "active_tokens": 202,
+              "fields": {
+                "old_log_probs": "old_log_probs-7",
+                "advantages": "advantages-7",
+                "ref_log_prob": "ref_log_prob-7"
+              },
+              "id": "sample-7",
+              "loss_mask": "mask-7"
+            },
+            {
+              "trajectory": "trajectory-8",
+              "mask": "mask-7",
+              "active_tokens": 202,
+              "fields": {
+                "old_log_probs": "old_log_probs-8",
+                "advantages": "advantages-7",
+                "ref_log_prob": "ref_log_prob-8"
+              },
+              "id": "sample-8",
+              "loss_mask": "mask-7"
+            },
+            {
+              "trajectory": "trajectory-9",
+              "mask": "mask-8",
+              "active_tokens": 221,
+              "fields": {
+                "old_log_probs": "old_log_probs-9",
+                "advantages": "advantages-8",
+                "ref_log_prob": "ref_log_prob-9"
+              },
+              "id": "sample-9",
+              "loss_mask": "mask-8"
+            },
+            {
+              "trajectory": "trajectory-10",
+              "mask": "mask-9",
+              "active_tokens": 241,
+              "fields": {
+                "old_log_probs": "old_log_probs-10",
+                "advantages": "advantages-9",
+                "ref_log_prob": "ref_log_prob-10"
+              },
+              "id": "sample-10",
+              "loss_mask": "mask-9"
+            },
+            {
+              "trajectory": "trajectory-11",
+              "mask": "mask-10",
+              "active_tokens": 246,
+              "fields": {
+                "old_log_probs": "old_log_probs-11",
+                "advantages": "advantages-10",
+                "ref_log_prob": "ref_log_prob-11"
+              },
+              "id": "sample-11",
+              "loss_mask": "mask-10"
+            },
+            {
+              "trajectory": "trajectory-12",
+              "mask": "mask-11",
+              "active_tokens": 255,
+              "fields": {
+                "old_log_probs": "old_log_probs-12",
+                "advantages": "advantages-11",
+                "ref_log_prob": "ref_log_prob-12"
+              },
+              "id": "sample-12",
+              "loss_mask": "mask-11"
+            },
+            {
+              "trajectory": "trajectory-13",
+              "mask": "mask-12",
+              "active_tokens": 289,
+              "fields": {
+                "old_log_probs": "old_log_probs-13",
+                "advantages": "advantages-12",
+                "ref_log_prob": "ref_log_prob-13"
+              },
+              "id": "sample-13",
+              "loss_mask": "mask-12"
+            },
+            {
+              "trajectory": "trajectory-14",
+              "mask": "mask-13",
+              "active_tokens": 292,
+              "fields": {
+                "old_log_probs": "old_log_probs-14",
+                "advantages": "advantages-13",
+                "ref_log_prob": "ref_log_prob-14"
+              },
+              "id": "sample-14",
+              "loss_mask": "mask-13"
+            },
+            {
+              "trajectory": "trajectory-15",
+              "mask": "mask-14",
+              "active_tokens": 297,
+              "fields": {
+                "old_log_probs": "old_log_probs-15",
+                "advantages": "advantages-14",
+                "ref_log_prob": "ref_log_prob-15"
+              },
+              "id": "sample-15",
+              "loss_mask": "mask-14"
+            },
+            {
+              "trajectory": "trajectory-16",
+              "mask": "mask-15",
+              "active_tokens": 512,
+              "fields": {
+                "old_log_probs": "old_log_probs-16",
+                "advantages": "advantages-15",
+                "ref_log_prob": "ref_log_prob-16"
+              },
+              "id": "sample-16",
+              "loss_mask": "mask-15"
+            }
+          ],
+          "optimizer": {
+            "steps_before": [
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50
+            ],
+            "steps_after": [
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51
+            ],
+            "parameters_before": [
+              "parameter-1",
+              "parameter-2",
+              "parameter-3",
+              "parameter-4",
+              "parameter-5",
+              "parameter-6",
+              "parameter-7",
+              "parameter-8"
+            ],
+            "parameters_after": [
+              "parameter-9",
+              "parameter-33",
+              "parameter-34",
+              "parameter-35",
+              "parameter-36",
+              "parameter-14",
+              "parameter-37",
+              "parameter-38"
+            ],
+            "scheduler_epoch": 50,
+            "learning_rates": [
+              3e-06
+            ]
+          }
+        },
+        "1": {
+          "local_tokens": 3440,
+          "denominators": [
+            7196,
+            7196,
+            7196,
+            7196
+          ],
+          "rows": [
+            {
+              "trajectory": "trajectory-17",
+              "mask": "mask-16",
+              "active_tokens": 127,
+              "fields": {
+                "old_log_probs": "old_log_probs-17",
+                "advantages": "advantages-16",
+                "ref_log_prob": "ref_log_prob-17"
+              },
+              "id": "sample-17",
+              "loss_mask": "mask-16"
+            },
+            {
+              "trajectory": "trajectory-18",
+              "mask": "mask-17",
+              "active_tokens": 159,
+              "fields": {
+                "old_log_probs": "old_log_probs-18",
+                "advantages": "advantages-17",
+                "ref_log_prob": "ref_log_prob-18"
+              },
+              "id": "sample-18",
+              "loss_mask": "mask-17"
+            },
+            {
+              "trajectory": "trajectory-19",
+              "mask": "mask-18",
+              "active_tokens": 169,
+              "fields": {
+                "old_log_probs": "old_log_probs-19",
+                "advantages": "advantages-18",
+                "ref_log_prob": "ref_log_prob-19"
+              },
+              "id": "sample-19",
+              "loss_mask": "mask-18"
+            },
+            {
+              "trajectory": "trajectory-20",
+              "mask": "mask-19",
+              "active_tokens": 171,
+              "fields": {
+                "old_log_probs": "old_log_probs-20",
+                "advantages": "advantages-19",
+                "ref_log_prob": "ref_log_prob-20"
+              },
+              "id": "sample-20",
+              "loss_mask": "mask-19"
+            },
+            {
+              "trajectory": "trajectory-20",
+              "mask": "mask-19",
+              "active_tokens": 171,
+              "fields": {
+                "old_log_probs": "old_log_probs-20",
+                "advantages": "advantages-19",
+                "ref_log_prob": "ref_log_prob-20"
+              },
+              "id": "sample-20",
+              "loss_mask": "mask-19"
+            },
+            {
+              "trajectory": "trajectory-22",
+              "mask": "mask-20",
+              "active_tokens": 176,
+              "fields": {
+                "old_log_probs": "old_log_probs-22",
+                "advantages": "advantages-20",
+                "ref_log_prob": "ref_log_prob-22"
+              },
+              "id": "sample-22",
+              "loss_mask": "mask-20"
+            },
+            {
+              "trajectory": "trajectory-23",
+              "mask": "mask-21",
+              "active_tokens": 187,
+              "fields": {
+                "old_log_probs": "old_log_probs-23",
+                "advantages": "advantages-21",
+                "ref_log_prob": "ref_log_prob-23"
+              },
+              "id": "sample-23",
+              "loss_mask": "mask-21"
+            },
+            {
+              "trajectory": "trajectory-24",
+              "mask": "mask-6",
+              "active_tokens": 195,
+              "fields": {
+                "old_log_probs": "old_log_probs-24",
+                "advantages": "advantages-6",
+                "ref_log_prob": "ref_log_prob-24"
+              },
+              "id": "sample-24",
+              "loss_mask": "mask-6"
+            },
+            {
+              "trajectory": "trajectory-25",
+              "mask": "mask-22",
+              "active_tokens": 206,
+              "fields": {
+                "old_log_probs": "old_log_probs-25",
+                "advantages": "advantages-22",
+                "ref_log_prob": "ref_log_prob-25"
+              },
+              "id": "sample-25",
+              "loss_mask": "mask-22"
+            },
+            {
+              "trajectory": "trajectory-26",
+              "mask": "mask-23",
+              "active_tokens": 237,
+              "fields": {
+                "old_log_probs": "old_log_probs-26",
+                "advantages": "advantages-23",
+                "ref_log_prob": "ref_log_prob-26"
+              },
+              "id": "sample-26",
+              "loss_mask": "mask-23"
+            },
+            {
+              "trajectory": "trajectory-27",
+              "mask": "mask-24",
+              "active_tokens": 243,
+              "fields": {
+                "old_log_probs": "old_log_probs-27",
+                "advantages": "advantages-24",
+                "ref_log_prob": "ref_log_prob-27"
+              },
+              "id": "sample-27",
+              "loss_mask": "mask-24"
+            },
+            {
+              "trajectory": "trajectory-28",
+              "mask": "mask-25",
+              "active_tokens": 244,
+              "fields": {
+                "old_log_probs": "old_log_probs-28",
+                "advantages": "advantages-25",
+                "ref_log_prob": "ref_log_prob-28"
+              },
+              "id": "sample-28",
+              "loss_mask": "mask-25"
+            },
+            {
+              "trajectory": "trajectory-29",
+              "mask": "mask-26",
+              "active_tokens": 269,
+              "fields": {
+                "old_log_probs": "old_log_probs-29",
+                "advantages": "advantages-26",
+                "ref_log_prob": "ref_log_prob-29"
+              },
+              "id": "sample-29",
+              "loss_mask": "mask-26"
+            },
+            {
+              "trajectory": "trajectory-30",
+              "mask": "mask-27",
+              "active_tokens": 288,
+              "fields": {
+                "old_log_probs": "old_log_probs-30",
+                "advantages": "advantages-27",
+                "ref_log_prob": "ref_log_prob-30"
+              },
+              "id": "sample-30",
+              "loss_mask": "mask-27"
+            },
+            {
+              "trajectory": "trajectory-31",
+              "mask": "mask-14",
+              "active_tokens": 297,
+              "fields": {
+                "old_log_probs": "old_log_probs-31",
+                "advantages": "advantages-14",
+                "ref_log_prob": "ref_log_prob-31"
+              },
+              "id": "sample-31",
+              "loss_mask": "mask-14"
+            },
+            {
+              "trajectory": "trajectory-32",
+              "mask": "mask-28",
+              "active_tokens": 301,
+              "fields": {
+                "old_log_probs": "old_log_probs-32",
+                "advantages": "advantages-28",
+                "ref_log_prob": "ref_log_prob-32"
+              },
+              "id": "sample-32",
+              "loss_mask": "mask-28"
+            }
+          ],
+          "optimizer": {
+            "steps_before": [
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50,
+              50
+            ],
+            "steps_after": [
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51,
+              51
+            ],
+            "parameters_before": [
+              "parameter-17",
+              "parameter-18",
+              "parameter-19",
+              "parameter-20",
+              "parameter-21",
+              "parameter-22",
+              "parameter-23",
+              "parameter-24"
+            ],
+            "parameters_after": [
+              "parameter-25",
+              "parameter-39",
+              "parameter-40",
+              "parameter-41",
+              "parameter-42",
+              "parameter-30",
+              "parameter-31",
+              "parameter-43"
+            ],
+            "scheduler_epoch": 50,
+            "learning_rates": [
+              3e-06
+            ]
+          }
+        }
+      }
+    },
+    "commit": {
+      "sample-1": {
+        "mask": "mask-1",
+        "response_length": 116,
+        "active_ranges": [
+          [
+            0,
+            116
+          ]
+        ]
+      },
+      "sample-2": {
+        "mask": "mask-2",
+        "response_length": 162,
+        "active_ranges": [
+          [
+            0,
+            162
+          ]
+        ]
+      },
+      "sample-3": {
+        "mask": "mask-3",
+        "response_length": 165,
+        "active_ranges": [
+          [
+            0,
+            165
+          ]
+        ]
+      },
+      "sample-4": {
+        "mask": "mask-4",
+        "response_length": 167,
+        "active_ranges": [
+          [
+            0,
+            167
+          ]
+        ]
+      },
+      "sample-5": {
+        "mask": "mask-5",
+        "response_length": 194,
+        "active_ranges": [
+          [
+            0,
+            194
+          ]
+        ]
+      },
+      "sample-6": {
+        "mask": "mask-6",
+        "response_length": 195,
+        "active_ranges": [
+          [
+            0,
+            195
+          ]
+        ]
+      },
+      "sample-7": {
+        "mask": "mask-7",
+        "response_length": 202,
+        "active_ranges": [
+          [
+            0,
+            202
+          ]
+        ]
+      },
+      "sample-8": {
+        "mask": "mask-7",
+        "response_length": 202,
+        "active_ranges": [
+          [
+            0,
+            202
+          ]
+        ]
+      },
+      "sample-9": {
+        "mask": "mask-8",
+        "response_length": 221,
+        "active_ranges": [
+          [
+            0,
+            221
+          ]
+        ]
+      },
+      "sample-10": {
+        "mask": "mask-9",
+        "response_length": 241,
+        "active_ranges": [
+          [
+            0,
+            241
+          ]
+        ]
+      },
+      "sample-11": {
+        "mask": "mask-10",
+        "response_length": 246,
+        "active_ranges": [
+          [
+            0,
+            246
+          ]
+        ]
+      },
+      "sample-12": {
+        "mask": "mask-11",
+        "response_length": 255,
+        "active_ranges": [
+          [
+            0,
+            255
+          ]
+        ]
+      },
+      "sample-13": {
+        "mask": "mask-12",
+        "response_length": 289,
+        "active_ranges": [
+          [
+            0,
+            289
+          ]
+        ]
+      },
+      "sample-14": {
+        "mask": "mask-13",
+        "response_length": 292,
+        "active_ranges": [
+          [
+            0,
+            292
+          ]
+        ]
+      },
+      "sample-15": {
+        "mask": "mask-14",
+        "response_length": 297,
+        "active_ranges": [
+          [
+            0,
+            297
+          ]
+        ]
+      },
+      "sample-16": {
+        "mask": "mask-15",
+        "response_length": 512,
+        "active_ranges": [
+          [
+            0,
+            512
+          ]
+        ]
+      },
+      "sample-17": {
+        "mask": "mask-16",
+        "response_length": 127,
+        "active_ranges": [
+          [
+            0,
+            127
+          ]
+        ]
+      },
+      "sample-18": {
+        "mask": "mask-17",
+        "response_length": 159,
+        "active_ranges": [
+          [
+            0,
+            159
+          ]
+        ]
+      },
+      "sample-19": {
+        "mask": "mask-18",
+        "response_length": 169,
+        "active_ranges": [
+          [
+            0,
+            169
+          ]
+        ]
+      },
+      "sample-20": {
+        "mask": "mask-19",
+        "response_length": 171,
+        "active_ranges": [
+          [
+            0,
+            171
+          ]
+        ]
+      },
+      "sample-21": {
+        "mask": "mask-19",
+        "response_length": 171,
+        "active_ranges": [
+          [
+            0,
+            171
+          ]
+        ]
+      },
+      "sample-22": {
+        "mask": "mask-20",
+        "response_length": 176,
+        "active_ranges": [
+          [
+            0,
+            176
+          ]
+        ]
+      },
+      "sample-23": {
+        "mask": "mask-21",
+        "response_length": 187,
+        "active_ranges": [
+          [
+            0,
+            187
+          ]
+        ]
+      },
+      "sample-24": {
+        "mask": "mask-6",
+        "response_length": 195,
+        "active_ranges": [
+          [
+            0,
+            195
+          ]
+        ]
+      },
+      "sample-25": {
+        "mask": "mask-22",
+        "response_length": 206,
+        "active_ranges": [
+          [
+            0,
+            206
+          ]
+        ]
+      },
+      "sample-26": {
+        "mask": "mask-23",
+        "response_length": 237,
+        "active_ranges": [
+          [
+            0,
+            237
+          ]
+        ]
+      },
+      "sample-27": {
+        "mask": "mask-24",
+        "response_length": 243,
+        "active_ranges": [
+          [
+            0,
+            243
+          ]
+        ]
+      },
+      "sample-28": {
+        "mask": "mask-25",
+        "response_length": 244,
+        "active_ranges": [
+          [
+            0,
+            244
+          ]
+        ]
+      },
+      "sample-29": {
+        "mask": "mask-26",
+        "response_length": 269,
+        "active_ranges": [
+          [
+            0,
+            269
+          ]
+        ]
+      },
+      "sample-30": {
+        "mask": "mask-27",
+        "response_length": 288,
+        "active_ranges": [
+          [
+            0,
+            288
+          ]
+        ]
+      },
+      "sample-31": {
+        "mask": "mask-14",
+        "response_length": 297,
+        "active_ranges": [
+          [
+            0,
+            297
+          ]
+        ]
+      },
+      "sample-32": {
+        "mask": "mask-28",
+        "response_length": 301,
+        "active_ranges": [
+          [
+            0,
+            301
+          ]
+        ]
+      }
+    },
+    "restore": {
+      "dataloader": true,
+      "ranks": {
+        "actor": {
+          "0": {
+            "model": true,
+            "optimizer": true,
+            "rng": true,
+            "scheduler_step": 50
+          },
+          "1": {
+            "model": true,
+            "optimizer": true,
+            "rng": true,
+            "scheduler_step": 50
+          }
+        }
+      }
+    }
+  }
+}

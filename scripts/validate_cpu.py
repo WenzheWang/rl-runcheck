@@ -55,7 +55,7 @@ def source_identity():
                       for case in ("healthy-a", "stale-a", "repaired-b")),
                     *REQUEST_ADAPTER_CASE.glob("inflight/*.json"),
                     REQUEST_ADAPTER_CASE / "async-keep.json",
-                    *(A800_RESUME_CASE / name for name in ("README.md", "grpo.json", "ppo.json")),
+                    A800_RESUME_CASE / "README.md", *A800_RESUME_CASE.glob("*.json"),
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
