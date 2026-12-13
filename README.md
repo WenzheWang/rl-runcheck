@@ -22,6 +22,8 @@ The development build also replays a [two-rank Ascend NPU IPC capture](examples/
 
 On three Ascend 950DT devices, a [controlled HCCL rollout gate](examples/ascend-optimizer-gate/README.md) consumes a real optimizer update. The caller holds rollout if a TP rank still uses the old shard or omits its readback.
 
+A [native MXFP8 case](examples/ascend-mxfp8-scale/README.md) shows how a stale scale changes the output even when quantized value bytes match.
+
 ## Check your own rollout update
 
 With the [RC2 wheel installed](docs/quickstart.md#run-an-installed-wheel), pass the attempt or capture directory to the CLI.

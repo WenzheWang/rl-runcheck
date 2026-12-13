@@ -68,6 +68,8 @@ When TP ranks share one logical engine output, use `rl-runcheck diagnose vllm-we
 
 Use `rl-runcheck diagnose derived-state RECEIPT` when a backend transforms a source parameter into a packed tensor used by an operator. A `derived-state-receipt/v1` contains a target scope and optional `cold_reference`, `active` and `previous` observations. Collect the reference from a separate cold load of the target update. Each observation carries the scope and any collected SHA-256 digests for the source weight, derived buffer and output on one fixed input.
 
+An MXFP8 execution scale belongs in the derived-state observation. The [Ascend MXFP8 canary](../examples/ascend-mxfp8-scale/README.md) reproduced two updates where the E4M3 value bytes matched but a stale UE8M0 scale changed the output. Its evidence is scoped to the native linear reload and matmul.
+
 The scope pins the run, component, rank, update sequence, runtime, layout and input. The reference and active measurements must match all scope fields. An optional earlier observation must match the same context and have a smaller update sequence. Each observation identifies its retained capture by SHA-256 and a record name within that capture. RunCheck rejects reuse of the same observation across roles. The collector is responsible for verifying those references and establishing that the reference came from a separate cold load.
 
 RunCheck reports `matches_previous_derived` when the active derived bytes differ from the cold load and match the declared earlier observation. The check uses byte equality and reports its first failed or missing boundary. [Captured stale and repaired controls](kimi-k3-kda-derived.md#replay-the-device-receipts-offline)

@@ -1,0 +1,38 @@
+{
+  "status": "passed",
+  "scope": "one native linear component, two updates",
+  "torch": "2.10.0+cpu",
+  "torch_npu": "2.10.0.post7",
+  "shape_mkn": [
+    16,
+    256,
+    128
+  ],
+  "output_elements": 2048,
+  "operand_dtype": "torch.float8_e4m3fn",
+  "scale_group": 32,
+  "updates": [
+    {
+      "factor": 2,
+      "value_bytes_match": true,
+      "stale_scale_matches_expected": false,
+      "repaired_scale_matches_expected": true,
+      "healthy_equals_cold": true,
+      "stale_equals_previous": true,
+      "repair_equals_cold": true,
+      "stale_max_abs_delta": 3104.0,
+      "stale_max_relative_delta": 0.5
+    },
+    {
+      "factor": 4,
+      "value_bytes_match": true,
+      "stale_scale_matches_expected": false,
+      "repaired_scale_matches_expected": true,
+      "healthy_equals_cold": true,
+      "stale_equals_previous": true,
+      "repair_equals_cold": true,
+      "stale_max_abs_delta": 6208.0,
+      "stale_max_relative_delta": 0.5
+    }
+  ]
+}
