@@ -26,6 +26,7 @@ KDA_RANK_OMISSION = KIMI_KDA / "tp2-rank-omission.json"
 KDA_RECOVERY = KIMI_KDA / "tp2-recovery.json"
 QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
 QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
+ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate/receipt.json"
 A800_RESUME = ROOT / "examples/a800-resume-update"
 A800_DP2_COUNTS = {"grpo": {"actor": {"0": 3756, "1": 3440}},
                    "ppo": {role: {"0": 2262, "1": 2280} for role in ("actor", "critic")}}
@@ -410,6 +411,70 @@ def _verify_qwen_tp2_hccl_report(case, report):
         raise RuntimeError("Qwen TP2 HCCL report did not account for the first request")
 
 
+def _ascend_optimizer_gate_cases(work: Path):
+    receipt = json.loads(ASCEND_OPTIMIZER_GATE.read_text(encoding="utf-8"))
+    if (receipt["status"], receipt["backend"], receipt["trainer_ranks"], receipt["rollout_ranks"],
+            receipt["optimizer"]["optimizer_steps"]) != ("passed", "hccl", 1, 2, 1):
+        raise RuntimeError("Ascend optimizer gate requires one optimizer step and a TP2 HCCL rollout")
+    before, after = receipt["head_before"], receipt["head_after"]
+    if any(old == new for old, new in zip(before["shards"], after["shards"], strict=True)):
+        raise RuntimeError("The optimizer step did not change both exported BF16 shards")
+    cold = receipt["cold"]["B"]
+    if receipt["cold"]["A"]["forced_logprobs"] == cold["forced_logprobs"]:
+        raise RuntimeError("The fixed trajectory cannot distinguish the two cold controls")
+    cases = []
+    outcomes = {
+        "healthy": (0, "worker_observed"),
+        "rank1_stale": (10, "blocked"),
+        "missing_rank1": (20, "awaiting_evidence"),
+        "repaired": (0, "worker_observed"),
+    }
+    for arm, (code, status) in outcomes.items():
+        row = receipt["rows"][arm]
+        if row["gate"]["allowed"] != (code == 0) or row["expected"] != after:
+            raise RuntimeError(f"{arm}: decision and expected optimizer output do not match")
+        if code:
+            probe = row["blocked_probe"]
+            if ((probe["http_status"], probe["engine_paused"], probe["engine_reason"])
+                    != (503, True, "engine_paused") or probe["tokens_after"] != probe["tokens_before"]
+                    or row["evidence"]["engine_requests"]):
+                raise RuntimeError(f"{arm}: paused request did not prove zero generated tokens")
+        else:
+            first = row["first_request"]
+            if (row["pre_resume_tokens"] != 0 or len(first["tokens"]) != 8
+                    or len(first["forced_token_ids"]) != 8 or len(first["forced_logprobs"]) != 8
+                    or not all(math.isfinite(score) for score in first["forced_logprobs"])
+                    or first["forced_token_ids"] != cold["forced_token_ids"]
+                    or first["forced_logprobs"] != cold["forced_logprobs"]
+                    or first["forced_weight_versions"] != [
+                        {"version": row["next_version"], "start": 0, "end": 8}]
+                    or [rank["sha256"] for rank in row["active"]] != after["shards"]):
+                raise RuntimeError(f"{arm}: first request or cold comparison does not match")
+        name = f"ascend_optimizer_gate_{arm}"
+        paths = []
+        for field in ("spec", "evidence"):
+            path = work / f"{name}.{field}.json"
+            path.write_text(json.dumps(row[field]), encoding="utf-8")
+            paths.append(path)
+        cases.append((name, ["vllm-weight-update-group", *paths], arm, True, code, status, None))
+    return cases
+
+
+def _verify_ascend_optimizer_gate_report(arm, report):
+    missing = [TP1] if arm == "missing_rank1" else []
+    if report["missing_ranks"] != missing or set(report["rank_results"]) != {TP0, TP1}.difference(missing):
+        raise RuntimeError(f"{arm}: the optimizer gate report has incorrect rank coverage")
+    for rank, observed in report["rank_results"].items():
+        stale = arm == "rank1_stale" and rank == TP1
+        expected = ("blocked", {"stage": "worker", "kind": "failed_check"}) if stale else (
+            "worker_observed", None)
+        if (observed["check_status"], observed["observed_boundary"]) != expected:
+            raise RuntimeError(f"{arm}: incorrect optimizer gate result for {rank}")
+    expected_request = "awaiting_evidence" if arm in ("rank1_stale", "missing_rank1") else "worker_observed"
+    if report["engine_requests"]["check_status"] != expected_request:
+        raise RuntimeError(f"{arm}: the archived engine request result does not match")
+
+
 def _resume_update_cases(work: Path):
     grpo = A800_RESUME / "grpo.json"
     ppo = A800_RESUME / "ppo.json"
@@ -489,6 +554,7 @@ def main() -> None:
         "async_keep_receipt_sha256": _sha256(ASYNC_KEEP),
         "qwen_hccl_receipt_sha256": _sha256(QWEN_HCCL),
         "qwen_tp2_hccl_receipt_sha256": _sha256(QWEN_TP2_HCCL),
+        "ascend_optimizer_gate_receipt_sha256": _sha256(ASCEND_OPTIMIZER_GATE),
         "a800_resume_receipts": {path.stem: _sha256(path) for path in sorted(A800_RESUME.glob("*.json"))},
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
@@ -604,6 +670,7 @@ def main() -> None:
             cases += _kimi_recovery_cases(work, live_expected)
             cases += _qwen_hccl_cases(work)
             cases += _qwen_tp2_hccl_cases(work)
+            cases += _ascend_optimizer_gate_cases(work)
             cases += _resume_update_cases(work)
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
@@ -663,6 +730,8 @@ def main() -> None:
                 elif name == "resume_dp2_duplicate":
                     if report["next_action"]["detail"] != "Duplicate worker sample ID observed at resumed actor rank 1.":
                         raise RuntimeError(f"{name}: did not identify the worker rank consuming a duplicate")
+                elif name.startswith("ascend_optimizer_gate_"):
+                    _verify_ascend_optimizer_gate_report(case, report)
                 elif name.startswith("qwen_tp2_hccl_"):
                     _verify_qwen_tp2_hccl_report(case, report)
                 elif name.startswith("qwen_hccl_"):

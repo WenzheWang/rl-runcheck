@@ -20,6 +20,8 @@ The report stops at publication because the sent digest differs from the actor's
 
 The development build also replays a [two-rank Ascend NPU IPC capture](examples/ascend-tp2-weight-update/README.md). RunCheck distinguishes an old shard sent to TP1, a correct shard omitted by TP1, and an old first-request version with both rank weights correct.
 
+On three Ascend 950DT devices, a [controlled HCCL rollout gate](examples/ascend-optimizer-gate/README.md) consumes a real optimizer update. The caller holds rollout if a TP rank still uses the old shard or omits its readback.
+
 ## Check your own rollout update
 
 With the [RC2 wheel installed](docs/quickstart.md#run-an-installed-wheel), pass the attempt or capture directory to the CLI.
