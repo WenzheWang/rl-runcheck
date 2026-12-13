@@ -1,0 +1,1427 @@
+{
+  "status": "passed",
+  "backend": "hccl",
+  "trainer_ranks": 1,
+  "rollout_ranks": 2,
+  "optimizer": {
+    "scope": "frozen_qwen2_backbone_fp32_lm_head_only",
+    "trajectories": [
+      {
+        "prompt_token_ids": [
+          5,
+          17,
+          131,
+          29
+        ],
+        "continuation_token_ids": [
+          31,
+          191,
+          71,
+          143
+        ]
+      },
+      {
+        "prompt_token_ids": [
+          11,
+          37,
+          73,
+          109
+        ],
+        "continuation_token_ids": [
+          200,
+          37,
+          202,
+          109
+        ]
+      }
+    ],
+    "rewards": [
+      1.0,
+      -1.0
+    ],
+    "loss": -0.0580143928527832,
+    "grad_norm": 5.64961576461792,
+    "optimizer": {
+      "name": "SGD",
+      "lr": 0.5,
+      "momentum": 0.0,
+      "weight_decay": 0.0
+    },
+    "updated_parameter": "lm_head.weight",
+    "optimizer_steps": 1,
+    "tp2_head_shards_changed_after_bf16_export": [
+      true,
+      true
+    ],
+    "backbone_dtype": "torch.bfloat16",
+    "optimizer_parameter_dtype": "torch.float32",
+    "snapshot_dtype": "torch.bfloat16"
+  },
+  "head_before": {
+    "full": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+    "shards": [
+      "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+      "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+    ]
+  },
+  "head_after": {
+    "full": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+    "shards": [
+      "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+      "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+    ]
+  },
+  "rows": {
+    "baseline": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-baseline",
+        "policy_version": "qwen-optimizer-baseline",
+        "first_requests": [
+          "cmpl-a168b45d5ebf5368"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-optimizer-baseline",
+            "policy_version": "qwen-optimizer-baseline",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-optimizer-baseline",
+            "policy_version": "qwen-optimizer-baseline",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-baseline",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-baseline",
+              "policy_version": "qwen-optimizer-baseline",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-baseline",
+              "policy_version": "qwen-optimizer-baseline",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-baseline",
+              "policy_version": "qwen-optimizer-baseline",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-baseline",
+              "policy_version": "qwen-optimizer-baseline",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-baseline",
+              "policy_version": "qwen-optimizer-baseline",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-baseline",
+              "policy_version": "qwen-optimizer-baseline",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "request_id": "cmpl-a168b45d5ebf5368",
+            "update_id": "qwen-optimizer-baseline",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-optimizer-baseline",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "gate": {
+        "allowed": true,
+        "missing_ranks": [],
+        "failures": {}
+      },
+      "active": [
+        {
+          "rank": 0,
+          "sha256": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+            "shard_sha256": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+            "omitted": false
+          }
+        },
+        {
+          "rank": 1,
+          "sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+            "shard_sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+            "omitted": false
+          }
+        }
+      ],
+      "expected": {
+        "full": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+        "shards": [
+          "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+          "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+        ]
+      },
+      "label": "A",
+      "next_version": "qwen-optimizer-baseline",
+      "pre_resume_tokens": 0,
+      "first_request": {
+        "signature": [
+          "t71t71t71t71t110t24t24t24",
+          [
+            -5.074316501617432,
+            -5.030025959014893,
+            -5.03845739364624,
+            -5.047092437744141,
+            -5.048038959503174,
+            -4.894070625305176,
+            -4.989729881286621,
+            -4.988869667053223
+          ]
+        ],
+        "request_id": "cmpl-a168b45d5ebf5368",
+        "tokens": [
+          "t71",
+          "t71",
+          "t71",
+          "t71",
+          "t110",
+          "t24",
+          "t24",
+          "t24"
+        ],
+        "weight_versions": [
+          {
+            "version": "qwen-optimizer-baseline",
+            "start": 0,
+            "end": 8
+          }
+        ],
+        "forced_token_ids": [
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207
+        ],
+        "forced_logprobs": [
+          -5.549143314361572,
+          -5.387362957000732,
+          -5.344594955444336,
+          -5.769759654998779,
+          -5.6245646476745605,
+          -5.773347854614258,
+          -5.31386661529541,
+          -5.592507362365723
+        ],
+        "forced_weight_versions": [
+          {
+            "version": "qwen-optimizer-baseline",
+            "start": 0,
+            "end": 8
+          }
+        ]
+      },
+      "completed_request_ns": 79710490,
+      "generation_tokens_after_resume": 16
+    },
+    "healthy": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-healthy",
+        "policy_version": "qwen-optimizer-healthy",
+        "first_requests": [
+          "cmpl-b5fca03962ff2aee"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-optimizer-healthy",
+            "policy_version": "qwen-optimizer-healthy",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-optimizer-healthy",
+            "policy_version": "qwen-optimizer-healthy",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-healthy",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-healthy",
+              "policy_version": "qwen-optimizer-healthy",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-healthy",
+              "policy_version": "qwen-optimizer-healthy",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-healthy",
+              "policy_version": "qwen-optimizer-healthy",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-healthy",
+              "policy_version": "qwen-optimizer-healthy",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-healthy",
+              "policy_version": "qwen-optimizer-healthy",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-healthy",
+              "policy_version": "qwen-optimizer-healthy",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "request_id": "cmpl-b5fca03962ff2aee",
+            "update_id": "qwen-optimizer-healthy",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-optimizer-healthy",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "gate": {
+        "allowed": true,
+        "missing_ranks": [],
+        "failures": {}
+      },
+      "active": [
+        {
+          "rank": 0,
+          "sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+            "omitted": false
+          }
+        },
+        {
+          "rank": 1,
+          "sha256": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb",
+            "omitted": false
+          }
+        }
+      ],
+      "expected": {
+        "full": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+        "shards": [
+          "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+        ]
+      },
+      "label": "B",
+      "next_version": "qwen-optimizer-healthy",
+      "pre_resume_tokens": 0,
+      "first_request": {
+        "signature": [
+          "t71t143t143t143t71t143t143t143",
+          [
+            -0.9753131866455078,
+            -0.07365036010742188,
+            -0.8235883712768555,
+            -0.9550952911376953,
+            -1.0026092529296875,
+            -0.08090496063232422,
+            -0.9026899337768555,
+            -1.0145387649536133
+          ]
+        ],
+        "request_id": "cmpl-b5fca03962ff2aee",
+        "tokens": [
+          "t71",
+          "t143",
+          "t143",
+          "t143",
+          "t71",
+          "t143",
+          "t143",
+          "t143"
+        ],
+        "weight_versions": [
+          {
+            "version": "qwen-optimizer-healthy",
+            "start": 0,
+            "end": 8
+          }
+        ],
+        "forced_token_ids": [
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207
+        ],
+        "forced_logprobs": [
+          -6.1474690437316895,
+          -5.37858772277832,
+          -6.524101734161377,
+          -5.7534050941467285,
+          -5.608813285827637,
+          -5.784379005432129,
+          -5.299175262451172,
+          -5.587470531463623
+        ],
+        "forced_weight_versions": [
+          {
+            "version": "qwen-optimizer-healthy",
+            "start": 0,
+            "end": 8
+          }
+        ]
+      },
+      "completed_request_ns": 75603510,
+      "generation_tokens_after_resume": 16
+    },
+    "reset": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-reset",
+        "policy_version": "qwen-optimizer-reset",
+        "first_requests": [
+          "cmpl-9dc9b166b69c622c"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-optimizer-reset",
+            "policy_version": "qwen-optimizer-reset",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-optimizer-reset",
+            "policy_version": "qwen-optimizer-reset",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-reset",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-reset",
+              "policy_version": "qwen-optimizer-reset",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-reset",
+              "policy_version": "qwen-optimizer-reset",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-reset",
+              "policy_version": "qwen-optimizer-reset",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-reset",
+              "policy_version": "qwen-optimizer-reset",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-reset",
+              "policy_version": "qwen-optimizer-reset",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-reset",
+              "policy_version": "qwen-optimizer-reset",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "request_id": "cmpl-9dc9b166b69c622c",
+            "update_id": "qwen-optimizer-reset",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-optimizer-reset",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "gate": {
+        "allowed": true,
+        "missing_ranks": [],
+        "failures": {}
+      },
+      "active": [
+        {
+          "rank": 0,
+          "sha256": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+            "shard_sha256": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+            "omitted": false
+          }
+        },
+        {
+          "rank": 1,
+          "sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+            "shard_sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+            "omitted": false
+          }
+        }
+      ],
+      "expected": {
+        "full": "7784fd1bc0f083454ee6e3403d76ee38b03fbff64fc50776288175603690db0c",
+        "shards": [
+          "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+          "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+        ]
+      },
+      "label": "A",
+      "next_version": "qwen-optimizer-reset",
+      "pre_resume_tokens": 0,
+      "first_request": {
+        "signature": [
+          "t71t71t71t71t110t24t24t24",
+          [
+            -5.074316501617432,
+            -5.030025959014893,
+            -5.03845739364624,
+            -5.047092437744141,
+            -5.048038959503174,
+            -4.894070625305176,
+            -4.989729881286621,
+            -4.988869667053223
+          ]
+        ],
+        "request_id": "cmpl-9dc9b166b69c622c",
+        "tokens": [
+          "t71",
+          "t71",
+          "t71",
+          "t71",
+          "t110",
+          "t24",
+          "t24",
+          "t24"
+        ],
+        "weight_versions": [
+          {
+            "version": "qwen-optimizer-reset",
+            "start": 0,
+            "end": 8
+          }
+        ],
+        "forced_token_ids": [
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207
+        ],
+        "forced_logprobs": [
+          -5.549143314361572,
+          -5.387362957000732,
+          -5.344594955444336,
+          -5.769759654998779,
+          -5.6245646476745605,
+          -5.773347854614258,
+          -5.31386661529541,
+          -5.592507362365723
+        ],
+        "forced_weight_versions": [
+          {
+            "version": "qwen-optimizer-reset",
+            "start": 0,
+            "end": 8
+          }
+        ]
+      },
+      "completed_request_ns": 74957650,
+      "generation_tokens_after_resume": 16
+    },
+    "rank1_stale": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-stale",
+        "policy_version": "qwen-optimizer-stale",
+        "first_requests": [
+          "rank1_stale-first-pending"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-optimizer-stale",
+            "policy_version": "qwen-optimizer-stale",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-optimizer-stale",
+            "policy_version": "qwen-optimizer-stale",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-stale",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-stale",
+              "policy_version": "qwen-optimizer-stale",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-stale",
+              "policy_version": "qwen-optimizer-stale",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-stale",
+              "policy_version": "qwen-optimizer-stale",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-stale",
+              "policy_version": "qwen-optimizer-stale",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-stale",
+              "policy_version": "qwen-optimizer-stale",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-stale",
+              "policy_version": "qwen-optimizer-stale",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": []
+      },
+      "gate": {
+        "allowed": false,
+        "missing_ranks": [],
+        "failures": {
+          "dp0:pp0:pcp0:tp1": "worker"
+        }
+      },
+      "active": [
+        {
+          "rank": 0,
+          "sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+            "omitted": false
+          }
+        },
+        {
+          "rank": 1,
+          "sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb",
+            "omitted": true
+          }
+        }
+      ],
+      "expected": {
+        "full": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+        "shards": [
+          "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+        ]
+      },
+      "label": "B",
+      "next_version": "qwen-optimizer-stale",
+      "blocked_probe": {
+        "request_id": "rank1_stale-paused-test",
+        "http_status": 503,
+        "engine_paused": true,
+        "engine_reason": "engine_paused",
+        "tokens_before": 64,
+        "tokens_after": 64,
+        "duration_ns": 309831620
+      }
+    },
+    "missing_rank1": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-repair",
+        "policy_version": "qwen-optimizer-repair",
+        "first_requests": [
+          "missing_rank1-first-pending"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-optimizer-repair",
+            "policy_version": "qwen-optimizer-repair",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-optimizer-repair",
+            "policy_version": "qwen-optimizer-repair",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-repair",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": []
+      },
+      "gate": {
+        "allowed": false,
+        "missing_ranks": [
+          "dp0:pp0:pcp0:tp1"
+        ],
+        "failures": {}
+      },
+      "active": [
+        {
+          "rank": 0,
+          "sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+            "omitted": false
+          }
+        }
+      ],
+      "expected": {
+        "full": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+        "shards": [
+          "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+        ]
+      },
+      "label": "B",
+      "next_version": "qwen-optimizer-repair",
+      "blocked_probe": {
+        "request_id": "missing_rank1-paused-test",
+        "http_status": 503,
+        "engine_paused": true,
+        "engine_reason": "engine_paused",
+        "tokens_before": 64,
+        "tokens_after": 64,
+        "duration_ns": 308629440
+      }
+    },
+    "repaired": {
+      "spec": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-repair",
+        "policy_version": "qwen-optimizer-repair",
+        "first_requests": [
+          "cmpl-b24084fc3739d5cb"
+        ],
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp0",
+            "update_id": "qwen-optimizer-repair",
+            "policy_version": "qwen-optimizer-repair",
+            "rank": "dp0:pp0:pcp0:tp0",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "worker_id": "dp0:pp0:pcp0:tp1",
+            "update_id": "qwen-optimizer-repair",
+            "policy_version": "qwen-optimizer-repair",
+            "rank": "dp0:pp0:pcp0:tp1",
+            "parameters": [
+              "lm_head.weight"
+            ],
+            "first_requests": []
+          }
+        }
+      },
+      "evidence": {
+        "schema_version": 2,
+        "run_id": "ascend-hccl-optimizer-gate",
+        "update_id": "qwen-optimizer-repair",
+        "ranks": {
+          "dp0:pp0:pcp0:tp0": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp0",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp0:lm_head.weight": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e"
+                }
+              }
+            },
+            "requests": []
+          },
+          "dp0:pp0:pcp0:tp1": {
+            "schema_version": 1,
+            "actor": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 1,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+              }
+            },
+            "transfer": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 2,
+              "checksums": {
+                "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+              }
+            },
+            "worker": {
+              "worker_id": "dp0:pp0:pcp0:tp1",
+              "update_id": "qwen-optimizer-repair",
+              "policy_version": "qwen-optimizer-repair",
+              "sequence": 3,
+              "response": {
+                "checksums": {
+                  "dp0:pp0:pcp0:tp1:lm_head.weight": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+                }
+              }
+            },
+            "requests": []
+          }
+        },
+        "engine_requests": [
+          {
+            "request_id": "cmpl-b24084fc3739d5cb",
+            "update_id": "qwen-optimizer-repair",
+            "sequence": 4,
+            "token_count": 8,
+            "weight_versions": [
+              {
+                "version": "qwen-optimizer-repair",
+                "start": 0,
+                "end": 8
+              }
+            ]
+          }
+        ]
+      },
+      "gate": {
+        "allowed": true,
+        "missing_ranks": [],
+        "failures": {}
+      },
+      "active": [
+        {
+          "rank": 0,
+          "sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+            "omitted": false
+          }
+        },
+        {
+          "rank": 1,
+          "sha256": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb",
+          "shape": [
+            128,
+            256
+          ],
+          "received": {
+            "full_sha256": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+            "shard_sha256": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb",
+            "omitted": false
+          }
+        }
+      ],
+      "expected": {
+        "full": "3bdaa81e2e2bcc714a4026b82be10caa642898fbbc0c99359d17731df6993c96",
+        "shards": [
+          "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb"
+        ]
+      },
+      "label": "B",
+      "next_version": "qwen-optimizer-repair",
+      "pre_resume_tokens": 0,
+      "first_request": {
+        "signature": [
+          "t71t143t143t143t71t143t143t143",
+          [
+            -0.9753131866455078,
+            -0.07365036010742188,
+            -0.8235883712768555,
+            -0.9550952911376953,
+            -1.0026092529296875,
+            -0.08090496063232422,
+            -0.9026899337768555,
+            -1.0145387649536133
+          ]
+        ],
+        "request_id": "cmpl-b24084fc3739d5cb",
+        "tokens": [
+          "t71",
+          "t143",
+          "t143",
+          "t143",
+          "t71",
+          "t143",
+          "t143",
+          "t143"
+        ],
+        "weight_versions": [
+          {
+            "version": "qwen-optimizer-repair",
+            "start": 0,
+            "end": 8
+          }
+        ],
+        "forced_token_ids": [
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207
+        ],
+        "forced_logprobs": [
+          -6.1474690437316895,
+          -5.37858772277832,
+          -6.524101734161377,
+          -5.7534050941467285,
+          -5.608813285827637,
+          -5.784379005432129,
+          -5.299175262451172,
+          -5.587470531463623
+        ],
+        "forced_weight_versions": [
+          {
+            "version": "qwen-optimizer-repair",
+            "start": 0,
+            "end": 8
+          }
+        ]
+      },
+      "completed_request_ns": 76578680,
+      "generation_tokens_after_resume": 16
+    }
+  },
+  "cold": {
+    "A": {
+      "signature": [
+        "t71t71t71t71t110t24t24t24",
+        [
+          -5.074316501617432,
+          -5.030025959014893,
+          -5.03845739364624,
+          -5.047092437744141,
+          -5.048038959503174,
+          -4.894070625305176,
+          -4.989729881286621,
+          -4.988869667053223
+        ]
+      ],
+      "tokens": [
+        "t71",
+        "t71",
+        "t71",
+        "t71",
+        "t110",
+        "t24",
+        "t24",
+        "t24"
+      ],
+      "weight_versions": [
+        {
+          "version": "default",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "forced_token_ids": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ],
+      "forced_logprobs": [
+        -5.549143314361572,
+        -5.387362957000732,
+        -5.344594955444336,
+        -5.769759654998779,
+        -5.6245646476745605,
+        -5.773347854614258,
+        -5.31386661529541,
+        -5.592507362365723
+      ],
+      "forced_weight_versions": [
+        {
+          "version": "default",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "worker": [
+        {
+          "rank": 0,
+          "sha256": "0b3d68310f1d9dd7903b322a2549d8b052273e78b94d341c21e248a87faf04be",
+          "shape": [
+            128,
+            256
+          ],
+          "received": null
+        },
+        {
+          "rank": 1,
+          "sha256": "679abfe6c195d174675fa5f3dcd0fd8aa821f75f7712099378d31ecfcc956f86",
+          "shape": [
+            128,
+            256
+          ],
+          "received": null
+        }
+      ]
+    },
+    "B": {
+      "signature": [
+        "t71t143t143t143t71t143t143t143",
+        [
+          -0.9753131866455078,
+          -0.07365036010742188,
+          -0.8235883712768555,
+          -0.9550952911376953,
+          -1.0026092529296875,
+          -0.08090496063232422,
+          -0.9026899337768555,
+          -1.0145387649536133
+        ]
+      ],
+      "tokens": [
+        "t71",
+        "t143",
+        "t143",
+        "t143",
+        "t71",
+        "t143",
+        "t143",
+        "t143"
+      ],
+      "weight_versions": [
+        {
+          "version": "default",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "forced_token_ids": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ],
+      "forced_logprobs": [
+        -6.1474690437316895,
+        -5.37858772277832,
+        -6.524101734161377,
+        -5.7534050941467285,
+        -5.608813285827637,
+        -5.784379005432129,
+        -5.299175262451172,
+        -5.587470531463623
+      ],
+      "forced_weight_versions": [
+        {
+          "version": "default",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "worker": [
+        {
+          "rank": 0,
+          "sha256": "b847feae75f1c0ee8854d78278df53297f3d40a2145745a5f6ef10d38e84f31e",
+          "shape": [
+            128,
+            256
+          ],
+          "received": null
+        },
+        {
+          "rank": 1,
+          "sha256": "082662e50995697e8a86dfc173203eddc5212ec85034bba7b8d39a6125fceddb",
+          "shape": [
+            128,
+            256
+          ],
+          "received": null
+        }
+      ]
+    }
+  },
+  "raw_result_sha256": "851f488ec00a2460902d59d9b48ae7acf5c56eac82c3f13b8c80ef45fd3b6e00"
+}
