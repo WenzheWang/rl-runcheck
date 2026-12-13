@@ -16,6 +16,7 @@ from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from .request_adapter import audit as audit_request_adapter
 from .resumed_update import audit as audit_resumed_update, STAGES as RESUME_STAGES
+from .resumed_update_pair import audit as audit_resumed_update_pair
 from .adapter_stream import audit as audit_adapter_stream
 from .vllm_weight_check import audit as audit_vllm_weight_update, validate_spec as validate_vllm_spec
 
@@ -625,9 +626,11 @@ def adapter_stream_evidence(receipt_path: Path) -> dict:
 
 
 def resumed_update_evidence(receipt_path: Path) -> dict:
-    """Project one captured resumed optimizer update into diagnostic schema v1."""
+    """Project a single-rank receipt or a paired DP2 receipt into the diagnostic schema."""
     receipt, receipt_sha = load_json_with_sha256(receipt_path)
-    stage, kind, detail, summary = audit_resumed_update(receipt)
+    paired = isinstance(receipt, dict) and receipt.get("schema") == "resume-update-pair/v1"
+    audit = audit_resumed_update_pair if paired else audit_resumed_update
+    stage, kind, detail, summary = audit(receipt)
     status, action = {
         "failed_check": ("blocked", "inspect_failed_check"),
         "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
@@ -639,7 +642,10 @@ def resumed_update_evidence(receipt_path: Path) -> dict:
     result = _result("resumed_update", {"receipt": receipt_sha}, status, action, detail,
                      run_id=receipt["run_id"], last_verified_stage=last,
                      boundary={"stage": stage, "kind": kind} if stage else None)
-    result["scope"] = "one DP rank and one optimizer minibatch; opaque field aliases, no raw tensors"
+    result["scope"] = (
+        "two DP ranks and one optimizer minibatch per arm, with matched rollout inputs"
+        if paired else "one DP rank and one optimizer minibatch; opaque field aliases, no raw tensors"
+    )
     result["resumed_update"] = summary
     return result
 
@@ -684,7 +690,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     request_adapter.add_argument("receipt", type=Path)
     adapter_stream = commands.add_parser("request-adapter-stream", help="check an in-flight LoRA token stream")
     adapter_stream.add_argument("receipt", type=Path)
-    resumed_update = commands.add_parser("resume-update", help="check one resumed GRPO or PPO optimizer update")
+    resumed_update = commands.add_parser("resume-update", help="check one resumed GRPO or PPO optimizer update, optionally paired at DP2")
     resumed_update.add_argument("receipt", type=Path)
 
 
@@ -729,6 +735,9 @@ def render_text(result: dict) -> str:
     if result["adapter"] == "resumed_update":
         update = result["resumed_update"]
         lines.insert(0, f"Resumed {update['algorithm'].upper()} update {update['checkpoint_step']} → {update['step']} ({result['run_id']})")
+        for role, ranks in update.get("rank_active_tokens", {}).items():
+            counts = ", ".join(f"rank {rank} {tokens:,}" for rank, tokens in ranks.items())
+            lines.append(f"{role} active tokens: {update['active_tokens'][role]:,} total ({counts})")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

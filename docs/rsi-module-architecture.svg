@@ -16,7 +16,7 @@ text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3
 <text x="46" y="318" class="em">HCCL TP2 · sender digest → each rank receives → each rank applies → first-request version</text>
 <text x="46" y="344" class="em">KDA TP2 · rank readback → hold wake on stale buffer → repack → verify before wake</text>
 <text x="46" y="370" class="em">Async adapter · old/new tokens → GPU slot and digest → active version and logprob</text>
-<text x="46" y="396" class="em">Trainer resume · checkpoint → rollout policy → worker loss inputs → optimizer and commit</text></g>
+<text x="46" y="396" class="em">Trainer resume · checkpoint and fixed batch → sample IDs per rank → global loss denominator → optimizer</text></g>
 <g id="optional-text-probe" transform="translate(0 78)"><rect x="28" y="362" width="904" height="239" rx="13" class="optional"/><text x="46" y="390" class="lane">OPTIONAL · SUPPORTED TEXT SCORING PROBE</text>
 <rect x="46" y="408" width="254" height="126" rx="10" class="card"/><text x="62" y="435" class="head">Exact-scope preflight</text><text x="62" y="461" class="body">Read settled history only</text><text x="62" y="485" class="body">Return eligible matched or</text><text x="62" y="508" class="body">stock first probe</text>
 <g id="preflight-to-caller"><path d="M300 471 H321" class="flow"/><path d="M320 466 L331 471 L320 476 Z" fill="#47798b"/></g>
