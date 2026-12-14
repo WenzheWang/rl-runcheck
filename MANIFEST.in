@@ -40,3 +40,5 @@ include scripts/benchmark_capture.py scripts/verify_release_wheel.py
 include scripts/validate_torch_loop.py scripts/validate_verl_optimizer.py
 prune artifacts
 global-exclude *.py[cod] *.log *.safetensors *.pt .DS_Store
+
+include examples/rollout-receiver/README.md examples/rollout-receiver/receipt.json

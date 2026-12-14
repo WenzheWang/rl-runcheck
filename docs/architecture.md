@@ -64,6 +64,10 @@ The group result reports declared, observed and missing ranks alongside each obs
 
 When TP ranks share one logical engine output, use `rl-runcheck diagnose vllm-weight-update-group SPEC EVIDENCE` with group `schema_version: 2`. The spec declares `first_requests` at engine scope. Each nested v1 rank spec keeps `first_requests` empty, and its evidence keeps `requests` empty. Group evidence adds `engine_requests`, with each request bound to the update and carrying its `request_id`, collector `sequence`, `token_count`, and native `weight_versions`. The spans must cover the generated tokens in order. The report keeps rank-local checksum results and the engine's request result separate. [Ascend TP2 case](../examples/ascend-tp2-weight-update/README.md)
 
+### Replay a rollout receiver decision
+
+The isolated vLLM probe checks the publication lease at the receiving process before native submission. The offline diagnostic compares the native counters and reports the earliest observed rejection or missing receipt. [Receiver admission example](../examples/rollout-receiver/README.md)
+
 ### Audit an active derived buffer
 
 Use `rl-runcheck diagnose derived-state RECEIPT` when a backend transforms a source parameter into a packed tensor used by an operator. A `derived-state-receipt/v1` contains a target scope and optional `cold_reference`, `active` and `previous` observations. Collect the reference from a separate cold load of the target update. Each observation carries the scope and any collected SHA-256 digests for the source weight, derived buffer and output on one fixed input.

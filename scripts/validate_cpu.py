@@ -37,7 +37,9 @@ ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate"
 
 def source_identity():
     files = sorted([*ROOT.glob("src/**/*.py"), *ROOT.glob("src/**/*.json"), *ROOT.glob("tests/**/*.py"),
-                    *ROOT.glob("examples/*.json"), BF16_CASE / "README.md", BF16_CASE / "capture.py",
+                    *ROOT.glob("examples/*.json"),
+                    ROOT / "examples/rollout-receiver/README.md", ROOT / "examples/rollout-receiver/receipt.json",
+                    BF16_CASE / "README.md", BF16_CASE / "capture.py",
                     BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
                     ASCEND_TP2_CASE / "README.md", *ASCEND_TP2_CASE.glob("*.json"),
                     *(KIMI_KDA_CASE / name for name in ("provenance.json", "repaired.json", "stale.json")),

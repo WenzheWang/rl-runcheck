@@ -6,6 +6,8 @@
 
 ![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
+Replay a two-replica rollout receiver decision offline with the [receiver admission diagnostic](examples/rollout-receiver/README.md).
+
 ## See a fault and its repair
 
 In a controlled Qwen2.5-0.5B-Instruct experiment on one A800, the actor intended to publish a new BF16 parameter and the sender transmitted the previous value. The worker loaded that payload and acknowledged the update. RunCheck located the first mismatch at publication. After republishing the intended parameter, all five fixed-token rollout logprobs matched the healthy control again. [Case, inputs, and CUDA IPC reproduction](examples/bf16-rollout-reload/README.md)

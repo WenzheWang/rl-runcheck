@@ -14,6 +14,8 @@ from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
+from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
+from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
 from .resumed_update import audit as audit_resumed_update, STAGES as RESUME_STAGES
 from .resumed_update_pair import audit as audit_resumed_update_pair
@@ -650,6 +652,27 @@ def resumed_update_evidence(receipt_path: Path) -> dict:
     return result
 
 
+def receiver_admission_evidence(receipt_path: Path, case: str) -> dict:
+    receipt, digest = load_json_with_sha256(receipt_path)
+    if not isinstance(receipt, dict):
+        raise ContractError("receiver receipt must be an object")
+    kind, stage, detail, replica = inspect_receiver(receipt, case, legacy=digest == RECEIVER_ARCHIVE_SHA256)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if stage else None
+    if boundary is not None and replica is not None:
+        boundary["replica"] = replica
+    result = _result("receiver_admission", {"receipt": digest}, status, action, detail,
+                     run_id=receipt.get("job_id"), boundary=boundary,
+                     last_verified_stage="native_generation" if kind is None else None)
+    result["case"] = case
+    result["evidence_mode"] = "archived_receipt"
+    return result
+
+
 def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
     if include_format:
         parser.add_argument("--format", choices=("json", "text"), default="json")
@@ -674,6 +697,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     bf16 = commands.add_parser("bf16-reload", help="check one arm of a captured BF16 CUDA IPC publication")
     bf16.add_argument("receipt", type=Path)
     bf16.add_argument("--case", choices=BF16_RELOAD_CASES, required=True)
+    receiver = commands.add_parser("receiver-admission", help="replay a two-replica rollout receiver receipt")
+    receiver.add_argument("receipt", type=Path)
+    receiver.add_argument("--case", choices=RECEIVER_CASES, required=True)
     diffusion = commands.add_parser("diffusion", help="check an unmerged BF16 diffusion LoRA-A receipt")
     diffusion.add_argument("receipt", type=Path)
     diffusion_step = commands.add_parser("diffusion-step", help="replay FlowGRPO step-1 LoRA B publication and a later rollout")
@@ -705,6 +731,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return worker_evidence(args.receipt, profile=args.profile)
     if args.adapter == "bf16-reload":
         return bf16_reload_evidence(args.receipt, args.case)
+    if args.adapter == "receiver-admission":
+        return receiver_admission_evidence(args.receipt, args.case)
     if args.adapter == "diffusion-step":
         return diffusion_step_evidence(args.run_dir)
     if args.adapter == "vllm-weight-update":
@@ -729,6 +757,8 @@ def render_text(result: dict) -> str:
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
     if result["adapter"] == "bf16_reload":
         lines.insert(0, f"Archived BF16 rollout publication: {result['case']}")
+    if result["adapter"] == "receiver_admission":
+        lines.insert(0, f"Archived rollout receiver admission — {result['case']}")
     if result["adapter"] == "request_adapter":
         lines.insert(0, f"Update {result['update_id']}, request {result['request_id']}, rank {result['worker_rank']}")
         lines.extend(f"{stage}: {status}" for stage, status in result["stage_checks"].items())
