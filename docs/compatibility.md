@@ -42,3 +42,7 @@ For development builds, [CPU regression and wheel](https://github.com/WenzheWang
 Native evidence collection uses the framework, device, and collector documented for each case. Slurm cost requires the accounting export for the parent jobs. The platform checks above cover CPU replay.
 
 The CLI and versioned evidence fields are the supported integration surfaces for preview users. The [diagnostic module diagram](rsi-module-architecture.svg) shows which components read receipts and which select a text forward probe. Record the exact source revision, effective config and fixture hashes when reporting a result. See the [acceptance guide](replay-acceptance.md) for input formats and [release notes](../CHANGELOG.md) for scope changes.
+
+### Rollout receiver admission
+
+The offline two-replica replay supports the vLLM 0.33.0 probe and the versioned synthetic receipt. See the [receiver admission example](../examples/rollout-receiver/README.md) for input, exit behavior, and the execution paths covered.

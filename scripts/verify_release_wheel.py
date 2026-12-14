@@ -18,6 +18,7 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
+RECEIVER_RECEIPT = ROOT / "examples/rollout-receiver/receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
 KIMI_KDA = ROOT / "examples/kimi-k3-kda"
 REQUEST_ADAPTER = ROOT / "examples/vllm-request-adapter"
@@ -621,6 +622,22 @@ def main() -> None:
             ]
             cases = [(name, ["bf16-reload", receipt, "--case", case], case, ci_policy, code, status, boundary)
                      for name, receipt, case, ci_policy, code, status, boundary in cases]
+            invalid_receiver = json.loads(RECEIVER_RECEIPT.read_text(encoding="utf-8"))
+            invalid_receiver["negative"]["old_after_commit"]["after"]["labels"]["engine"] = "another"
+            invalid_receiver_path = work / "receiver-counter-series.json"
+            invalid_receiver_path.write_text(json.dumps(invalid_receiver), encoding="utf-8")
+            cases += [
+                (f"receiver_{name}", ["receiver-admission", receipt, "--case", case], case,
+                 ci_policy, code, status, boundary)
+                for name, receipt, case, ci_policy, code, status, boundary in (
+                    ("healthy", RECEIVER_RECEIPT, "healthy", True, 0, "worker_observed", None),
+                    ("stale", RECEIVER_RECEIPT, "old_after_commit", True, 10, "blocked", "receiver_admission"),
+                    ("repaired", RECEIVER_RECEIPT, "repaired", True, 0, "worker_observed", None),
+                    ("missing", RECEIVER_RECEIPT, "missing_readback", True, 20, "awaiting_evidence", "worker_readback"),
+                    ("invalid", invalid_receiver_path, "old_after_commit", True, 2, None, None),
+                    ("default_exit", RECEIVER_RECEIPT, "old_after_commit", False, 0, "blocked", "receiver_admission"),
+                )
+            ]
             cases += _ascend_cases(work)
             cases += _derived_state_cases(work)
             adapter_missing = json.loads((REQUEST_ADAPTER / "repaired.json").read_text(encoding="utf-8"))

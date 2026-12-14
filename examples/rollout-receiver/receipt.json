@@ -1,0 +1,347 @@
+{
+  "job_id": "synthetic-receiver-demo",
+  "vllm": "0.33.0",
+  "publisher": {
+    "old": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fresh": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  "initial": {
+    "0": {
+      "pid": 100,
+      "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "1": {
+      "pid": 101,
+      "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "repaired_readback": {
+    "0": {
+      "pid": 100,
+      "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "1": {
+      "pid": 101,
+      "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  },
+  "baseline": {
+    "0": {
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 0,
+        "tokens": 0
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "request": {
+        "tokens": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "logprobs": [
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25
+        ],
+        "id": "healthy-before-0"
+      },
+      "case": "healthy",
+      "replica": 0
+    },
+    "1": {
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 0,
+        "tokens": 0
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "request": {
+        "tokens": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "logprobs": [
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25
+        ],
+        "id": "healthy-before-1"
+      },
+      "case": "healthy",
+      "replica": 1
+    }
+  },
+  "positive": {
+    "0": {
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 2,
+        "tokens": 16
+      },
+      "request": {
+        "tokens": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "logprobs": [
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25
+        ],
+        "id": "healthy-after-0"
+      },
+      "case": "repaired",
+      "replica": 0
+    },
+    "1": {
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 2,
+        "tokens": 16
+      },
+      "request": {
+        "tokens": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "logprobs": [
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25,
+          -0.25
+        ],
+        "id": "healthy-after-1"
+      },
+      "case": "repaired",
+      "replica": 1
+    }
+  },
+  "leases": {
+    "0": {
+      "epoch": 1,
+      "replica": 0,
+      "worker": 100,
+      "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "1": {
+      "epoch": 1,
+      "replica": 1,
+      "worker": 101,
+      "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  },
+  "negative": {
+    "old_during_resume": {
+      "rejection": "obsolete_epoch",
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "case": "old_during_resume",
+      "replica": 0
+    },
+    "new_during_resume": {
+      "rejection": "unconfirmed_publication",
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "case": "new_during_resume",
+      "replica": 0
+    },
+    "missing_lease": {
+      "rejection": "missing_lease",
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "case": "missing_lease",
+      "replica": 0
+    },
+    "missing_readback": {
+      "rejection": "unconfirmed_publication",
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "case": "missing_readback",
+      "replica": 1
+    },
+    "old_after_commit": {
+      "rejection": "obsolete_epoch",
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "case": "old_after_commit",
+      "replica": 0
+    },
+    "wrong_worker": {
+      "rejection": "wrong_receiver",
+      "before": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "after": {
+        "labels": {
+          "model_name": "synthetic-demo",
+          "engine": "0"
+        },
+        "enqueue_attempts": 1,
+        "tokens": 8
+      },
+      "case": "wrong_worker",
+      "replica": 0
+    }
+  },
+  "schema": "rollout-receiver/v1"
+}
