@@ -6,7 +6,7 @@
 
 ![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
-Replay a two-replica rollout receiver decision offline with the [receiver admission diagnostic](examples/rollout-receiver/README.md).
+Replay a two-replica rollout receiver decision offline with the [receiver admission diagnostic](examples/rollout-receiver/README.md), or trace the sampled tensor through the [NCCL publication diagnostic](examples/nccl-publication/README.md).
 
 ## See a fault and its repair
 

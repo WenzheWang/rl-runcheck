@@ -42,3 +42,4 @@ prune artifacts
 global-exclude *.py[cod] *.log *.safetensors *.pt .DS_Store
 
 include examples/rollout-receiver/README.md examples/rollout-receiver/receipt.json
+include examples/nccl-publication/README.md examples/nccl-publication/receipt.json

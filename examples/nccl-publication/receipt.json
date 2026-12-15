@@ -1,0 +1,327 @@
+{
+  "schema": "nccl-publication/v1",
+  "run_id": "synthetic-nccl-demo",
+  "publisher": {
+    "bytes": 6291456,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "workers": {
+    "0": 101,
+    "1": 102
+  },
+  "epochs": {
+    "1": {
+      "epoch": 1,
+      "receivers": {
+        "0": {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 1,
+          "replica": "0",
+          "worker": 101,
+          "pause_confirmed": true,
+          "active": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 1,
+            "replica": "0",
+            "worker": 101,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "1": {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 1,
+          "replica": "1",
+          "worker": 102,
+          "pause_confirmed": false,
+          "active": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 1,
+            "replica": "1",
+            "worker": 102,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      },
+      "sender": {
+        "state": "withheld"
+      },
+      "blocked_probes": []
+    },
+    "2": {
+      "epoch": 2,
+      "receivers": {
+        "0": {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 2,
+          "replica": "0",
+          "worker": 101,
+          "pause_confirmed": true,
+          "wire": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 2,
+            "replica": "0",
+            "worker": 101,
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "ipc": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 2,
+            "replica": "0",
+            "worker": 101,
+            "state": "packed",
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "active": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 2,
+            "replica": "0",
+            "worker": 101,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "1": {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 2,
+          "replica": "1",
+          "worker": 102,
+          "pause_confirmed": true,
+          "wire": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 2,
+            "replica": "1",
+            "worker": 102,
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "ipc": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 2,
+            "replica": "1",
+            "worker": 102,
+            "state": "skipped"
+          },
+          "active": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 2,
+            "replica": "1",
+            "worker": 102,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      },
+      "sender": {
+        "state": "sent",
+        "run_id": "synthetic-nccl-demo",
+        "epoch": 2,
+        "bytes": 6291456,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "blocked_probes": [
+        {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 2,
+          "replica": "0",
+          "worker": 101,
+          "lease_epoch": 0,
+          "before": {
+            "labels": {
+              "engine": "synthetic"
+            },
+            "submissions": 0,
+            "tokens": 0
+          },
+          "after": {
+            "labels": {
+              "engine": "synthetic"
+            },
+            "submissions": 0,
+            "tokens": 0
+          }
+        }
+      ]
+    },
+    "3": {
+      "epoch": 3,
+      "receivers": {
+        "0": {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 3,
+          "replica": "0",
+          "worker": 101,
+          "pause_confirmed": true,
+          "wire": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "0",
+            "worker": 101,
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "ipc": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "0",
+            "worker": 101,
+            "state": "packed",
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "active": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "0",
+            "worker": 101,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "first_request": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "0",
+            "worker": 101,
+            "lease_epoch": 3,
+            "before": {
+              "labels": {
+                "engine": "synthetic"
+              },
+              "submissions": 0,
+              "tokens": 0
+            },
+            "after": {
+              "labels": {
+                "engine": "synthetic"
+              },
+              "submissions": 1,
+              "tokens": 8
+            },
+            "request_id": "first-0",
+            "tokens": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "logprobs": [
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125
+            ]
+          }
+        },
+        "1": {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 3,
+          "replica": "1",
+          "worker": 102,
+          "pause_confirmed": true,
+          "wire": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "1",
+            "worker": 102,
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "ipc": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "1",
+            "worker": 102,
+            "state": "packed",
+            "bytes": 6291456,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "active": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "1",
+            "worker": 102,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "first_request": {
+            "run_id": "synthetic-nccl-demo",
+            "epoch": 3,
+            "replica": "1",
+            "worker": 102,
+            "lease_epoch": 3,
+            "before": {
+              "labels": {
+                "engine": "synthetic"
+              },
+              "submissions": 0,
+              "tokens": 0
+            },
+            "after": {
+              "labels": {
+                "engine": "synthetic"
+              },
+              "submissions": 1,
+              "tokens": 8
+            },
+            "request_id": "first-1",
+            "tokens": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "logprobs": [
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125,
+              -0.125
+            ]
+          }
+        }
+      },
+      "sender": {
+        "state": "sent",
+        "run_id": "synthetic-nccl-demo",
+        "epoch": 3,
+        "bytes": 6291456,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "blocked_probes": [
+        {
+          "run_id": "synthetic-nccl-demo",
+          "epoch": 3,
+          "replica": "0",
+          "worker": 101,
+          "lease_epoch": 0,
+          "before": {
+            "labels": {
+              "engine": "synthetic"
+            },
+            "submissions": 0,
+            "tokens": 0
+          },
+          "after": {
+            "labels": {
+              "engine": "synthetic"
+            },
+            "submissions": 0,
+            "tokens": 0
+          }
+        }
+      ]
+    }
+  }
+}
