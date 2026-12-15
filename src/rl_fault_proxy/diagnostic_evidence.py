@@ -362,11 +362,13 @@ def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> d
     missing = sorted(set(declared) - set(observed))
     blocked = [rank for rank, row in rank_results.items() if row["check_status"] == "blocked"]
     awaiting = [rank for rank, row in rank_results.items() if row["check_status"] == "awaiting_evidence"]
+    locations = {rank: f"{rank} ({rank_results[rank]['observed_boundary']['stage']})"
+                 for rank in blocked + awaiting}
     boundary = None
     last = None
     if blocked:
         status, action = "blocked", "inspect_failed_check"
-        detail = f"Inspect failed rank checks: {', '.join(blocked)}."
+        detail = f"Inspect failed rank checks: {', '.join(locations[rank] for rank in blocked)}."
     elif request_boundary is not None and request_boundary["kind"] == "failed_check":
         status, action = "blocked", "inspect_failed_check"
         detail = "Inspect the execution-side policy versions observed by the vLLM engine."
@@ -374,7 +376,8 @@ def vllm_weight_update_group_evidence(spec_path: Path, evidence_path: Path) -> d
         last = "worker" if not (missing or awaiting) else None
     elif missing or awaiting:
         status, action = "awaiting_evidence", "collect_stage_evidence"
-        detail = f"Collect missing or incomplete rank evidence: {', '.join(sorted(set(missing + awaiting)))}."
+        needed = [locations.get(rank, f"{rank} (no receipt)") for rank in sorted(missing + awaiting)]
+        detail = f"Collect missing or incomplete rank evidence: {', '.join(needed)}."
     elif request_boundary is not None:
         status, action = "awaiting_evidence", "collect_stage_evidence"
         detail = "Collect the remaining engine request observations and token version spans."
