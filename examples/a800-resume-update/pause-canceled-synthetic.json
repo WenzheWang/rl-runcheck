@@ -1,0 +1,33 @@
+{
+  "schema": "resume-update-abort/v1",
+  "run_id": "example-canceled",
+  "plan": {
+    "checkpoint_id": "example-checkpoint",
+    "checkpoint_step": 1,
+    "rank": 0,
+    "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "max_tokens": 32,
+    "evidence_kind": "cpu_control"
+  },
+  "pause": {
+    "run_id": "example-canceled",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "outcome": "canceled"
+  },
+  "guard": {
+    "run_id": "example-canceled",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "closed": true
+  },
+  "abort_submission": {
+    "run_id": "example-canceled",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "outcome": "skipped"
+  }
+}

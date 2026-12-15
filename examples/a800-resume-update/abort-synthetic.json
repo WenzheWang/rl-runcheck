@@ -1,0 +1,63 @@
+{
+  "schema": "resume-update-abort/v1",
+  "run_id": "example-terminal",
+  "plan": {
+    "checkpoint_id": "example-checkpoint",
+    "checkpoint_step": 1,
+    "rank": 0,
+    "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "max_tokens": 32,
+    "evidence_kind": "synthetic"
+  },
+  "pause": {
+    "run_id": "example-terminal",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "outcome": "failed"
+  },
+  "guard": {
+    "run_id": "example-terminal",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "closed": true,
+    "new_engine_entries": 0,
+    "old_delivered_tokens": 0,
+    "engine_resume_entries": 0,
+    "optimizer_or_publication_entries": 0
+  },
+  "abort_submission": {
+    "run_id": "example-terminal",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "outcome": "submitted",
+    "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "scheduler_terminal": {
+    "run_id": "example-terminal",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": "FINISHED_ABORTED",
+    "still_active": false,
+    "old_tokens_before": 1,
+    "output_tokens": 2,
+    "before_retry": true
+  },
+  "recovery": {
+    "run_id": "example-terminal",
+    "checkpoint_id": "example-checkpoint",
+    "rank": 0,
+    "update": 2,
+    "optimizer_updates": 1,
+    "publications": 1,
+    "first_request_step": 2,
+    "first_request_tokens": 4,
+    "first_request_logprobs": 4,
+    "worker_loss_rows": 4,
+    "worker_loss_tokens": 64
+  }
+}
