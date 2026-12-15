@@ -1,8 +1,12 @@
 import copy
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
+from rl_fault_proxy.cli import main
 from rl_fault_proxy.contracts import ContractError
 from rl_fault_proxy.operator_gate import evaluate_operator
 
@@ -31,6 +35,29 @@ class OperatorGateTests(unittest.TestCase):
         result = evaluate_operator(self.spec)
         self.assertEqual(result["status"], "numerical_fail")
         self.assertEqual(result["cases"][1]["comparisons"]["forward"]["failures"], 1)
+
+    def test_cli_ci_rejects_gradient_regression_with_matching_forward(self):
+        with TemporaryDirectory() as directory:
+            fixture = Path(directory) / "operator.json"
+            fixture.write_text(json.dumps(self.spec), encoding="utf-8")
+            arguments = ["check-operator", str(fixture)]
+            strict_arguments = [*arguments, "--exit-policy", "ci"]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(strict_arguments), 0)
+
+            self.spec["cases"][0]["candidate"]["gradients"]["x"]["values"][0] += 1
+            fixture.write_text(json.dumps(self.spec), encoding="utf-8")
+            for invocation, code in ((arguments, 0), (strict_arguments, 10)):
+                with self.subTest(code=code), redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(invocation), code)
+                    case = json.loads(output.getvalue())["cases"][0]["comparisons"]
+                    self.assertEqual(case["forward"]["failures"], 0)
+                    self.assertEqual(case["gradient:x"]["failures"], 1)
+
+            self.spec["cases"][0]["candidate"]["gradients"] = {}
+            fixture.write_text(json.dumps(self.spec), encoding="utf-8")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main(strict_arguments), 2)
 
     def test_identity_shape_and_gradient_coverage_rejected(self):
         changes = []
