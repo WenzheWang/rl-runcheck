@@ -1,0 +1,218 @@
+{
+  "run_id": "synthetic-checkpoint",
+  "step": 1,
+  "schema": "checkpoint-publication/v1",
+  "checkpoint": {
+    "run_id": "synthetic-checkpoint",
+    "step": 1,
+    "tensor_count": 3,
+    "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "optimizer": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "completed_step": 1,
+        "state_count": 3
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "completed_step": 1,
+        "state_count": 3
+      }
+    }
+  },
+  "publication": {
+    "actor": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 0,
+        "tensor_count": 3,
+        "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 1,
+        "tensor_count": 3,
+        "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "wire": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 0,
+        "tensor_count": 3,
+        "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 1,
+        "tensor_count": 3,
+        "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "received": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 0,
+        "tensor_count": 3,
+        "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 1,
+        "tensor_count": 3,
+        "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  "sample": {
+    "run_id": "synthetic-checkpoint",
+    "step": 1,
+    "parameter": "demo.projection.weight",
+    "expected": {
+      "0": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "1": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "initial": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 0,
+        "parameter": "demo.projection.weight",
+        "pid": 101,
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 1,
+        "parameter": "demo.projection.weight",
+        "pid": 102,
+        "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    },
+    "repaired": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 0,
+        "parameter": "demo.projection.weight",
+        "pid": 101,
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 1,
+        "parameter": "demo.projection.weight",
+        "pid": 102,
+        "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    }
+  },
+  "blocked": {
+    "run_id": "synthetic-checkpoint",
+    "step": 1,
+    "request_id": "req-blocked",
+    "native_exception": "RetryableRequestError",
+    "before": {
+      "vllm:generation_tokens_total": 5
+    },
+    "after": {
+      "vllm:generation_tokens_total": 5
+    },
+    "post_rejection_samples": [
+      {
+        "vllm:generation_tokens_total": 5
+      },
+      {
+        "vllm:generation_tokens_total": 5
+      },
+      {
+        "vllm:generation_tokens_total": 5
+      },
+      {
+        "vllm:generation_tokens_total": 5
+      }
+    ],
+    "native_rejection": "Engine paused"
+  },
+  "first": {
+    "run_id": "synthetic-checkpoint",
+    "step": 1,
+    "request_id": "req-first",
+    "scheduler_id": "sched-first",
+    "token_ids": [
+      3,
+      5
+    ],
+    "logprobs": [
+      -0.1,
+      -0.25
+    ],
+    "before": {
+      "vllm:generation_tokens_total": 5
+    },
+    "after": {
+      "vllm:generation_tokens_total": 7
+    },
+    "prompt_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "completed_token_ids": [
+      3,
+      5
+    ],
+    "execution": {
+      "0": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 0,
+        "parameter": "demo.projection.weight",
+        "pid": 101,
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "request_id": "req-first",
+        "scheduler_id": "sched-first"
+      },
+      "1": {
+        "run_id": "synthetic-checkpoint",
+        "step": 1,
+        "rank": 1,
+        "parameter": "demo.projection.weight",
+        "pid": 102,
+        "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "request_id": "req-first",
+        "scheduler_id": "sched-first"
+      }
+    }
+  },
+  "control": {
+    "run_id": "synthetic-checkpoint",
+    "step": 1,
+    "request_id": "req-control",
+    "token_ids": [
+      3,
+      5
+    ],
+    "logprobs": [
+      -0.1,
+      -0.25
+    ],
+    "before": {
+      "vllm:generation_tokens_total": 7
+    },
+    "after": {
+      "vllm:generation_tokens_total": 9
+    },
+    "prompt_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "completed_token_ids": [
+      3,
+      5
+    ]
+  }
+}

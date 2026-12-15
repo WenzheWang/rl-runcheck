@@ -18,6 +18,7 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
+CHECKPOINT_RECEIPT = ROOT / "examples/checkpoint-publication/receipt.json"
 NCCL_RECEIPT = ROOT / "examples/nccl-publication/receipt.json"
 RECEIVER_RECEIPT = ROOT / "examples/rollout-receiver/receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
@@ -651,6 +652,24 @@ def main() -> None:
                     ("ipc", NCCL_RECEIPT, 2, 10, "blocked", "cuda_ipc"),
                     ("repaired", NCCL_RECEIPT, 3, 0, "worker_observed", None),
                     ("missing", missing_nccl_path, 3, 20, "awaiting_evidence", "receipt"),
+                )
+            ]
+            checkpoint = json.loads(CHECKPOINT_RECEIPT.read_text(encoding="utf-8"))
+            del checkpoint["first"]["execution"]["1"]
+            missing_checkpoint = work / "checkpoint-missing-rank.json"
+            missing_checkpoint.write_text(json.dumps(checkpoint), encoding="utf-8")
+            invalid_checkpoint = json.loads(CHECKPOINT_RECEIPT.read_text(encoding="utf-8"))
+            invalid_checkpoint["first"]["execution"]["1"]["step"] += 1
+            invalid_checkpoint_path = work / "checkpoint-cross-update.json"
+            invalid_checkpoint_path.write_text(json.dumps(invalid_checkpoint), encoding="utf-8")
+            cases += [
+                (f"checkpoint_publication_{name}", ["checkpoint-publication", receipt, "--case", case],
+                 case, True, code, status, stage)
+                for name, receipt, case, code, status, stage in (
+                    ("blocked", CHECKPOINT_RECEIPT, "blocked", 10, "blocked", "worker_readback"),
+                    ("repaired", CHECKPOINT_RECEIPT, "repaired", 0, "worker_observed", None),
+                    ("missing", missing_checkpoint, "repaired", 20, "awaiting_evidence", "receipt"),
+                    ("cross_update", invalid_checkpoint_path, "repaired", 2, None, None),
                 )
             ]
             cases += _ascend_cases(work)
