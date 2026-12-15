@@ -45,3 +45,53 @@ rl-runcheck diagnose --format text --exit-policy ci resume-update examples/a800-
 ```
 
 The two healthy commands exit `0`. The injected case exits `10` and points to actor rank 1 at `worker_loss`. Installed-wheel controls also replace one global denominator with its local value and remove the PPO critic observation from one rank. The latter exits `20` for missing evidence. These receipts establish one synchronous optimizer update on the tested topology.
+
+## Asynchronous recovery
+
+The [synthetic receipt](async-synthetic.json) demonstrates how to audit recovery of two prompts and four trajectories on one data-parallel rank. Run it from the repository root after installing the wheel.
+
+```sh
+rl-runcheck diagnose --format text --exit-policy ci resume-update examples/a800-resume-update/async-synthetic.json
+```
+
+A `resume-update-async/v1` receipt describes the first resumed update and its planned recovery cohort. Each optional evidence section has its own run, checkpoint, update and target DP rank. Populate `rollout_admission` from successful worker admission events, `trajectory_write` from successful trajectory writes, and `worker_loss` from the rows that reached the actual loss call. Use a unique run ID for each resumed attempt, even for two attempts from the same checkpoint. Each row has a distinct source event ID. An extra write to the same trajectory ID is visible even when the recovered update trains on that trajectory only once.
+
+Declare the expected prompt and trajectory IDs independently of the events being checked. The target rank identifies the trainer that consumes this cohort. It does not identify a rollout worker. Each planned trajectory must reach the captured loss once, and the token counts from its masks must sum to the denominator observed at the worker. Leave a section absent when observations cannot be linked to the planned IDs. The receipt covers no later updates, fresh samples, reward provenance or optimizer parameter state. Existing synchronous recovery schemas continue to cover their own evidence.
+
+Use CI exit policy to distinguish verified evidence (0), a failed check (10), incomplete evidence (20), and an invalid receipt (2). The JSON result preserves all three outcomes when one stage fails.
+
+## Late rollout replies across updates
+
+RunCheck can replay a saved late-recovery receipt with the same command.
+
+```sh
+rl-runcheck diagnose --format text --exit-policy ci resume-update examples/a800-resume-update/late-synthetic.json
+```
+
+The synthetic example returns 10 at the queue boundary. Two retired IDs reenter the queue, one response-and-mask digest changes between writes, and the next worker loss uses both IDs again. The loss still normalizes over 64 active tokens, so its denominator check passes independently.
+
+The `resume-update-late/v1` receipt covers one recovery attempt, one target data-parallel rank, and the first two adjacent optimizer updates after restore. Identify trajectories with stable logical IDs. Export `prior_loss` and `worker_loss` from actual worker rows, including each row's active token count and response-and-mask digest. Record the actual worker denominator. Each section identifies the same attempt, checkpoint and rank, and names its observed update. The prior loss supplies the retired cohort. The auditor checks the next loss against that cohort rather than trusting scheduler membership.
+
+Record the delivery decision and its source update in `late_delivery`. Capture a queue digest map before delivery and an ordered snapshot after each applied write wave in `queue.after`. Set `wave` to 1 for the first write. Each snapshot contains its own source and destination update, plus a `present` map of observed ID-to-digest pairs. Use one observed boundary snapshot at wave 0 for a no-write control. An empty map represents a real readback that found no tracked entries. A missing wave stays visible as an evidence gap. The auditor matches a repeated loss row's digest to the final queue readback when both are available.
+
+## Pause failure and owned request abort
+
+A blocked rollout can still be computing an old request. The A800 control used one colocated, non-PD Ray request on vLLM 0.33. The active abort replay checks the internal request identity, the scheduler's terminal record, the generation count and the first update after explicit recovery. Use the synthetic fixtures to try the diagnostic offline.
+
+```bash
+rl-runcheck diagnose --format text --exit-policy ci resume-update examples/a800-resume-update/abort-synthetic.json
+rl-runcheck diagnose --format text --exit-policy ci resume-update examples/a800-resume-update/abort-timeout-synthetic.json
+rl-runcheck diagnose --format text --exit-policy ci resume-update examples/a800-resume-update/pause-canceled-synthetic.json
+```
+
+| Receipt | What it shows | CI exit |
+|---|---|---:|
+| [Scheduler confirmed](abort-synthetic.json) | The submitted internal ID reaches `FINISHED_ABORTED` before retry. Admission stayed closed and the first recovered update completed. | 0 |
+| [Cleanup timed out](abort-timeout-synthetic.json) | The CPU control observed closed admission and a timeout at abort submission. | 10 |
+| [Pause canceled](pause-canceled-synthetic.json) | The CPU control observed closed admission and cancellation at pause. | 10 |
+
+Use `resume-update-abort/v1` with a run identifier and an independently declared `plan` containing the checkpoint identity and step, target rank, internal request SHA-256, token cap, and evidence kind. Each observed section repeats the run, checkpoint, rank and resumed update. Set the kind to `native`, `cpu_control`, or `synthetic` according to how you collected the evidence.
+
+- Record the pause outcome and the observed admission guard. A native guard records new engine entries, old tokens delivered, engine resume entries and optimizer or publication entries before retry.
+- Bind a submitted abort to the internal request digest. Capture the scheduler's status, active state, old tokens before pause, produced tokens and order relative to the retry. Abort submission alone yields exit 20 when the scheduler observation is missing.
+- Record the verified optimizer update, publication, first request step, generated tokens, logprobs and actual worker loss rows and tokens after recovery. CPU controls carry no scheduler or recovery observation.

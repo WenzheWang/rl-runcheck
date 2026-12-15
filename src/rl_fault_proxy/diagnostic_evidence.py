@@ -14,7 +14,7 @@ from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
-from . import checkpoint_publication, nccl_publication
+from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -31,6 +31,14 @@ _DIFFUSION_BOUND = "verl-omni-diffusion-lora-a/v2"
 _DIFFUSION_MODE = "diffusion-unmerged-peft-tp1"
 _DIFFUSION_SCOPE = "one BF16 LoRA-A slice in a dense, unmerged, TP=1 adapter"
 _SAMPLE_FIELDS = {"update_id", "module", "shape", "row", "offset", "count"}
+_ASYNC_RECOVERY_ADAPTERS = {
+    async_recovery.SCHEMA: (async_recovery, "async_recovery",
+                            "one resumed update on one data-parallel rank, with only planned recovery samples"),
+    late_recovery.SCHEMA: (late_recovery, "late_recovery",
+                           "two adjacent updates after one restore, observed on one data-parallel rank"),
+    owned_abort.SCHEMA: (owned_abort, "owned_abort",
+                         "one rollout request and its pause, abort, scheduler and recovery evidence"),
+}
 
 
 def _result(adapter, sources, status, action, detail, *, run_id=None,
@@ -632,9 +640,12 @@ def adapter_stream_evidence(receipt_path: Path) -> dict:
 
 
 def resumed_update_evidence(receipt_path: Path) -> dict:
-    """Project a single-rank receipt or a paired DP2 receipt into the diagnostic schema."""
+    """Project a saved synchronous or asynchronous recovery receipt."""
     receipt, receipt_sha = load_json_with_sha256(receipt_path)
-    paired = isinstance(receipt, dict) and receipt.get("schema") == "resume-update-pair/v1"
+    schema = receipt.get("schema")
+    if isinstance(schema, str) and schema in _ASYNC_RECOVERY_ADAPTERS:
+        return _async_recovery_evidence(receipt, receipt_sha)
+    paired = receipt.get("schema") == "resume-update-pair/v1"
     audit = audit_resumed_update_pair if paired else audit_resumed_update
     stage, kind, detail, summary = audit(receipt)
     status, action = {
@@ -653,6 +664,27 @@ def resumed_update_evidence(receipt_path: Path) -> dict:
         if paired else "one DP rank and one optimizer minibatch; opaque field aliases, no raw tensors"
     )
     result["resumed_update"] = summary
+    return result
+
+
+def _async_recovery_evidence(receipt: dict, receipt_sha: str) -> dict:
+    auditor, adapter, scope = _ASYNC_RECOVERY_ADAPTERS[receipt["schema"]]
+    stage, kind, detail, summary = auditor.audit(receipt)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    last = None
+    for name, outcome in summary["stages"].items():
+        if outcome["status"] != "verified":
+            break
+        last = name
+    result = _result(adapter, {"receipt": receipt_sha}, status, action, detail,
+                     run_id=receipt["run_id"], last_verified_stage=last,
+                     boundary={"stage": stage, "kind": kind} if stage else None)
+    result["scope"] = scope
+    result[adapter] = summary
     return result
 
 
@@ -767,7 +799,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     request_adapter.add_argument("receipt", type=Path)
     adapter_stream = commands.add_parser("request-adapter-stream", help="check an in-flight LoRA token stream")
     adapter_stream.add_argument("receipt", type=Path)
-    resumed_update = commands.add_parser("resume-update", help="check one resumed GRPO or PPO optimizer update, optionally paired at DP2")
+    resumed_update = commands.add_parser("resume-update", help="check saved synchronous or asynchronous first-update evidence")
     resumed_update.add_argument("receipt", type=Path)
 
 
@@ -830,6 +862,36 @@ def render_text(result: dict) -> str:
         for role, ranks in update.get("rank_active_tokens", {}).items():
             counts = ", ".join(f"rank {rank} {tokens:,}" for rank, tokens in ranks.items())
             lines.append(f"{role} active tokens: {update['active_tokens'][role]:,} total ({counts})")
+    if result["adapter"] == "async_recovery":
+        update = result["async_recovery"]
+        lines.insert(0, f"Async recovery, update {update['step']}, DP rank {update['rank']} ({result['run_id']})")
+        for stage, outcome in update["stages"].items():
+            observed = outcome["observations"]
+            count = f" ({observed} observations)" if observed is not None else ""
+            lines.append(f"{stage}: {outcome['status']}{count}")
+            for subject, occurrences in outcome["duplicate_ids"].items():
+                lines.append(f"  Duplicate {subject}: {occurrences} occurrences")
+            if "denominator" in outcome:
+                lines.append(f"  Active tokens: {outcome['active_tokens']}; loss denominator: {outcome['denominator']}")
+    if result["adapter"] == "late_recovery":
+        update = result["late_recovery"]
+        lines.insert(0, f"Late recovery, updates {update['prior_update']} → {update['resumed_update']}, "
+                        f"DP rank {update['rank']} ({result['run_id']})")
+        for stage, outcome in update["stages"].items():
+            lines.append(f"{stage}: {outcome['status']}")
+            if stage == "queue" and "reentered_ids" in outcome:
+                lines.append(f"  Reentered trajectories: {len(outcome['reentered_ids'])}; "
+                             f"observed overwrites: {len(outcome['overwrites'])}")
+            if stage == "worker_loss" and "repeated_ids" in outcome:
+                lines.append(f"  Prior trajectories consumed again: {len(outcome['repeated_ids'])}; "
+                             f"final queue payloads matched: {len(outcome['matched_final_queue_ids'])}")
+                lines.append(f"  Active tokens: {outcome['active_tokens']}; "
+                             f"loss denominator: {outcome['denominator']} ({outcome['denominator_status']})")
+    if result["adapter"] == "owned_abort":
+        update = result["owned_abort"]
+        lines.insert(0, f"Rollout abort, update {update['step']}, rank {update['rank']} ({update['evidence_kind']})")
+        for stage, outcome in update["stages"].items():
+            lines.append(f"{stage}: {outcome['status']}")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

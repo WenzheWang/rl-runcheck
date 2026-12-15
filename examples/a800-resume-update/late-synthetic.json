@@ -1,0 +1,88 @@
+{
+  "schema": "resume-update-late/v1",
+  "run_id": "synthetic-late-delivery-fault",
+  "plan": {
+    "rank": 0,
+    "checkpoint_id": "synthetic-checkpoint",
+    "checkpoint_step": 1,
+    "rows_per_update": 2
+  },
+  "prior_loss": {
+    "rank": 0,
+    "checkpoint_id": "synthetic-checkpoint",
+    "run_id": "synthetic-late-delivery-fault",
+    "update": 2,
+    "rows": [
+      {
+        "trajectory_id": "old-a",
+        "active_tokens": 32,
+        "payload_digest": "older-a"
+      },
+      {
+        "trajectory_id": "old-b",
+        "active_tokens": 32,
+        "payload_digest": "older-b"
+      }
+    ],
+    "denominator": 64
+  },
+  "late_delivery": {
+    "rank": 0,
+    "checkpoint_id": "synthetic-checkpoint",
+    "run_id": "synthetic-late-delivery-fault",
+    "update": 3,
+    "origin_update": 2,
+    "outcome": "apply_original_queue_writes",
+    "attempted_ids": [
+      "old-a",
+      "old-b"
+    ],
+    "waves": 2
+  },
+  "queue": {
+    "rank": 0,
+    "checkpoint_id": "synthetic-checkpoint",
+    "run_id": "synthetic-late-delivery-fault",
+    "update": 3,
+    "before": {},
+    "after": [
+      {
+        "wave": 1,
+        "update": 3,
+        "origin_update": 2,
+        "present": {
+          "old-a": "older-a",
+          "old-b": "older-b"
+        }
+      },
+      {
+        "wave": 2,
+        "update": 3,
+        "origin_update": 2,
+        "present": {
+          "old-a": "late-a",
+          "old-b": "older-b"
+        }
+      }
+    ]
+  },
+  "worker_loss": {
+    "rank": 0,
+    "checkpoint_id": "synthetic-checkpoint",
+    "run_id": "synthetic-late-delivery-fault",
+    "update": 3,
+    "rows": [
+      {
+        "trajectory_id": "old-a",
+        "active_tokens": 32,
+        "payload_digest": "late-a"
+      },
+      {
+        "trajectory_id": "old-b",
+        "active_tokens": 32,
+        "payload_digest": "older-b"
+      }
+    ],
+    "denominator": 64
+  }
+}

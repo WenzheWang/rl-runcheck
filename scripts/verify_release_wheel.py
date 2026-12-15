@@ -483,6 +483,11 @@ def _resume_update_cases(work: Path):
     ppo = A800_RESUME / "ppo.json"
     dp2_grpo = A800_RESUME / "dp2-grpo.json"
     dp2_ppo = A800_RESUME / "dp2-ppo.json"
+    asynchronous = A800_RESUME / "async-synthetic.json"
+    late = A800_RESUME / "late-synthetic.json"
+    abort = A800_RESUME / "abort-synthetic.json"
+    abort_timeout = A800_RESUME / "abort-timeout-synthetic.json"
+    pause_canceled = A800_RESUME / "pause-canceled-synthetic.json"
 
     def mutation(name, source, stage, change, *, missing=False):
         receipt = json.loads(source.read_text(encoding="utf-8"))
@@ -496,7 +501,47 @@ def _resume_update_cases(work: Path):
         ids = receipt["commit"]["sample_ids"]
         ids[-1] = ids[0]
 
+    def repeat_admission(receipt):
+        rows = receipt["rollout_admission"]["rows"]
+        rows.append(dict(rows[0], event_id="repeat-p1"))
+
+    invalid = json.loads(asynchronous.read_text(encoding="utf-8"))
+    rows = invalid["rollout_admission"]["rows"]
+    rows.append(dict(rows[0]))
+    invalid_path = work / "resume-async-invalid.json"
+    invalid_path.write_text(json.dumps(invalid), encoding="utf-8")
+
+    def repair_late(receipt):
+        receipt["late_delivery"]["outcome"] = "rejected_consumed"
+        receipt["queue"]["after"] = [{"wave": 0, "update": 3, "origin_update": 2, "present": {}}]
+        for i, row in enumerate(receipt["worker_loss"]["rows"]):
+            row["trajectory_id"] = f"fresh-{i}"
+            row["payload_digest"] = f"fresh-payload-{i}"
+
+    repaired_late = json.loads(late.read_text(encoding="utf-8"))
+    repair_late(repaired_late)
+    repaired_late_path = work / "resume-late-repaired.json"
+    repaired_late_path.write_text(json.dumps(repaired_late), encoding="utf-8")
+
     return [
+        ("resume_owned_abort", ["resume-update", abort], "owned-abort", True, 0, "worker_observed", None),
+        ("resume_abort_timeout", ["resume-update", abort_timeout], "abort-timeout", True, 10, "blocked",
+         "abort_submission"),
+        ("resume_pause_canceled", ["resume-update", pause_canceled], "pause-canceled", True, 10, "blocked", "pause"),
+        mutation("abort_missing_scheduler", abort, "scheduler_terminal",
+                 lambda r: r.pop("scheduler_terminal"), missing=True),
+        mutation("abort_foreign_scheduler", abort, "scheduler_terminal",
+                 lambda r: r["scheduler_terminal"].update(request_sha256="b" * 64)),
+        ("resume_late_fault", ["resume-update", late], "late-fault", True, 10, "blocked", "queue"),
+        ("resume_late_repair", ["resume-update", repaired_late_path],
+         "late-repair", True, 0, "worker_observed", None),
+        mutation("late_missing_loss", repaired_late_path, "worker_loss",
+                 lambda r: r.pop("worker_loss"), missing=True),
+        ("resume_async", ["resume-update", asynchronous], "async", True, 0, "worker_observed", None),
+        ("resume_async_invalid", ["resume-update", invalid_path], "async-invalid", False, 2, None, None),
+        mutation("async_duplicate_admission", asynchronous, "rollout_admission", repeat_admission),
+        mutation("async_missing_loss", asynchronous, "worker_loss",
+                 lambda r: r.pop("worker_loss"), missing=True),
         ("resume_grpo", ["resume-update", grpo], "grpo", True, 0, "worker_observed", None),
         ("resume_ppo", ["resume-update", ppo], "ppo", True, 0, "worker_observed", None),
         mutation("duplicate", grpo, "commit", duplicate),
@@ -763,6 +808,12 @@ def main() -> None:
                         f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
                         f"expected {(expected_exit, expected_status, expected_boundary)!r}"
                     )
+                if name == "resume_late_fault":
+                    loss = report["late_recovery"]["stages"]["worker_loss"]
+                    if (loss["denominator_status"] != "verified"
+                            or loss["repeated_ids"] != ["old-a", "old-b"]
+                            or loss["matched_final_queue_ids"] != ["old-a", "old-b"]):
+                        raise RuntimeError("late fault must preserve the loss and denominator verdicts")
                 if name in ("resume_grpo", "resume_ppo"):
                     tokens = {"actor": 6744} if case == "grpo" else {"actor": 3909, "critic": 3909}
                     update = report["resumed_update"]
