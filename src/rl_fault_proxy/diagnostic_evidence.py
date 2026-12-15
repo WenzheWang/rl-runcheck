@@ -14,6 +14,7 @@ from .forward_candidate import ProfileSource, decide
 from .launcher_inspection import discover_capture, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
+from . import nccl_publication
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -673,6 +674,29 @@ def receiver_admission_evidence(receipt_path: Path, case: str) -> dict:
     return result
 
 
+def nccl_publication_evidence(receipt_path: Path, epoch: int) -> dict:
+    receipt, digest = load_json_with_sha256(receipt_path)
+    if epoch < 1 or not isinstance(receipt, dict):
+        raise ContractError("NCCL publication requires an object receipt and a positive epoch")
+    if digest == nccl_publication.ARCHIVE_SHA256:
+        receipt = nccl_publication.project_archive(receipt)
+    kind, stage, detail, replica = nccl_publication.inspect(receipt, epoch)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if stage else None
+    if boundary is not None and replica is not None:
+        boundary["replica"] = int(replica)
+    result = _result("nccl_publication", {"receipt": digest}, status, action, detail,
+                     run_id=receipt.get("run_id"), boundary=boundary,
+                     last_verified_stage="token_logprob" if kind is None else None)
+    result["epoch"] = epoch
+    result["evidence_mode"] = "archived_receipt"
+    return result
+
+
 def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
     if include_format:
         parser.add_argument("--format", choices=("json", "text"), default="json")
@@ -700,6 +724,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     receiver = commands.add_parser("receiver-admission", help="replay a two-replica rollout receiver receipt")
     receiver.add_argument("receipt", type=Path)
     receiver.add_argument("--case", choices=RECEIVER_CASES, required=True)
+    nccl = commands.add_parser("nccl-publication", help="replay NCCL, CUDA IPC and native weight readback")
+    nccl.add_argument("receipt", type=Path)
+    nccl.add_argument("--epoch", type=int, required=True)
     diffusion = commands.add_parser("diffusion", help="check an unmerged BF16 diffusion LoRA-A receipt")
     diffusion.add_argument("receipt", type=Path)
     diffusion_step = commands.add_parser("diffusion-step", help="replay FlowGRPO step-1 LoRA B publication and a later rollout")
@@ -733,6 +760,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return bf16_reload_evidence(args.receipt, args.case)
     if args.adapter == "receiver-admission":
         return receiver_admission_evidence(args.receipt, args.case)
+    if args.adapter == "nccl-publication":
+        return nccl_publication_evidence(args.receipt, args.epoch)
     if args.adapter == "diffusion-step":
         return diffusion_step_evidence(args.run_dir)
     if args.adapter == "vllm-weight-update":
@@ -757,6 +786,8 @@ def render_text(result: dict) -> str:
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
     if result["adapter"] == "bf16_reload":
         lines.insert(0, f"Archived BF16 rollout publication: {result['case']}")
+    if result["adapter"] == "nccl_publication":
+        lines.insert(0, f"Archived NCCL publication — epoch {result['epoch']}")
     if result["adapter"] == "receiver_admission":
         lines.insert(0, f"Archived rollout receiver admission — {result['case']}")
     if result["adapter"] == "request_adapter":

@@ -18,6 +18,7 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_RECEIPT = ROOT / "examples/bf16-rollout-reload/public-receipt.json"
+NCCL_RECEIPT = ROOT / "examples/nccl-publication/receipt.json"
 RECEIVER_RECEIPT = ROOT / "examples/rollout-receiver/receipt.json"
 ASCEND_TP2 = ROOT / "examples/ascend-tp2-weight-update"
 KIMI_KDA = ROOT / "examples/kimi-k3-kda"
@@ -636,6 +637,20 @@ def main() -> None:
                     ("missing", RECEIVER_RECEIPT, "missing_readback", True, 20, "awaiting_evidence", "worker_readback"),
                     ("invalid", invalid_receiver_path, "old_after_commit", True, 2, None, None),
                     ("default_exit", RECEIVER_RECEIPT, "old_after_commit", False, 0, "blocked", "receiver_admission"),
+                )
+            ]
+            missing_nccl = json.loads(NCCL_RECEIPT.read_text(encoding="utf-8"))
+            del missing_nccl["epochs"]["3"]["receivers"]["1"]["active"]
+            missing_nccl_path = work / "nccl-missing-readback.json"
+            missing_nccl_path.write_text(json.dumps(missing_nccl), encoding="utf-8")
+            cases += [
+                (f"nccl_publication_{name}", ["nccl-publication", receipt, "--epoch", str(epoch)], name,
+                 True, code, status, boundary)
+                for name, receipt, epoch, code, status, boundary in (
+                    ("pause", NCCL_RECEIPT, 1, 10, "blocked", "pause"),
+                    ("ipc", NCCL_RECEIPT, 2, 10, "blocked", "cuda_ipc"),
+                    ("repaired", NCCL_RECEIPT, 3, 0, "worker_observed", None),
+                    ("missing", missing_nccl_path, 3, 20, "awaiting_evidence", "receipt"),
                 )
             ]
             cases += _ascend_cases(work)

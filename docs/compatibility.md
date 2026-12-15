@@ -46,3 +46,5 @@ The CLI and versioned evidence fields are the supported integration surfaces for
 ### Rollout receiver admission
 
 The offline two-replica replay supports the vLLM 0.33.0 probe and the versioned synthetic receipt. See the [receiver admission example](../examples/rollout-receiver/README.md) for input, exit behavior, and the execution paths covered.
+
+The [NCCL publication diagnostic](../examples/nccl-publication/README.md) replays a versioned evidence JSON on CPU. It covers one sender and two rollout replicas with a sampled parameter, including the archived NCCL-to-CUDA-IPC device probe.

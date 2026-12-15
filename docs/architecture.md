@@ -68,6 +68,10 @@ When TP ranks share one logical engine output, use `rl-runcheck diagnose vllm-we
 
 The isolated vLLM probe checks the publication lease at the receiving process before native submission. The offline diagnostic compares the native counters and reports the earliest observed rejection or missing receipt. [Receiver admission example](../examples/rollout-receiver/README.md)
 
+### Replay a sampled NCCL publication
+
+The offline checker follows each published tensor from the NCCL sender to both receiving workers, through CUDA IPC and into native active-weight readback. It audits the gating outcome and the first request under the selected version. [NCCL publication example](../examples/nccl-publication/README.md)
+
 ### Audit an active derived buffer
 
 Use `rl-runcheck diagnose derived-state RECEIPT` when a backend transforms a source parameter into a packed tensor used by an operator. A `derived-state-receipt/v1` contains a target scope and optional `cold_reference`, `active` and `previous` observations. Collect the reference from a separate cold load of the target update. Each observation carries the scope and any collected SHA-256 digests for the source weight, derived buffer and output on one fixed input.
