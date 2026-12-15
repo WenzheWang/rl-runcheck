@@ -43,3 +43,4 @@ global-exclude *.py[cod] *.log *.safetensors *.pt .DS_Store
 
 include examples/rollout-receiver/README.md examples/rollout-receiver/receipt.json
 include examples/nccl-publication/README.md examples/nccl-publication/receipt.json
+include examples/checkpoint-publication/README.md examples/checkpoint-publication/receipt.json examples/checkpoint-publication/pack.py

@@ -151,3 +151,7 @@ The [layer trace workflow](layer-trace.md) follows weight readback when token sc
 | Require installability for open-source release | The public preview has an Apache-2.0 license and synthetic cases. CI checks source builds, offline installation, and synthetic replay on Linux with Python 3.10 and 3.12. | CI retains commit-specific acceptance manifests and both distribution packages. Record device support separately for each runtime stack. |
 
 The smallest first-release contribution consists of a minimal receipt with provenance, a runnable reproduction command, and an evidence-based result. Before release, have someone outside development complete that path from the installed wheel and a second contributor integrate a receipt type. If that exposes a need to change training scheduling or evaluation internals, fix the interface before adding backends. Upstream repositories own training engines and low-level fixes. This repository maintains CLI and data field compatibility.
+
+### Checkpoint publication on a co-located actor and rollout
+
+The checkpoint checker compares a CPU-reconstructed checkpoint manifest with each actor, IPC sender and receiver manifest. It then checks the sampled active parameter on both TP ranks, native rejection counters, and the first request after repair. It accepts request-local native execution receipts when a distributed trace is unavailable. [Checkpoint replay and evidence boundaries](../examples/checkpoint-publication/README.md)
