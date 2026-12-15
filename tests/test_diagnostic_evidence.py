@@ -737,6 +737,7 @@ class VllmWeightUpdateGroupEvidenceTests(unittest.TestCase):
         result, _, _ = self.project_group()
         self.assertEqual(result["check_status"], "awaiting_evidence")
         self.assertEqual(result["missing_ranks"], [self.rank1])
+        self.assertIn(f"{self.rank1} (no receipt)", result["next_action"]["detail"])
         self.group_spec["ranks"][self.rank1]["parameters"] = []
         with self.assertRaises(ContractError):
             self.project_group()
@@ -754,6 +755,8 @@ class VllmWeightUpdateGroupEvidenceTests(unittest.TestCase):
         self.assertIsNone(result["last_verified_stage"])
         self.assertEqual(result["rank_results"][self.rank1]["observed_boundary"]["stage"], "worker")
         self.assertEqual(result["rank_results"][self.rank0]["observed_boundary"]["stage"], "requests")
+        self.assertIn(f"{self.rank1} (worker)", result["next_action"]["detail"])
+        self.assertIn(f"{self.rank0} (requests)", result["next_action"]["detail"])
         del self.group_evidence["ranks"][self.rank0]
         result, _, _ = self.project_group()
         self.assertEqual(result["missing_ranks"], [self.rank0])
@@ -795,6 +798,17 @@ class VllmWeightUpdateGroupEvidenceTests(unittest.TestCase):
         invocation = subprocess.run(command, capture_output=True, text=True, check=False)
         self.assertEqual(invocation.returncode, 2)
         self.assertEqual(invocation.stdout, "")
+
+    def test_group_next_action_locates_missing_worker_and_request_evidence(self):
+        self.group_evidence["ranks"][self.rank0]["requests"] = []
+        second = self.group_evidence["ranks"][self.rank1]
+        second["worker"]["response"]["checksums"] = {}
+        second["requests"] = []
+        result, _, _ = self.project_group()
+        self.assertEqual(result["check_status"], "awaiting_evidence")
+        self.assertEqual(result["missing_ranks"], [])
+        self.assertIn(f"{self.rank0} (requests)", result["next_action"]["detail"])
+        self.assertIn(f"{self.rank1} (worker)", result["next_action"]["detail"])
 
     def test_group_text_shows_coverage_and_rank_boundaries(self):
         self.group_evidence["ranks"][self.rank1]["worker"]["response"]["checksums"][f"{self.rank1}:model.norm.weight"] = "b" * 64

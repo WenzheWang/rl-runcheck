@@ -22,7 +22,7 @@ Use `rl-runcheck diagnose --help` with the RC2 wheel. For a saved launcher direc
 rl-runcheck diagnose --format text vllm-weight-update-group group-spec.json group-evidence.json
 ```
 
-The group report lists expected, observed, and missing ranks. For each observed rank, it reports the last verified stage or first failed check. Omit `--format text` to read `check_status` and `observed_boundary` in JSON. A valid diagnostic report exits 0 even when it describes a fault or missing evidence. An invalid input exits 2. [Rank receipt contract](architecture.md#audit-a-vllm-weight-update)
+The group report lists expected, observed, and missing ranks. For each observed rank, it reports the last verified stage or first failed check. The next action lists failed rank checks first, with their stages. When evidence is incomplete, it lists the stage that needs a check or marks the rank as having no receipt. Omit `--format text` to read `check_status` and `observed_boundary` in JSON. A valid diagnostic report exits 0 even when it describes a fault or missing evidence. An invalid input exits 2. [Rank receipt contract](architecture.md#audit-a-vllm-weight-update)
 
 ## Compare two forward probes
 
