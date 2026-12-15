@@ -148,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     performance.add_argument("comparison", type=Path)
     operator = commands.add_parser("check-operator", help="compare a frozen operator's forward and required gradients")
     operator.add_argument("spec", type=Path)
+    operator.add_argument("--exit-policy", choices=("report", "ci"), default="report",
+                          help="ci: 10 on a numerical failure; default: 0 for any valid report")
     parity = commands.add_parser("import-parity", help="join an Inferact-style canary with a native scorer replay")
     parity.add_argument("canary", type=Path)
     parity.add_argument("scorer", type=Path)
@@ -234,16 +236,18 @@ def main(argv: list[str] | None = None) -> int:
             load_case = replay_critic_backend if args.case == "critic-backend" else replay_small_to_large
             print(json.dumps(load_case(args.receipt), ensure_ascii=False, sort_keys=True, allow_nan=False))
             return 0
-        if args.command in ("plan-layout", "check-launch", "compare-performance", "check-operator", "import-parity"):
+        if args.command == "check-operator":
+            from .operator_gate import evaluate_operator
+            result = evaluate_operator(load_json(args.spec))
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False))
+            return 10 if args.exit_policy == "ci" and result["status"] == "numerical_fail" else 0
+        if args.command in ("plan-layout", "check-launch", "compare-performance", "import-parity"):
             if args.command == "plan-layout":
                 from .rl_layout import plan_layout
                 result = plan_layout(load_json(args.spec))
             elif args.command == "check-launch":
                 from .launch_trace import audit_canary
                 result = audit_canary(load_json(args.spec), load_json(args.trace))
-            elif args.command == "check-operator":
-                from .operator_gate import evaluate_operator
-                result = evaluate_operator(load_json(args.spec))
             elif args.command == "import-parity":
                 from .parity_bridge import import_files
                 result = import_files(args.canary, args.scorer, audit_source=args.audit_source)

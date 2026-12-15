@@ -16,6 +16,18 @@ The manifest uses `schema_version: 1`, the upstream `source_commit` (40-characte
 
 For each listed module, the checker requires an installed hook, a positive worker-reported call count, the declared R/R case, an RL-Kernel implementation and backend ID, explicit operator-level `fallback: false`, and an empty worker fallback list. It returns `rejected` on reported fallback or incorrect dispatch and `unverified` when evidence is missing. Both return exit 1. A schema or input error returns exit 2. The verdict applies to the workers and operators in the manifest. A worker file without a run ID can support the separate `reported_dispatch_status`, while the run-level verdict stays `unverified`. Native P/P routes use the upstream validator, including the Megatron native logp marker.
 
+## Stop CI on a numerical failure
+
+Use the matched operator check before measuring a complete RL update.
+
+```sh
+rl-fault-proxy check-operator operator-spec.json --exit-policy ci
+```
+
+For an actor operator, capture the logits, labels, mask and incoming loss gradient from the same real backward call when they apply. Include the incoming gradient in the frozen input descriptors. Record the effective input, output and incoming gradient dtypes and the autocast settings on the worker. Match those settings during replay and reproduce the captured stock output before interpreting the candidate gradient comparison. Record an unchanged implementation replay to measure repeatability, then change only the candidate operator. Compare the forward values and required input gradients for masked and boundary cases. Preserve the raw trace and tensor receipt beside the spec.
+
+The CI policy exits 10 on a forward or backward tolerance failure and 2 on an invalid input or a missing required gradient. A numerical pass exits 0. The default report policy exits 0 for either valid numerical result. The JSON verdict reports the supplied values and comparisons. Use worker dispatch, checkpoint and rollout parity evidence separately before interpreting full-update performance.
+
 ## Recompute the upstream Qwen3-8B archives
 
 Fetch the pinned public files from the RunCheck source root. The specs bind the original bytes to the revision. Python recomputes mismatch counts and timing from the step records without a GPU.

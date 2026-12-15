@@ -284,6 +284,8 @@ python3 -m rl_fault_proxy next-experiment suite.json baseline.json candidate.jso
 python3 -m rl_fault_proxy.upstreams examples/rl-upstreams.json
 ~~~
 
+Use [`check-operator --exit-policy ci`](rl-kernel-acceptance.md#stop-ci-on-a-numerical-failure) when a forward or backward tolerance failure must fail the workflow.
+
 Pass `--audit-source /path/to/audit.py` to compare a local source file with an unambiguous audit digest in the caller-supplied archive manifest.
 
 Evaluators can run evaluate-probes repeatedly for offline debugging. Formal one-time scoring uses a heldout_once directory controlled by the independent evaluator. Keep the Slurm export header and the JobID, State, ElapsedRaw, AllocTRES, Comment, Start, and End columns. Set run_id in Comment at submission and export records for all attempts. Include schema_version (set to 1), resource, and the run_id and exclusive job_ids for each of baseline and candidate in attempts.json. If the scheduler records and declarations fail to reconcile, collect more evidence or retain the baseline.
