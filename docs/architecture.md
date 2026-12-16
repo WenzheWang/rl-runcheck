@@ -6,6 +6,12 @@
 
 The launcher collector publishes immutable records. `diagnose capture` selects a job and update from those records and reuses the same checks as explicit launch inspection. The terminal audit adds Slurm accounting. [Capture and inspection flow](launcher-evidence-flow.svg) · [Directory and status contract](launcher-update-capture.md#diagnose-a-saved-directory)
 
+For saved colocated vLLM admission probes, the same `diagnose capture` command accepts
+the dedicated `run-JOB_ID/guard/events` layout. The admission adapter pairs trainer
+and server pause edges and keeps the old request's cumulative generated tokens and
+final delivery count distinct. The versioned report also records the resumed worker
+loss, publication and first-request observations. [Admission capture contract](launcher-update-capture.md#diagnose-a-saved-rollout-admission-probe)
+
 Launch, rollout weight, derived state, text worker and diffusion LoRA evidence produce the same read-only diagnostic record. Rollout diagnostics compare each declared rank and report how much of the synchronized update was observed. A component diagnosis checks the active source parameter, packed buffer and fixed-input output against a scoped cold load. An optional text forward experiment compares stock and matched scoring under a pinned profile and saves the paired result. The reviewed choice requires a current operator decision for that exact comparison.
 
 An independent evaluator can freeze probes for held-out and target checks. The owner decides whether to submit a retest or reuse a probe after reviewing quality and cost. [Detailed policy review flow](rsi-diagnostic-architecture.svg) · [End-to-end RL workflow](rl-rsi-end-to-end.md) · [Supported evidence and platforms](compatibility.md)

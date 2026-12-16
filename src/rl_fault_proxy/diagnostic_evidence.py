@@ -11,10 +11,11 @@ from .bf16_reload import CASES as BF16_RELOAD_CASES, inspect as inspect_bf16_rel
 from .contracts import ContractError, canonical_hash, load_json_with_sha256, nonempty, object_keys, string_list
 from .derived_state import audit as audit_derived_state
 from .forward_candidate import ProfileSource, decide
-from .launcher_inspection import discover_capture, inspect_capture
+from .launcher_inspection import discover_capture, has_launcher_layout, inspect_capture
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
+from . import rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -196,8 +197,41 @@ def _launcher_result(capture: dict, update: dict, step: int) -> dict:
     return result
 
 
+def _admission_capture_evidence(path: Path, job_id: str | None, step: int | None) -> dict:
+    report = rollout_admission_capture.inspect(path, job_id, step)
+    missing = report["missing"]
+    recovery = report["capture"]["recovery"]
+    boundary = None
+    if report["pause_failed"]:
+        boundary = {"stage": "pause", "kind": "failed_check"}
+    elif recovery["pause_confirmed"] is False:
+        boundary = {"stage": "pause", "kind": "failed_check"}
+    elif recovery["pause_confirmed"] is True and (
+            recovery["new_request_rejected"] is False or recovery["new_engine_entries"] not in (None, 0)):
+        boundary = {"stage": "admission_after_pause", "kind": "failed_check"}
+    if missing:
+        status, action = "awaiting_evidence", "collect_stage_evidence"
+        detail = "Collect the remaining rollout admission observations."
+        if boundary is None:
+            boundary = {"stage": "admission_evidence", "kind": "missing_evidence"}
+    elif boundary is not None:
+        status, action = "blocked", "inspect_failed_check"
+        detail = f"Inspect the rollout {boundary['stage']} boundary at update {step}."
+    else:
+        status, action = "worker_observed", "none"
+        detail = "The paired trainer and server observations confirm pause and the subsequent update."
+    result = _result("rollout_admission_capture", report["sources"], status, action, detail,
+                     run_id=job_id, boundary=boundary)
+    result["admission_capture"] = report["capture"]
+    if missing:
+        result["capture_missing"] = missing
+    return result
+
+
 def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None) -> dict:
-    """Discover one update and project it through the existing launcher contract."""
+    """Discover one captured update using a single saved directory layout."""
+    if not has_launcher_layout(path) and rollout_admission_capture.layout_present(path):
+        return _admission_capture_evidence(path, job_id, step)
     capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)
     capture = inspect_capture(capture_dir, selected_job, selected_step=selected_step)
     update = next((row for row in capture["updates"] if row["step"] == selected_step), {})
@@ -766,7 +800,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     launcher.add_argument("capture_dir", type=Path)
     launcher.add_argument("--job-id", required=True)
     launcher.add_argument("--step", type=int, required=True)
-    capture = commands.add_parser("capture", help="discover one captured launcher update")
+    capture = commands.add_parser("capture", help="discover one launcher update or rollout admission capture")
     capture.add_argument("path", type=Path)
     capture.add_argument("--job-id")
     capture.add_argument("--step", type=int)
@@ -844,6 +878,44 @@ def render_text(result: dict) -> str:
              f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
     if result["adapter"] == "launcher_update":
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
+    if result["adapter"] == "rollout_admission_capture":
+        capture = result["admission_capture"]
+        lines.insert(0, f"Rollout admission, job {result['run_id']}, update {capture['step']}")
+        old_request = capture["old_request"]
+        if old_request is not None:
+            for field, label in (("engine_generated_tokens", "Old request engine-generated tokens (cumulative)"),
+                                 ("delivered_tokens", "Old request delivered tokens")):
+                count = old_request[field]
+                lines.append(f"{label}: {count if count is not None else 'unknown'}")
+        failure = capture["failure"]
+        if failure is not None:
+            for field, label in (
+                ("pending_new_rejected", "New request rejected while pause pending"),
+                ("failed_new_rejected", "New request rejected after pause failure"),
+                ("new_engine_entries", "New request native engine entries"),
+                ("early_resume_rejected", "Early resume rejected"),
+                ("engine_resume_entries", "Native resume entries"),
+                ("optimizer_or_publication_entries", "Failed window optimizer or publication entries"),
+            ):
+                value = failure[field]
+                if type(value) is bool:
+                    value = "yes" if value else "no"
+                lines.append(f"{label}: {value if value is not None else 'unknown'}")
+        recovery = capture["recovery"]
+        if recovery["pause_confirmed"] is True:
+            lines.append("Server pause confirmed")
+        if recovery["actor_updates"] is not None and recovery["publications"] is not None:
+            lines.append(f"Subsequent update: {recovery['actor_updates']} optimizer step, "
+                         f"{recovery['publications']} publication")
+        if recovery["worker_loss_rows"] is not None:
+            lines.append(f"Worker loss: {recovery['worker_loss_rows']} rows, "
+                         f"{recovery['worker_loss_denominator']} effective tokens")
+        first = recovery["first_request_after_resume"]
+        if first is not None:
+            lines.append(f"First request after resume: update {first['request_step']}, "
+                         f"{first['token_count']} tokens, {first['logprob_count']} logprobs")
+        if result.get("capture_missing"):
+            lines.append("Missing evidence: " + ", ".join(result["capture_missing"]))
     if result["adapter"] == "bf16_reload":
         lines.insert(0, f"Archived BF16 rollout publication: {result['case']}")
     if result["adapter"] == "nccl_publication":
