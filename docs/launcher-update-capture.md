@@ -57,6 +57,44 @@ with the current transfer and its requests used those loaded bytes, it also chec
 preceding update for a verified matching readback. Each receipt's digest comes from the same
 bytes used to compute the verdict. Use `inspect-launcher-capture` to review all updates together.
 
+### Diagnose a saved rollout admission probe
+
+The development CLI also reads the legacy, single-server colocated verl and vLLM admission
+probe from a saved `run-JOB_ID` directory. Pass the explicit job ID and update step 2.
+
+```sh
+rl-runcheck diagnose --format text --exit-policy ci capture ./run-42 --job-id 42 --step 2
+```
+
+Use a settled archive with `guard/events/PID.jsonl` files and the run's `checkpoint.sha256`.
+A standard numbered update or an `update-capture` child selects the launcher checker,
+which reads its own receipts independently of any guard sidecar.
+The adapter checks the job directory name, process IDs, increasing event timestamps, the
+supported server candidate digest, the step-1 checkpoint observations and the step-2 trainer,
+server and actor worker events. It validates the checkpoint manifest entries and hashes the
+manifest and event bytes it reads. Checkpoint tensor verification and Slurm job attribution
+require their original artifacts.
+
+The versioned JSON object `admission_capture` uses `rollout-admission-capture/v1`.
+A failed pause needs the server's observed failure and the trainer's corresponding rejection.
+For that probe, `old_request.engine_generated_tokens` is the cumulative engine stream count.
+`old_request.delivered_tokens` is the separate final Ray response count for the same call.
+An absent delivery observation yields JSON `null` and reads as unknown in text. The failure
+observations include whether the pending and failed pause states rejected fresh requests,
+native generate and resume counts, and the observed optimizer and publication coverage.
+The recovery observations cover server pause confirmation, worker loss, optimizer and
+publication, and the controlled first request's step, four tokens and four logprobs.
+
+| CI exit | Admission capture result |
+| --- | --- |
+| 0 | The trainer and server record a confirmed pause and the subsequent update, with no recorded fault pair. |
+| 10 | Complete evidence identifies a failed pause or admission check. |
+| 20 | Evidence is incomplete. An already observed pause failure remains visible in `observed_boundary`. |
+| 2 | The layout, scope, or supplied event or manifest data is invalid. |
+
+The diagnosis concerns the captured Ray request path. Scheduler request termination and
+worker tensor equality require independent observations.
+
 ### Measure single-step diagnosis
 
 Install a development wheel and use its Python and CLI to time the selected-step check.

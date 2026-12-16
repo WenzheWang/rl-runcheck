@@ -10,6 +10,16 @@ from .launcher_update import inspect_update, read_plan
 _UPDATE_DIRECTORY = re.compile(r"update-([0-9]{8,})")
 
 
+def has_launcher_layout(path: Path) -> bool:
+    """Recognize canonical-layout markers, even if their entries are invalid."""
+    if path.is_symlink() or not path.is_dir():
+        return False
+    child = path / "update-capture"
+    return child.exists() or child.is_symlink() or any(
+        _UPDATE_DIRECTORY.fullmatch(entry.name) for entry in path.iterdir()
+    )
+
+
 def discover_capture(path: Path, job_id: str | None = None,
                      step: int | None = None) -> tuple[Path, str, int]:
     """Select one local update using only a shallow, single capture layout."""

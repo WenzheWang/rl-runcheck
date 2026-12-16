@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="546" viewBox="0 0 750 546" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="666" viewBox="0 0 750 666" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">During training, GPU worker hooks capture the actor export, the bytes written to IPC, the loaded worker weight, and the first two requests with their token trajectories. The hooks publish immutable receipts in numbered update directories. One read-only CPU scan can inspect the available receipts while training runs. It returns aligned, mismatch, pending, or invalid for each update and defers accounting. After the training parent is terminal, a separate CPU audit joins saved update receipts with the Slurm sacct export for the exact parent job to report update evidence and allocated GPU seconds. A separate checkpoint diagnostic joins a reconstructed checkpoint manifest with saved rollout and request receipts.</desc>
+  <desc id="desc">During training, GPU worker hooks capture the actor export, the bytes written to IPC, the loaded worker weight, and the first two requests with their token trajectories. The hooks publish immutable receipts in numbered update directories. One read-only CPU scan can inspect the available receipts while training runs. It returns aligned, mismatch, pending, or invalid for each update and defers accounting. After the training parent is terminal, a separate CPU audit joins saved update receipts with the Slurm sacct export for the exact parent job to report update evidence and allocated GPU seconds. A separate checkpoint diagnostic joins a reconstructed checkpoint manifest with saved rollout and request receipts. The rollout admission probe uses its own run directory, pairs the trainer and server pause events, and reports engine generation and Ray delivery independently.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
@@ -19,7 +19,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="546" fill="#f8fafc"/>
+  <rect width="750" height="666" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -70,5 +70,12 @@
     <text x="42" y="468" class="command">diagnose checkpoint-publication</text>
     <text x="42" y="491" class="body">Join the CPU-reconstructed manifest with actor, IPC and receiver receipts.</text>
     <text x="42" y="511" class="body">Check the sampled TP weights, native rejection and first request after repair.</text>
+  </g>
+  <g id="admission-replay">
+    <rect x="24" y="540" width="702" height="102" rx="8" class="card"/>
+    <text x="42" y="567" class="heading">Saved rollout admission probe</text>
+    <text x="42" y="590" class="command">diagnose capture RUN --job-id JOB_ID --step 2</text>
+    <text x="42" y="613" class="body">Pair trainer and server pause events in the run’s guard/events directory.</text>
+    <text x="42" y="631" class="body">Read cumulative engine generation and final Ray delivery separately.</text>
   </g>
 </svg>
