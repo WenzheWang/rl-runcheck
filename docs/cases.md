@@ -2,6 +2,19 @@
 
 Start with the [BF16 publication replay](quickstart.md#replay-the-bf16-fault-and-repair) for recorded healthy, fault, and repaired outcomes. The linked replays read saved evidence on CPU. Device reproduction requires the runtime and inputs listed in each case.
 
+## Replay a fault from upstream
+
+Both cases reproduce a defect from a pinned AutoRLBench task on one A800. Use the [development wheel and matching source](quickstart.md#replay-through-the-current-cli) to replay the recorded evidence offline. Each walk-through lists the expected diagnosis and how to reproduce the corresponding device observation.
+
+| Walk-through and upstream task | What the recorded evidence establishes | Device cost to reproduce the controls |
+| --- | --- | ---: |
+| [Two-bucket CUDA IPC](../examples/autorlbench-bucket-sync/README.md#replay-the-observed-result-on-cpu) · [AutoRLBench receiver task](https://github.com/Thinking-Space/AutoRLBench/tree/afbeca71dcb55b040d0d11e96bd146b985cafb89/tasks/infrastructure/verl_fsdp_bucketed_weight_sync) | The receiver acknowledges both buckets. Readback shows one applied in the fault arm and both applied after repair. | 52 GPU-seconds |
+| [PiSSA request routing](../examples/vllm-request-adapter/README.md) · [AutoRLBench request adapter task](https://github.com/Thinking-Space/AutoRLBench/tree/afbeca71dcb55b040d0d11e96bd146b985cafb89/tasks/infrastructure/verl_pissa_vllm_adapter_request) | The adapter is registered, but the faulty request uses the base model. The repaired request uses the adapter and its prompt logprobs agree with the explicit-adapter control. | 163 GPU-seconds |
+
+Device costs use the Slurm parent allocation for each component experiment, including its controls and any retries. These two cases were used in development. See the [independent comparison protocol](#compare-troubleshooting-strategies) for measuring first correct localization time and retry cost on new faults.
+
+## Find a case by symptom
+
 | What you want to check | Case and evidence | Expected result |
 | --- | --- | --- |
 | The worker reports a successful update but serves older weights | [BF16 stale publication](../examples/bf16-rollout-reload/README.md). Controlled Qwen2.5-0.5B-Instruct experiment on one A800. | The intended parameter differs from the sent payload. The worker matches the sent bytes. Republishing the correct parameter restores all five fixed-token rollout scores. |
@@ -9,8 +22,6 @@ Start with the [BF16 publication replay](quickstart.md#replay-the-bf16-fault-and
 | A new optimizer update must reach every rollout rank before requests resume | [Ascend TP2 HCCL optimizer gate](../examples/ascend-optimizer-gate/README.md). One actor and two rollout 950DT devices. | A missed load or readback keeps admission closed. Retransmit, verify both ranks, and compare the first resumed request and fixed logprobs with cold load. |
 | A KDA forward can still use old derived weights after the source changes | [Kimi K3 KDA component on 950DT](kimi-k3-kda-derived.md). Generated parameters and a fixed input on one device. | Replay a source weight at B with a packed tensor still at A. The repaired capture agrees with cold B at the source, packed buffer and output. |
 | A second live IPC update can leave KDA state or request versions stale | [Reduced Kimi K3 on two 950DT devices](kimi-k3-kda-derived.md#two-native-tp2-ipc-updates). | Compare two live updates with independent cold loads. Audit both ranks' KDA checksums, first-request versions and token logprobs. |
-| The receiver acknowledges a bucket without loading it | [AutoRLBench two-bucket case](../examples/autorlbench-bucket-sync/README.md). Upstream receiver defect reproduced with synthetic BF16 tensors and real CUDA IPC on A800. | Two buckets are acknowledged, one is loaded. The repaired receiver loads both. |
-| An adapter is registered but the rollout request uses the base model | [PiSSA request adapter routing](../examples/vllm-request-adapter/README.md). Qwen2.5-0.5B-Instruct and rank-8 PiSSA on one A800. | Detect the missing scheduled adapter, confirm base routing in GPU prefill metadata, and verify the repaired request. |
 | A request still uses old adapter weights after selecting the new artifact under the same ID | [Same-ID PiSSA reload](../examples/vllm-request-adapter/README.md#same-id-adapter-reload). BF16 TP1 Qwen2.5-0.5B-Instruct on one A800. | Verify the scheduled artifact, derive the active ID from GPU routing, and compare the slot's q_proj weight digest with the expected version. |
 | An in-flight request keeps using old adapter weights after a same-ID reload | [In-flight PiSSA reload](../examples/vllm-request-adapter/README.md#same-id-reload-during-decode). One A800, vLLM 0.33.0, BF16 TP1. | Locate the first stale decode token using the active GPU slot and digest. Compare sampled-token scores against fixed-A and eviction/reload controls. |
 | A trainer resumes and may consume the wrong samples or normalize over the wrong tokens | [A800 GRPO and PPO step-50 restores](../examples/a800-resume-update/README.md). Two single-card BF16 receipts from actual optimizer updates. | Join the first rollout to the trainer and worker loss, recompute the active-token denominator, and verify that sampled optimizer states advance to the next step. |

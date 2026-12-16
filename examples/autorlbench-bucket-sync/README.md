@@ -14,10 +14,10 @@ The case covers the weight-load boundary. It uses synthetic parameters and no se
 
 ## Replay the observed result on CPU
 
-Install the checkout or use its source tree from the repository root.
+Activate the environment with the [installed wheel](../../docs/quickstart.md#replay-through-the-current-cli) and run from the matching source root.
 
 ```sh
-PYTHONPATH=src python examples/autorlbench-bucket-sync/check.py \
+python -I examples/autorlbench-bucket-sync/check.py \
   examples/autorlbench-bucket-sync/receipt.json
 ```
 
