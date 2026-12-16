@@ -1,0 +1,29 @@
+{
+  "schema": "resume-update-engine-abort/v1",
+  "run_id": "ascend-engine-abort",
+  "plan": {
+    "request_sha256": "01b7baeb41b1413996c0305ae743a9b640f0edd4021256a4cd9a87e9f9ac5082",
+    "max_tokens": 128,
+    "first_request_id": "first-resumed-request",
+    "first_request_tokens": 4
+  },
+  "abort_submission": {
+    "run_id": "ascend-engine-abort",
+    "request_sha256": "01b7baeb41b1413996c0305ae743a9b640f0edd4021256a4cd9a87e9f9ac5082"
+  },
+  "scheduler_terminal": {
+    "run_id": "ascend-engine-abort",
+    "request_sha256": "01b7baeb41b1413996c0305ae743a9b640f0edd4021256a4cd9a87e9f9ac5082",
+    "status": "FINISHED_ABORTED",
+    "output_tokens": 1,
+    "still_active": false,
+    "old_tokens_before": 1,
+    "before_retry": true
+  },
+  "first_after_resume": {
+    "run_id": "ascend-engine-abort",
+    "request_id": "first-resumed-request",
+    "tokens": 4,
+    "logprobs": 4
+  }
+}

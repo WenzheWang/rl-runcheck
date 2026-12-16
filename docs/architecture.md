@@ -106,6 +106,8 @@ The `resume-update-late/v1` receipt joins two adjacent loss cohorts after one re
 
 The `resume-update-abort/v1` receipt follows one owned rollout request through a pause error, closed admission, abort submission, the scheduler terminal state, and a recovered update. The diagnostic joins the independently declared internal request digest to the abort and scheduler observations. The scheduler's generated token count stays separate from delivery to the request caller. CPU control receipts describe timeout and pause cancellation with the observed gate state. Device scheduling and recovery evidence come from the runtime owner. [Owned request abort and evidence boundaries](../examples/a800-resume-update/README.md#pause-failure-and-owned-request-abort)
 
+The `resume-update-engine-abort/v1` receipt tracks one engine run. It joins the abort submission to the scheduler terminal record by internal request digest and checks the planned first request after engine resume. This component receipt covers the engine and leaves trainer recovery to the full update receipt. [Native Ascend case and offline replay](../examples/ascend-scheduler-abort/README.md)
+
 ### Reviewed diagnostic selection
 
 `--next-recipe` reads the experimental preference. For operational diagnostic advice, the caller can instead use `--reviewed-diagnostic --owner-decision PATH` with the current decision at a path fixed by the operator. The selector returns a plan and leaves launch and activation to the caller.

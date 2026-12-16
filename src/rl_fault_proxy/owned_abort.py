@@ -7,6 +7,7 @@ import re
 from .contracts import ContractError, nonempty, number, object_keys
 
 SCHEMA = "resume-update-abort/v1"
+ENGINE_SCHEMA = "resume-update-engine-abort/v1"
 STAGES = ("pause", "guard", "abort_submission", "scheduler_terminal", "recovery")
 
 _SCOPE = ("run_id", "checkpoint_id", "update", "rank")
@@ -63,6 +64,14 @@ def _choice(value, choices, where):
         raise ContractError(f"{where}: expected one of {', '.join(choices)}")
 
 
+def _scheduler_fields(section, stage):
+    nonempty(section["status"], f"{stage}.status")
+    for field in ("still_active", "before_retry"):
+        _boolean(section[field], f"{stage}.{field}")
+    for field in ("old_tokens_before", "output_tokens"):
+        _integer(section[field], f"{stage}.{field}")
+
+
 def _section_shape(stage, section):
     object_keys(section, set(_SCOPE) | _REQUIRED[stage], _OPTIONAL.get(stage, set()), stage)
     for field in ("run_id", "checkpoint_id"):
@@ -85,11 +94,7 @@ def _section_shape(stage, section):
             number(section["elapsed_seconds"], "abort_submission.elapsed_seconds", nonnegative=True)
     elif stage == "scheduler_terminal":
         _digest(section["request_sha256"], "scheduler_terminal.request_sha256")
-        nonempty(section["status"], "scheduler_terminal.status")
-        for field in ("still_active", "before_retry"):
-            _boolean(section[field], f"scheduler_terminal.{field}")
-        for field in ("old_tokens_before", "output_tokens"):
-            _integer(section[field], f"scheduler_terminal.{field}")
+        _scheduler_fields(section, stage)
     else:
         for field in _RECOVERY_COUNTS:
             _integer(section[field], f"recovery.{field}")
@@ -192,6 +197,8 @@ def _recovery(section, step):
 
 def audit(receipt):
     """Return (stage, kind, detail, summary) for supplied pause and recovery evidence."""
+    if isinstance(receipt, dict) and receipt.get("schema") == ENGINE_SCHEMA:
+        return _audit_engine(receipt)
     _shape(receipt)
     plan = receipt["plan"]
     step = plan["checkpoint_step"] + 1
@@ -233,3 +240,70 @@ def audit(receipt):
             if stages[stage]["status"] == kind:
                 return stage, kind, stages[stage]["reason"], summary
     return None, None, "Pause, guard, abort submission, scheduler terminal state, and recovery checks passed.", summary
+
+_ENGINE_STAGES = ("abort_submission", "scheduler_terminal", "first_after_resume")
+_ENGINE_FIELDS = {
+    "abort_submission": {"request_sha256"},
+    "scheduler_terminal": _REQUIRED["scheduler_terminal"],
+    "first_after_resume": {"request_id", "tokens", "logprobs"},
+}
+
+
+def _engine_stage_fields(stage, section):
+    object_keys(section, {"run_id"} | _ENGINE_FIELDS[stage], set(), stage)
+    nonempty(section["run_id"], f"{stage}.run_id")
+    if stage == "first_after_resume":
+        nonempty(section["request_id"], f"{stage}.request_id")
+        for field in ("tokens", "logprobs"):
+            _integer(section[field], f"{stage}.{field}")
+        return
+    _digest(section["request_sha256"], f"{stage}.request_sha256")
+    if stage == "scheduler_terminal":
+        _scheduler_fields(section, stage)
+
+
+def _first_after_resume(section, plan):
+    failures = []
+    if section["request_id"] != plan["first_request_id"]:
+        failures.append("Observed request differs from the planned first request after resume.")
+    if not section["tokens"] == section["logprobs"] == plan["first_request_tokens"]:
+        failures.append("Expected the planned tokens and one logprob per token on the first request.")
+    return failures
+
+
+def _audit_engine(receipt):
+    object_keys(receipt, {"schema", "run_id", "plan"}, set(_ENGINE_STAGES), "receipt")
+    nonempty(receipt["run_id"], "receipt.run_id")
+    plan = receipt["plan"]
+    object_keys(plan, {"request_sha256", "max_tokens", "first_request_id", "first_request_tokens"}, set(), "plan")
+    _digest(plan["request_sha256"], "plan.request_sha256")
+    _integer(plan["max_tokens"], "plan.max_tokens", 1)
+    nonempty(plan["first_request_id"], "plan.first_request_id")
+    _integer(plan["first_request_tokens"], "plan.first_request_tokens", 1)
+
+    stages = {}
+    for stage in _ENGINE_STAGES:
+        if stage not in receipt:
+            stages[stage] = _result([], [f"Collect the {stage} section."])
+            continue
+        section = receipt[stage]
+        _engine_stage_fields(stage, section)
+        observations = {key: value for key, value in section.items() if key != "run_id"}
+        if stage == "scheduler_terminal":
+            observations["scheduler_status"] = observations.pop("status")
+        if section["run_id"] != receipt["run_id"]:
+            failures = ["Section run ID differs from the planned run."]
+        elif stage == "abort_submission":
+            failures, _ = _abort_submission({**section, "outcome": "submitted"}, plan["request_sha256"])
+        elif stage == "scheduler_terminal":
+            failures, _ = _scheduler_terminal(section, plan)
+        else:
+            failures = _first_after_resume(section, plan)
+        stages[stage] = _result(failures, [], **observations)
+
+    summary = {"stages": stages}
+    for kind in ("failed_check", "missing_evidence"):
+        for stage in _ENGINE_STAGES:
+            if stages[stage]["status"] == kind:
+                return stage, kind, stages[stage]["reason"], summary
+    return None, None, "Abort submission, scheduler terminal state, and first request after resume passed.", summary

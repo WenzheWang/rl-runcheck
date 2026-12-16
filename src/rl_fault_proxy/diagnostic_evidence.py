@@ -38,6 +38,8 @@ _ASYNC_RECOVERY_ADAPTERS = {
                            "two adjacent updates after one restore, observed on one data-parallel rank"),
     owned_abort.SCHEMA: (owned_abort, "owned_abort",
                          "one rollout request and its pause, abort, scheduler and recovery evidence"),
+    owned_abort.ENGINE_SCHEMA: (owned_abort, "engine_abort",
+                                "one rollout request from abort submission to the first request after engine resume"),
 }
 
 
@@ -892,6 +894,14 @@ def render_text(result: dict) -> str:
         lines.insert(0, f"Rollout abort, update {update['step']}, rank {update['rank']} ({update['evidence_kind']})")
         for stage, outcome in update["stages"].items():
             lines.append(f"{stage}: {outcome['status']}")
+    if result["adapter"] == "engine_abort":
+        lines.insert(0, f"Rollout engine abort ({result['run_id']})")
+        for stage, outcome in result["engine_abort"]["stages"].items():
+            lines.append(f"{stage}: {outcome['status']}")
+            if stage == "scheduler_terminal" and "output_tokens" in outcome:
+                lines.append(f"  Scheduler: {outcome['scheduler_status']}; generated tokens: {outcome['output_tokens']}")
+            if stage == "first_after_resume" and "tokens" in outcome:
+                lines.append(f"  First request: {outcome['tokens']} tokens; {outcome['logprobs']} logprobs")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

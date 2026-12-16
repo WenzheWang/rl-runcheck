@@ -9,6 +9,7 @@ include examples/ascend-qwen-hccl.json
 include examples/ascend-qwen-tp2-hccl.json
 include examples/ascend-optimizer-gate/README.md examples/ascend-optimizer-gate/receipt.json
 include examples/a800-resume-update/*.json examples/a800-resume-update/README.md
+include examples/ascend-scheduler-abort/README.md examples/ascend-scheduler-abort/receipt.json
 include examples/ascend-mxfp8-scale/README.md examples/ascend-mxfp8-scale/capture.py examples/ascend-mxfp8-scale/observed.json
 include examples/ascend-mxfp8-scale/check_tp2.py examples/ascend-mxfp8-scale/tp2-native.json
 include examples/kimi-k3-kda/provenance.json examples/kimi-k3-kda/repaired.json examples/kimi-k3-kda/stale.json
