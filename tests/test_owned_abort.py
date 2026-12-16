@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import unittest
 
 from rl_fault_proxy import owned_abort
@@ -193,3 +195,53 @@ class OwnedAbortTests(unittest.TestCase):
                 value[section][field] = observed
                 with self.assertRaises(ContractError):
                     owned_abort.audit(value)
+
+
+class EngineAbortTests(unittest.TestCase):
+    @staticmethod
+    def receipt():
+        root = Path(__file__).resolve().parents[1]
+        return json.loads((root / "examples/ascend-scheduler-abort/receipt.json").read_text(encoding="utf-8"))
+
+    def test_recorded_ascend_engine_abort(self):
+        stage, kind, _, summary = owned_abort.audit(self.receipt())
+        self.assertEqual((stage, kind), (None, None))
+        self.assertEqual(summary["stages"]["scheduler_terminal"]["output_tokens"], 1)
+        self.assertEqual(summary["stages"]["first_after_resume"]["logprobs"], 4)
+
+    def test_missing_engine_observations(self):
+        for missing in ("abort_submission", "scheduler_terminal", "first_after_resume"):
+            with self.subTest(missing=missing):
+                receipt = self.receipt()
+                del receipt[missing]
+                stage, kind, _, _ = owned_abort.audit(receipt)
+                self.assertEqual((stage, kind), (missing, "missing_evidence"))
+
+    def test_engine_receipt_faults(self):
+        for stage, mutation in (
+            ("abort_submission", {"request_sha256": "b" * 64}),
+            ("scheduler_terminal", {"request_sha256": "b" * 64}),
+            ("scheduler_terminal", {"still_active": True}),
+            ("scheduler_terminal", {"before_retry": False}),
+            ("scheduler_terminal", {"output_tokens": 128}),
+            ("first_after_resume", {"run_id": "foreign-run"}),
+            ("first_after_resume", {"request_id": "other-request"}),
+            ("first_after_resume", {"logprobs": 3}),
+        ):
+            with self.subTest(stage=stage, mutation=mutation):
+                receipt = self.receipt()
+                receipt[stage].update(mutation)
+                boundary, kind, _, _ = owned_abort.audit(receipt)
+                self.assertEqual((boundary, kind), (stage, "failed_check"))
+
+    def test_engine_receipt_rejects_malformed_and_mixed_schema(self):
+        with self.assertRaises(ContractError):
+            owned_abort.audit([])
+        malformed = self.receipt()
+        malformed["scheduler_terminal"]["output_tokens"] = True
+        with self.assertRaises(ContractError):
+            owned_abort.audit(malformed)
+        mixed = self.receipt()
+        mixed["recovery"] = receipt()["recovery"]
+        with self.assertRaises(ContractError):
+            owned_abort.audit(mixed)

@@ -46,6 +46,7 @@ If the directory contains several updates, pass `--step STEP`. The report identi
 - <a id="run-paired-development-probes"></a> **Replay a different failure.** [Find a case by symptom](docs/cases.md).
 - **Check what a result covers.** [Evidence formats and platform support](docs/compatibility.md) · [Architecture and evaluation boundaries](docs/architecture.md).
 - **Check a rollout request after a failed pause.** [Replay the abort, scheduler, and recovery evidence](examples/a800-resume-update/README.md#pause-failure-and-owned-request-abort).
+- **Check the first request after an Ascend rollout engine resumes.** [Replay the scheduler abort and recovery](examples/ascend-scheduler-abort/README.md).
 - **Choose a tool for collecting evidence.** [TrainCheck, vLLM, msProbe, and RL-Insight](docs/related-work.md).
 
 Use the [case contribution guide](CONTRIBUTING.md#contribute-a-reproducible-fault) to report a reproducible failure with a healthy or repaired control. Use the [security policy](SECURITY.md) for reports that contain sensitive information.

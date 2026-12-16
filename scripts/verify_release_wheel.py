@@ -488,6 +488,7 @@ def _resume_update_cases(work: Path):
     abort = A800_RESUME / "abort-synthetic.json"
     abort_timeout = A800_RESUME / "abort-timeout-synthetic.json"
     pause_canceled = A800_RESUME / "pause-canceled-synthetic.json"
+    engine_abort = ROOT / "examples/ascend-scheduler-abort/receipt.json"
 
     def mutation(name, source, stage, change, *, missing=False):
         receipt = json.loads(source.read_text(encoding="utf-8"))
@@ -525,6 +526,15 @@ def _resume_update_cases(work: Path):
 
     return [
         ("resume_owned_abort", ["resume-update", abort], "owned-abort", True, 0, "worker_observed", None),
+        ("resume_engine_abort", ["resume-update", engine_abort], "engine-abort", True, 0, "worker_observed", None),
+        mutation("engine_missing_scheduler", engine_abort, "scheduler_terminal",
+                 lambda r: r.pop("scheduler_terminal"), missing=True),
+        mutation("engine_foreign_scheduler", engine_abort, "scheduler_terminal",
+                 lambda r: r["scheduler_terminal"].update(request_sha256="b" * 64)),
+        mutation("engine_foreign_run", engine_abort, "first_after_resume",
+                 lambda r: r["first_after_resume"].update(run_id="foreign-run")),
+        mutation("engine_incomplete_first_request", engine_abort, "first_after_resume",
+                 lambda r: r["first_after_resume"].update(logprobs=3)),
         ("resume_abort_timeout", ["resume-update", abort_timeout], "abort-timeout", True, 10, "blocked",
          "abort_submission"),
         ("resume_pause_canceled", ["resume-update", pause_canceled], "pause-canceled", True, 10, "blocked", "pause"),
