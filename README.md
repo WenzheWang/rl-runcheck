@@ -30,13 +30,25 @@ A [native MXFP8 case](examples/ascend-mxfp8-scale/README.md) shows how a stale s
 
 ## Check your own rollout update
 
-With the [RC2 wheel installed](docs/quickstart.md#run-an-installed-wheel), pass the attempt or capture directory to the CLI.
+### Standard capture directory
+
+Use the [released RC2 wheel](docs/quickstart.md#run-an-installed-wheel) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
 
 ```sh
-rl-runcheck diagnose --format text capture ./run-output
+rl-runcheck diagnose --format text capture ./run-output --step 1
 ```
 
-If the directory contains several updates, pass `--step STEP`. The report identifies the selected job and update and names missing receipts. Use the default JSON output and add `--exit-policy ci` before the input type to gate an integration on the verdict. This option is available on the current development build. [Directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory) · [Exit codes](docs/quickstart.md#use-the-verdict-in-ci)
+Read the selected update, verdict, and next action together. RC2 exits with 0 when it produces a report, including when the report identifies a fault or missing evidence. [Standard directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory)
+
+### Raw rollout admission archive
+
+Use the [current development wheel](docs/quickstart.md#replay-through-the-current-cli) for the supported single-server verl and vLLM admission probe archive. Its `run-JOB_ID` directory contains `guard/events/*.jsonl` and `checkpoint.sha256`. Pass the archive's job ID and use step 2 for this probe.
+
+```sh
+rl-runcheck diagnose --format text --exit-policy ci capture ./run-42 --job-id 42 --step 2
+```
+
+The report identifies the observed boundary and what to inspect or collect next. For CI, the development wheel returns 10 for a confirmed fault and 20 when required evidence is missing. [Admission archive layout](docs/launcher-update-capture.md#diagnose-a-saved-rollout-admission-probe) · [CI exit codes](docs/quickstart.md#use-the-verdict-in-ci)
 
 ## Pick the next check
 
