@@ -176,27 +176,27 @@ def publication(events, update, after):
     }
 
 
-def first_request_readback(admission, publication):
+def request_readback(admission, publication):
     snapshots = admission.get("worker_snapshots")
     if snapshots is None or snapshots == []:
-        raise MissingEvidence("the first request's TP1 worker snapshot")
+        raise MissingEvidence("the request's TP1 worker snapshot")
     require(isinstance(snapshots, list) and len(snapshots) == 1
             and isinstance(snapshots[0], dict) and type(snapshots[0]["rank"]) is int
-            and snapshots[0]["rank"] == 0, "First request lacks the TP1 rank 0 readback")
+            and snapshots[0]["rank"] == 0, "Request lacks the TP1 rank 0 readback")
     require(snapshots[0]["worker_pid"] == publication["worker_pid"],
-            "First request read back a different worker process")
+            "Request read back a different worker process")
     applied = {key: publication[key] for key in ("publication_id", "update", "sample")}
     require(snapshots[0]["applied"] == applied,
-            "First request read back a different publication or update")
+            "Request read back a different publication or update")
     require(snapshots[0]["active"] == publication["sample"],
-            "First request's active parameter differs from publisher expectation")
+            "Request's active parameter differs from publisher expectation")
 
 
 def require_no_intervening_publication(events, closing, reply):
     concurrent = between(events, closing, reply)
     require(not take(concurrent, "rollout_publish_start", owner="ServerAdapter")
             and not take(concurrent, "receiver_apply_returned", owner="vLLMColocateWorkerExtension"),
-            "A weight publication intervened before the first request returned")
+            "A weight publication intervened before a request returned")
 
 
 def request_reply(events, admission, policy, server_pid):
@@ -270,7 +270,7 @@ def _replay(receipt, summary):
             raise MissingEvidence("the first normal request after the abort probe")
         first = admissions[0]
         require(pair["time_ns"] < first["time_ns"] and first["policy_step"] == 1, "Invalid first normal admission")
-        first_request_readback(first, restored_publication)
+        request_readback(first, restored_publication)
         first_reply = request_reply(resumed, first, 1, pair["pid"])
         require_no_intervening_publication(resumed, restored_close, first_reply)
         summary["first_request_tokens"] = first_reply["tokens"]
@@ -299,12 +299,23 @@ def _replay(receipt, summary):
         if len(observed) < sum(consumed.values()) and missing:
             raise MissingEvidence("all admissions used by the actual loss")
         token_counts = {}
+        readback_count = 0
+        last_reply = first_reply
         for admission in observed:
             reply = request_reply(resumed, admission, 1, pair["pid"])
             key = (admission["request"], reply["trajectory_sha256"])
             require(reply["time_ns"] < dispatch["time_ns"] and consumed[key] == 1,
                     "Actual loss did not use the matching policy-1 reply")
+            # The archived launcher read back the first request at each policy.
+            # Validate later readbacks if present and report the actual coverage.
+            snapshots = admission.get("worker_snapshots")
+            if snapshots is not None and snapshots != []:
+                request_readback(admission, restored_publication)
+                readback_count += 1
+            if reply["time_ns"] > last_reply["time_ns"]:
+                last_reply = reply
             token_counts[key] = reply["tokens"]
+        require_no_intervening_publication(resumed, restored_close, last_reply)
         require(len(observed) == sum(consumed.values()), "Actual loss used an unobserved request")
         require(all(type(row["active_tokens"]) is int and row["active_tokens"] > 0 for row in losses)
                 and type(dispatch["active_tokens"]) is int, "Invalid active token counts")
@@ -313,7 +324,8 @@ def _replay(receipt, summary):
         require(all(row["active_tokens"] == sum(token_counts[key] for key in request_trajectories(row))
                     for row in losses), "Actual loss mask count differs from the matching rollout tokens")
         summary.update(actual_loss_rows=sum(consumed.values()), actual_mask_tokens=active,
-                       actual_loss_values=[row["value"] for row in losses])
+                       actual_loss_values=[row["value"] for row in losses],
+                       loss_request_readbacks={"observed": readback_count, "total": len(token_counts)})
 
     with verify(stages, "updated_publication"):
         opened, closing, transport, updated_publication = publication(resumed, 2, returned)
@@ -335,7 +347,7 @@ def _replay(receipt, summary):
         if following is None:
             raise MissingEvidence("a normal admission after the observed update")
         require(closing["time_ns"] < following["time_ns"], "A request was admitted before publication completed")
-        first_request_readback(following, updated_publication)
+        request_readback(following, updated_publication)
         reply = request_reply(resumed, following, 2, pair["pid"])
         require_no_intervening_publication(resumed, closing, reply)
         summary["next_request_tokens"] = reply["tokens"]

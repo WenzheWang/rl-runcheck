@@ -114,7 +114,7 @@ The `resume-update-abort/v1` receipt follows one owned rollout request through a
 
 The `resume-update-engine-abort/v1` receipt tracks one engine run. It joins the abort submission to the scheduler terminal record by internal request digest and checks the planned first request after engine resume. This component receipt covers the engine and leaves trainer recovery to the full update receipt. [Native Ascend case and offline replay](../examples/ascend-scheduler-abort/README.md)
 
-The `resume-update-launcher/v1` receipt follows one synchronous Ascend TP1 GRPO launcher. It checks the sealed restore, the published and active BF16 sample, the paired scheduler abort and delivery, and the trajectories and mask count observed by the actual loss. A second publication connects the updated sample to the first ordinary reply. The CLI reports the first failed check or evidence gap. [Native launcher case and offline replay](../examples/ascend-grpo-launcher/README.md)
+The `resume-update-launcher/v1` receipt follows one synchronous Ascend TP1 GRPO launcher. It checks the sealed restore, the published and active BF16 sample, the paired scheduler abort and delivery, and the trajectories and mask count observed by the actual loss. It checks for publications through the last consumed reply, verifies available request weight readbacks and reports their coverage. A second publication connects the updated sample to the first ordinary reply. [Native launcher case and offline replay](../examples/ascend-grpo-launcher/README.md)
 
 ### Reviewed diagnostic selection
 

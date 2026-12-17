@@ -521,6 +521,12 @@ def _resume_update_cases(work: Path):
         digest = sample["sha256"]
         sample["sha256"] = ("0" if digest[0] != "0" else "1") + digest[1:]
 
+    def add_conflicting_later_loss_readback(receipt):
+        first, second, *_ = [row for row in receipt["resume"] if row["event"] == "native_generate_admitted"
+                             and row["policy_step"] == 1]
+        second["worker_snapshots"] = json.loads(json.dumps(first["worker_snapshots"]))
+        second["worker_snapshots"][0]["active"]["sha256"] = "0" * 64
+
     invalid = json.loads(asynchronous.read_text(encoding="utf-8"))
     rows = invalid["rollout_admission"]["rows"]
     rows.append(dict(rows[0]))
@@ -548,6 +554,8 @@ def _resume_update_cases(work: Path):
                  remove_updated_publisher, missing=True),
         mutation("grpo_launcher_receiver_conflict", ASCEND_GRPO_LAUNCHER, "updated_publication",
                  change_updated_receiver_digest),
+        mutation("grpo_launcher_later_readback_conflict", ASCEND_GRPO_LAUNCHER, "worker_loss",
+                 add_conflicting_later_loss_readback),
         mutation("engine_missing_scheduler", engine_abort, "scheduler_terminal",
                  lambda r: r.pop("scheduler_terminal"), missing=True),
         mutation("engine_foreign_scheduler", engine_abort, "scheduler_terminal",
@@ -869,6 +877,8 @@ def main() -> None:
                             launcher["actual_loss_rows"], launcher["actual_mask_tokens"],
                             launcher["sample_changed_on_update"]) != ("grpo_launcher", "next_request", 4, 128, True):
                         raise RuntimeError(f"{name}: unexpected launcher loss or publication evidence")
+                    if launcher["loss_request_readbacks"] != {"observed": 1, "total": 4}:
+                        raise RuntimeError(f"{name}: unexpected weight readback coverage")
                 elif name.startswith("ascend_optimizer_gate_"):
                     _verify_ascend_optimizer_gate_report(case, report)
                 elif name.startswith("qwen_tp2_hccl_"):
