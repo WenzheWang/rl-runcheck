@@ -43,7 +43,7 @@ def source_identity():
                     *ROOT.glob("examples/*.json"),
                     *ROOT.glob("examples/publication-roster/*.md"),
                     *ROOT.glob("examples/publication-roster/*.py"),
-                    ROOT / "examples/publication-roster/provenance.json",
+                    *ROOT.glob("examples/publication-roster/*.json"),
                     *ROOT.glob("examples/publication-roster/*/*.json"),
                     ROOT / "examples/rollout-receiver/README.md", ROOT / "examples/rollout-receiver/receipt.json",
                     ROOT / "examples/nccl-publication/README.md", ROOT / "examples/nccl-publication/receipt.json",
