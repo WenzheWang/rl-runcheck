@@ -15,7 +15,7 @@ from .launcher_inspection import discover_capture, has_launcher_layout, inspect_
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
-from . import grpo_launcher
+from . import grpo_launcher, grpo_loss_cohort
 from . import rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
@@ -45,6 +45,9 @@ _ASYNC_RECOVERY_ADAPTERS = {
     grpo_launcher.SCHEMA: (grpo_launcher, "grpo_launcher",
                            "one Ascend 950DT running native synchronous GRPO with "
                            "Qwen3-0.6B BF16 TP1 and one sampled projection"),
+    grpo_loss_cohort.SCHEMA: (grpo_loss_cohort, "grpo_loss_cohort",
+                              "three fixed-input Ascend 950DT GRPO update-2 arms with "
+                              "rank-0 sampled weight readbacks before request release"),
 }
 
 
@@ -986,6 +989,14 @@ def render_text(result: dict) -> str:
         if "loss_request_readbacks" in launcher:
             coverage = launcher["loss_request_readbacks"]
             lines.append(f"Loss inputs with worker weight readback: {coverage['observed']} of {coverage['total']}")
+    if result["adapter"] == "grpo_loss_cohort":
+        cohort = result["grpo_loss_cohort"]
+        if "arms" in cohort:
+            lines.append(f"Matched loss inputs: {cohort['cohort_rows']} rows, {cohort['active_loss_tokens']} active tokens")
+            for arm, observation in cohort["arms"].items():
+                coverage = observation["readbacks"]
+                lines.append(f"{arm}: {observation['status']} "
+                             f"({coverage['observed']} of {coverage['total']} sampled readbacks)")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

@@ -116,6 +116,8 @@ The `resume-update-engine-abort/v1` receipt tracks one engine run. It joins the 
 
 The `resume-update-launcher/v1` receipt follows one synchronous Ascend TP1 GRPO launcher. It checks the sealed restore, the published and active BF16 sample, the paired scheduler abort and delivery, and the trajectories and mask count observed by the actual loss. It checks for publications through the last consumed reply, verifies available request weight readbacks and reports their coverage. A second publication connects the updated sample to the first ordinary reply. [Native launcher case and offline replay](../examples/ascend-grpo-launcher/README.md)
 
+The `resume-update-loss-cohort/v1` receipt compares three native synchronous Ascend TP1 GRPO update-2 arms. The worker loss consumed the same four input rows and 128 active tokens in each arm. Before release, the healthy arm records four sampled rank-0 readbacks, the controlled old-weight arm records a stale projection and its restoration, and the missing-readback arm contains three readbacks. The offline replay checks the loss fingerprints and verifies that restoration matched the publisher before request release. [Native loss cohort case](../examples/ascend-grpo-loss-cohort/README.md)
+
 ### Reviewed diagnostic selection
 
 `--next-recipe` reads the experimental preference. For operational diagnostic advice, the caller can instead use `--reviewed-diagnostic --owner-decision PATH` with the current decision at a path fixed by the operator. The selector returns a plan and leaves launch and activation to the caller.

@@ -31,6 +31,7 @@ QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
 QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate/receipt.json"
 ASCEND_GRPO_LAUNCHER = ROOT / "examples/ascend-grpo-launcher/receipt.json"
+ASCEND_GRPO_LOSS_COHORT = ROOT / "examples/ascend-grpo-loss-cohort/receipt.json"
 A800_RESUME = ROOT / "examples/a800-resume-update"
 A800_DP2_COUNTS = {"grpo": {"actor": {"0": 3756, "1": 3440}},
                    "ppo": {role: {"0": 2262, "1": 2280} for role in ("actor", "critic")}}
@@ -491,6 +492,24 @@ def _resume_update_cases(work: Path):
     pause_canceled = A800_RESUME / "pause-canceled-synthetic.json"
     engine_abort = ROOT / "examples/ascend-scheduler-abort/receipt.json"
 
+    loss_cohort = json.loads(ASCEND_GRPO_LOSS_COHORT.read_text(encoding="utf-8"))
+
+    def cohort_mutation(name, arm, change, stage):
+        mutated = json.loads(json.dumps(loss_cohort))
+        change(mutated["arms"][arm]["receipt"])
+        path = work / f"resume-{name}.json"
+        path.write_text(json.dumps(mutated), encoding="utf-8")
+        return (f"resume_{name}", ["resume-update", path], name, True, 10, "blocked", stage)
+
+    def change_loss_fingerprint(receipt):
+        loss = next(row for row in receipt["resume"] if row["event"] == "worker_policy_loss")
+        digest = loss["loss_input_sha256"][0]
+        loss["loss_input_sha256"][0] = ("0" if digest[0] != "0" else "1") + digest[1:]
+
+    def change_restored_readback(receipt):
+        controlled = next(row for row in receipt["resume"] if row["event"] == "controlled_old_readback")
+        controlled["restored"]["active"]["sha256"] = controlled["old_source"]["sha256"]
+
     def mutation(name, source, stage, change, *, missing=False):
         receipt = json.loads(source.read_text(encoding="utf-8"))
         change(receipt)
@@ -546,6 +565,10 @@ def _resume_update_cases(work: Path):
     repaired_late_path.write_text(json.dumps(repaired_late), encoding="utf-8")
 
     return [
+        ("resume_grpo_loss_cohort", ["resume-update", ASCEND_GRPO_LOSS_COHORT],
+         "grpo-loss-cohort", True, 0, "worker_observed", None),
+        cohort_mutation("grpo_loss_cohort_inputs", "missing_readback", change_loss_fingerprint, "cohort_inputs"),
+        cohort_mutation("grpo_loss_cohort_restoration", "old_weight", change_restored_readback, "release_gate"),
         ("resume_owned_abort", ["resume-update", abort], "owned-abort", True, 0, "worker_observed", None),
         ("resume_engine_abort", ["resume-update", engine_abort], "engine-abort", True, 0, "worker_observed", None),
         ("resume_grpo_launcher", ["resume-update", ASCEND_GRPO_LAUNCHER],
@@ -643,6 +666,7 @@ def main() -> None:
         "qwen_tp2_hccl_receipt_sha256": _sha256(QWEN_TP2_HCCL),
         "ascend_optimizer_gate_receipt_sha256": _sha256(ASCEND_OPTIMIZER_GATE),
         "a800_resume_receipts": {path.stem: _sha256(path) for path in sorted(A800_RESUME.glob("*.json"))},
+        "ascend_grpo_loss_cohort_receipt_sha256": _sha256(ASCEND_GRPO_LOSS_COHORT),
         "install": {"offline": True, "no_dependencies": True, "isolated_venv": True},
         "cases": [],
     }
@@ -853,6 +877,15 @@ def main() -> None:
                             or loss["repeated_ids"] != ["old-a", "old-b"]
                             or loss["matched_final_queue_ids"] != ["old-a", "old-b"]):
                         raise RuntimeError("late fault must preserve the loss and denominator verdicts")
+                if name == "resume_grpo_loss_cohort":
+                    expected = {"cohort_rows": 4, "active_loss_tokens": 128,
+                                "arms": {"healthy": {"status": "verified", "readbacks": {"observed": 4, "total": 4}},
+                                         "old_weight": {"status": "failed_check", "readbacks": {"observed": 4, "total": 4}},
+                                         "missing_readback": {"status": "missing_evidence", "readbacks": {"observed": 3, "total": 4}}}}
+                    actual = report["grpo_loss_cohort"]
+                    if (report["adapter"] != "grpo_loss_cohort" or
+                            any(actual.get(key) != value for key, value in expected.items())):
+                        raise RuntimeError("loss cohort summary disagrees with the archived receipt")
                 if name in ("resume_grpo", "resume_ppo"):
                     tokens = {"actor": 6744} if case == "grpo" else {"actor": 3909, "critic": 3909}
                     update = report["resumed_update"]

@@ -35,6 +35,7 @@ ASCEND_SCHEDULER_CASE = ROOT / "examples/ascend-scheduler-abort"
 ASCEND_MXFP8_CASE = ROOT / "examples/ascend-mxfp8-scale"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate"
 ASCEND_GRPO_LAUNCHER = ROOT / "examples/ascend-grpo-launcher"
+ASCEND_GRPO_LOSS_COHORT = ROOT / "examples/ascend-grpo-loss-cohort"
 
 
 def source_identity():
@@ -70,6 +71,7 @@ def source_identity():
                                                           "check_tp2.py", "tp2-native.json")),
                     *(ASCEND_OPTIMIZER_GATE / name for name in ("README.md", "receipt.json")),
                     *(ASCEND_GRPO_LAUNCHER / name for name in ("README.md", "receipt.json")),
+                    *(ASCEND_GRPO_LOSS_COHORT / name for name in ("README.md", "receipt.json")),
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",
