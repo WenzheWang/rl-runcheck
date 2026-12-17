@@ -87,9 +87,23 @@ the stale rejection, and after the fresh readback.
 This evidence describes a local coordinator process restart. The live launcher owns request admission.
 
 The [native GRPO recovery case](../examples/publication-roster/README.md#native-grpo-recovery-case)
-extends the evidence to the regular launcher on two A800 GPUs. The paused request
-produces zero generated and delivered tokens. The first normal reply's policy and
-trajectory connect fresh rank readbacks to the actor's actual policy-loss input.
+extends the same CLI to a saved summary from the regular launcher on two A800 GPUs.
+The diagnostic checks the reported rejection count, separates generated from delivered
+tokens while paused, checks the reply to the first admitted request against the current policy, and reports
+whether the actor loss inputs contain one unambiguous match. The caller retains the
+original rank and trajectory events for independent recomputation.
+
+The [native apply omission case](../examples/publication-roster/README.md#native-apply-omission)
+checks a sampled rank-1 write in the same launcher. It distinguishes stale active bytes
+from absent readback, checks both token counters during each rejection, and follows
+the repaired publication through the first reply into one actual actor loss input.
+A separate Tempo WAL replay corroborates that reply through its token fingerprint.
+
+The [two-replica GRPO case](../examples/publication-roster/README.md#two-node-grpo-publication-gate)
+exercises two host-local TP2 replicas under one four-rank actor. The launcher checks
+all ranks against the same full publication before releasing either replica.
+The saved summary records zero generated and delivered tokens on both replicas
+during both holds, then follows one first reply per replica into actual actor loss.
 
 ### Replay a rollout receiver decision
 
