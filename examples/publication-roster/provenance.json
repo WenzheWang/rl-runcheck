@@ -1,0 +1,93 @@
+{
+  "schema": "publication-roster-device-evidence/v1",
+  "capture_sha256": "b5c068b8d333928f14aa255a236520b5f79ff9d05663ef4789d428d5fd3f2cf4",
+  "auditor_sha256": "912ded5a4d8f168ee5209eddea44e920b3c7152b0248411fa09ff7e629bab580",
+  "runs": {
+    "a800": {
+      "backend": "gloo-cuda",
+      "devices": 4,
+      "nodes": 2,
+      "tp": 2,
+      "cases": {
+        "cross_replica": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "782934a6207ad0328cdae07b8b170666b257e3748a1286bf2aba3c690b0f8b51"
+        },
+        "healthy": {
+          "verdict": "verified",
+          "projection_participants": 4,
+          "receipt_sha256": "507ca264bb46ece8239e38006878010cbf6ba02a3ade1b9c328113ea43334483"
+        },
+        "missing": {
+          "verdict": "missing_evidence",
+          "projection_participants": 0,
+          "receipt_sha256": "3e83c074b7c4c643e13dcab34a556e40cc21d54d9a3d3715209e138a6cb83498"
+        },
+        "old_receipt": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "9ccd5493bf2c93e6f4fcd6bac9786c7a8afa03c2d3df13eb21fd706af5e3f0ac"
+        },
+        "old_worker": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "c26cdecc7cc2310e67494e2a8a0e118df29243723ece89e2c89530008c1b9287"
+        },
+        "repaired": {
+          "verdict": "verified",
+          "projection_participants": 4,
+          "receipt_sha256": "e9554898e92d5d012dab231263a196fdced8216cfd6fb17a2328c44bbb2f65f8"
+        },
+        "stale_weight": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "0aa1e82dde5a87e2b2dfab925796cda106e5051663d5c48284e76827b7a19d29"
+        }
+      }
+    },
+    "ascend": {
+      "backend": "hccl",
+      "devices": 8,
+      "nodes": 1,
+      "tp": 4,
+      "cases": {
+        "cross_replica": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "961d8c52621d81886190eb3e7eb56bd22f4d8aa3594b615951824c3297aa533b"
+        },
+        "healthy": {
+          "verdict": "verified",
+          "projection_participants": 8,
+          "receipt_sha256": "26dbb2202312dbfc7d984498afb5308562c68119e99670316045d1b941b41828"
+        },
+        "missing": {
+          "verdict": "missing_evidence",
+          "projection_participants": 0,
+          "receipt_sha256": "1d3c44cd4c5d69d0d4aad5ebce0a3cc94803ca81aed4edd773db9653e30cc64f"
+        },
+        "old_receipt": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "74e547d8f12f112ad61691560fb4b0fe76517be8ea4e311c485794c071290996"
+        },
+        "old_worker": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "fcab63f67efcf12b5765788194241380276bcde32ba49ef0ce4ef539362cb845"
+        },
+        "repaired": {
+          "verdict": "verified",
+          "projection_participants": 8,
+          "receipt_sha256": "149422b0f3be220ed8d8cdb79b18654e92b7d83d89b3116e572fc4930f52f162"
+        },
+        "stale_weight": {
+          "verdict": "failed_check",
+          "projection_participants": 0,
+          "receipt_sha256": "33ac1989c8559e50a67c27caf2d73f0b6973c773e82599667e501be18a214758"
+        }
+      }
+    }
+  }
+}

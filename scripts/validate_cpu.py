@@ -41,6 +41,10 @@ ASCEND_GRPO_LOSS_COHORT = ROOT / "examples/ascend-grpo-loss-cohort"
 def source_identity():
     files = sorted([*ROOT.glob("src/**/*.py"), *ROOT.glob("src/**/*.json"), *ROOT.glob("tests/**/*.py"),
                     *ROOT.glob("examples/*.json"),
+                    *ROOT.glob("examples/publication-roster/*.md"),
+                    *ROOT.glob("examples/publication-roster/*.py"),
+                    ROOT / "examples/publication-roster/provenance.json",
+                    *ROOT.glob("examples/publication-roster/*/*.json"),
                     ROOT / "examples/rollout-receiver/README.md", ROOT / "examples/rollout-receiver/receipt.json",
                     ROOT / "examples/nccl-publication/README.md", ROOT / "examples/nccl-publication/receipt.json",
                     ROOT / "examples/checkpoint-publication/README.md",

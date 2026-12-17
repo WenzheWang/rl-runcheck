@@ -855,6 +855,21 @@ def main() -> None:
                     ("missing", 20, "awaiting_evidence"), ("repaired", 0, "worker_observed"),
                 )
             ]
+            roster_expectations = {}
+            roster_counts = {
+                "healthy": {}, "stale_weight": {"stale": 1},
+                "old_receipt": {"foreign": 1, "missing": 1}, "old_worker": {"wrong_worker": 1},
+                "missing": {"missing": 1}, "cross_replica": {"duplicate": 1, "missing": 1}, "repaired": {},
+            }
+            for platform_name, tp in (("a800", 2), ("ascend", 4)):
+                for case, issues in roster_counts.items():
+                    code = 20 if case == "missing" else 10 if issues else 0
+                    path = ROOT / "examples" / "publication-roster" / platform_name / f"{case}.json"
+                    status = {0: "worker_observed", 10: "blocked", 20: "awaiting_evidence"}[code]
+                    name = f"publication_roster_{platform_name}_{case}"
+                    roster_expectations[name] = (tp, issues, _sha256(path))
+                    cases.append((name, ["publication-roster", path], case, True, code, status,
+                                  "publication_readback" if code else None))
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -903,6 +918,15 @@ def main() -> None:
                     if admission["before_admission"] != {
                             "engine_requests": 0, "generated_tokens": 0, "delivered_tokens": 0}:
                         raise RuntimeError(f"{name}: archived admission counters disagree")
+                if name in roster_expectations:
+                    tp, issues, digest = roster_expectations[name]
+                    roster = report["publication_roster"]
+                    locations = {reason: {"replica": 0 if reason == "duplicate" else 1, "tp_rank": tp - 1}
+                                 for reason in issues}
+                    if (roster["expected_slots"] != 2 * tp or roster["first"] != locations
+                            or {key: value for key, value in roster["counts"].items() if value} != issues
+                            or report["source_sha256"]["receipt"] != digest):
+                        raise RuntimeError(f"{name}: rank coverage or receipt identity differs")
                 if name == "resume_late_fault":
                     loss = report["late_recovery"]["stages"]["worker_loss"]
                     if (loss["denominator_status"] != "verified"

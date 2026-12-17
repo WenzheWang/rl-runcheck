@@ -16,7 +16,7 @@ from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
 from . import grpo_launcher, grpo_loss_cohort
-from . import rollout_admission_capture
+from . import publication_roster, rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -821,6 +821,40 @@ def nccl_publication_evidence(receipt_path: Path, epoch: int) -> dict:
     return result
 
 
+def publication_roster_evidence(receipt_path: Path) -> dict:
+    receipt, digest = load_json_with_sha256(receipt_path)
+    summary = publication_roster.audit(receipt)
+    scope = receipt["scope"]
+    verdict = summary["verdict"]
+    status, action = {
+        "verified": ("worker_observed", "none"),
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+    }[verdict]
+    stage = "publication_readback"
+    boundary = None
+    if verdict == "verified":
+        detail = "Every declared replica and TP rank matches the publisher's current digest and worker identity."
+    else:
+        next_checks = {
+            "foreign": "Discard the foreign receipt and collect a readback for this publication",
+            "wrong_worker": "Read back from the worker incarnation declared for this publication",
+            "stale": "Check the active shard against the publisher and reread after repair",
+            "duplicate": "Check the collector's replica and TP rank binding before retrying",
+            "unexpected": "Check the observed coordinate against the declared rollout roster",
+            "missing": "Collect the missing readback for the current publication",
+        }
+        reason = next(code for code in next_checks if code in summary["first"])
+        slot = summary["first"][reason]
+        detail = f"Replica {slot['replica']}, TP rank {slot['tp_rank']}. {next_checks[reason]}."
+        boundary = {"stage": stage, "kind": verdict, "reason": reason, **slot}
+    result = _result("publication_roster", {"receipt": digest}, status, action, detail,
+                     run_id=scope["run"], boundary=boundary,
+                     last_verified_stage=stage if verdict == "verified" else None)
+    result.update(update=scope["update"], publication_scope=scope, publication_roster=summary)
+    return result
+
+
 def checkpoint_publication_evidence(receipt_path: Path, case: str) -> dict:
     receipt, digest = load_json_with_sha256(receipt_path)
     kind, stage, detail, rank, measured = checkpoint_publication.inspect(receipt, case)
@@ -888,6 +922,8 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     request_adapter.add_argument("receipt", type=Path)
     adapter_stream = commands.add_parser("request-adapter-stream", help="check an in-flight LoRA token stream")
     adapter_stream.add_argument("receipt", type=Path)
+    roster = commands.add_parser("publication-roster", help="check every declared replica and TP rank readback")
+    roster.add_argument("receipt", type=Path)
     resumed_update = commands.add_parser("resume-update", help="check saved synchronous or asynchronous first-update evidence")
     resumed_update.add_argument("receipt", type=Path)
     resumed_update.add_argument("--case", choices=_TP2_ADMISSION_CASES,
@@ -909,6 +945,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return receiver_admission_evidence(args.receipt, args.case)
     if args.adapter == "nccl-publication":
         return nccl_publication_evidence(args.receipt, args.epoch)
+    if args.adapter == "publication-roster":
+        return publication_roster_evidence(args.receipt)
     if args.adapter == "checkpoint-publication":
         return checkpoint_publication_evidence(args.receipt, args.case)
     if args.adapter == "diffusion-step":
@@ -943,6 +981,14 @@ def render_text(result: dict) -> str:
                      f"{counts['delivered_tokens']} delivered tokens")
     if result["adapter"] == "launcher_update":
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
+    if result["adapter"] == "publication_roster":
+        roster = result["publication_roster"]
+        lines.insert(0, f"Publication readbacks for update {result['update']}: "
+                        f"{roster['observed_slots']} receipts, {roster['expected_slots']} declared slots")
+        for reason, count in roster["counts"].items():
+            if count:
+                slot = roster["first"][reason]
+                lines.append(f"{reason}: {count} (first: replica {slot['replica']}, TP rank {slot['tp_rank']})")
     if result["adapter"] == "rollout_admission_capture":
         capture = result["admission_capture"]
         lines.insert(0, f"Rollout admission, job {result['run_id']}, update {capture['step']}")

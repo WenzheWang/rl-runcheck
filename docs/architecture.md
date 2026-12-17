@@ -70,6 +70,15 @@ The group result reports declared, observed and missing ranks alongside each obs
 
 When TP ranks share one logical engine output, use `rl-runcheck diagnose vllm-weight-update-group SPEC EVIDENCE` with group `schema_version: 2`. The spec declares `first_requests` at engine scope. Each nested v1 rank spec keeps `first_requests` empty, and its evidence keeps `requests` empty. Group evidence adds `engine_requests`, with each request bound to the update and carrying its `request_id`, collector `sequence`, `token_count`, and native `weight_versions`. The spans must cover the generated tokens in order. The report keeps rank-local checksum results and the engine's request result separate. [Ascend TP2 case](../examples/ascend-tp2-weight-update/README.md)
 
+### Audit a publication roster
+
+The [publication roster check](../examples/publication-roster/README.md) checks the
+readback boundary across multiple rollout replicas. It uses one publisher manifest with the
+expected digest and worker incarnation for each replica and TP rank. Its offline report bounds
+the output to counts and the first affected coordinate per finding. The launcher remains
+responsible for freezing the roster, collecting receipts and deciding whether to resume work.
+Use the vLLM group check to follow worker evidence into native request execution.
+
 ### Replay a rollout receiver decision
 
 The isolated vLLM probe checks the publication lease at the receiving process before native submission. The offline diagnostic compares the native counters and reports the earliest observed rejection or missing receipt. [Receiver admission example](../examples/rollout-receiver/README.md)
