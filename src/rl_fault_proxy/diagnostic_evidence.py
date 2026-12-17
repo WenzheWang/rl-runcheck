@@ -980,8 +980,12 @@ def render_text(result: dict) -> str:
                 lines.append(f"  First request: {outcome['tokens']} tokens; {outcome['logprobs']} logprobs")
     if result["adapter"] == "grpo_launcher":
         lines.insert(0, f"Ascend synchronous GRPO launcher ({result['run_id']})")
-        for stage, outcome in result["grpo_launcher"]["stages"].items():
+        launcher = result["grpo_launcher"]
+        for stage, outcome in launcher["stages"].items():
             lines.append(f"{stage}: {outcome['status']}")
+        if "loss_request_readbacks" in launcher:
+            coverage = launcher["loss_request_readbacks"]
+            lines.append(f"Loss inputs with worker weight readback: {coverage['observed']} of {coverage['total']}")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:

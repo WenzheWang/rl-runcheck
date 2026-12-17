@@ -1,5 +1,6 @@
 """Replay one native recovery and scoped evidence contradictions."""
 
+from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
@@ -28,6 +29,7 @@ class GRPOLauncherTests(unittest.TestCase):
         self.assertEqual(result["neighbor_delivered_tokens"], 96)
         self.assertEqual(result["actual_loss_rows"], 4)
         self.assertEqual(result["actual_mask_tokens"], 128)
+        self.assertEqual(result["loss_request_readbacks"], {"observed": 1, "total": 4})
         self.assertTrue(result["sample_changed_on_update"])
 
     def test_optional_missing_evidence_keeps_first_boundary(self):
@@ -70,6 +72,30 @@ class GRPOLauncherTests(unittest.TestCase):
         dispatch = row(self.receipt, "trainer_actor_dispatch", 2)
         index = dispatch["request_sha256"].index(loss["request_sha256"][1])
         loss["request_sha256"][1] = dispatch["request_sha256"][index] = "0" * 64
+        self.assertEqual(audit(self.receipt)[:2], ("worker_loss", "failed_check"))
+
+    def test_second_consumed_request_cannot_use_a_stale_weight(self):
+        admissions = [item for item in self.receipt["resume"] if item["event"] == "native_generate_admitted"
+                      and item["policy_step"] == 1]
+        snapshots = deepcopy(admissions[0]["worker_snapshots"])
+        snapshots[0]["active"]["sha256"] = "0" * 64
+        admissions[1]["worker_snapshots"] = snapshots
+        self.assertEqual(audit(self.receipt)[:2], ("worker_loss", "failed_check"))
+
+    def test_additional_matching_readback_updates_coverage(self):
+        admissions = [item for item in self.receipt["resume"] if item["event"] == "native_generate_admitted"
+                      and item["policy_step"] == 1]
+        admissions[1]["worker_snapshots"] = deepcopy(admissions[0]["worker_snapshots"])
+        stage, kind, _, result = audit(self.receipt)
+        self.assertEqual((stage, kind), (None, None))
+        self.assertEqual(result["loss_request_readbacks"], {"observed": 2, "total": 4})
+
+    def test_publication_after_first_reply_can_overlap_a_consumed_request(self):
+        first_reply = row(self.receipt, "native_generate_returned")
+        for event, offset in (("rollout_publish_start", 1), ("rollout_publish_returned", 2)):
+            new_event = row(self.receipt, event, 3).copy()
+            new_event.update(update=4, publication_id="0" * 32, time_ns=first_reply["time_ns"] + offset)
+            self.receipt["resume"].append(new_event)
         self.assertEqual(audit(self.receipt)[:2], ("worker_loss", "failed_check"))
 
     def test_loss_and_dispatch_cannot_agree_on_wrong_token_total(self):
