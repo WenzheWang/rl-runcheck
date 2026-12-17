@@ -870,6 +870,9 @@ def main() -> None:
                     roster_expectations[name] = (tp, issues, _sha256(path))
                     cases.append((name, ["publication-roster", path], case, True, code, status,
                                   "publication_readback" if code else None))
+            recovery_path = ROOT / "examples/publication-roster/coordinator-recovery.json"
+            cases.append(("publication_roster_coordinator_recovery", ["publication-roster", recovery_path],
+                          "a800-coordinator-recovery", True, 0, "worker_observed", None))
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -927,6 +930,16 @@ def main() -> None:
                             or {key: value for key, value in roster["counts"].items() if value} != issues
                             or report["source_sha256"]["receipt"] != digest):
                         raise RuntimeError(f"{name}: rank coverage or receipt identity differs")
+                if name == "publication_roster_coordinator_recovery":
+                    recovery = report["coordinator_recovery"]
+                    totals = recovery["completed_device_projections"]
+                    if (report["source_sha256"]["receipt"] != _sha256(recovery_path)
+                            or recovery["declared_slots"] != 4 or recovery["rl_tokens"] != "not_measured"
+                            or report["stale_publication"]["counts"]["foreign"] != 4
+                            or report["fresh_publication"]["verdict"] != "verified"
+                            or totals["before_crash"] != totals["after_stale_rejection"]
+                            or totals["after_fresh_readback"] - totals["after_stale_rejection"] != 4):
+                        raise RuntimeError("archived coordinator recovery disagrees with the device receipt")
                 if name == "resume_late_fault":
                     loss = report["late_recovery"]["stages"]["worker_loss"]
                     if (loss["denominator_status"] != "verified"

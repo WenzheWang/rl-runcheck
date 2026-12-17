@@ -54,3 +54,39 @@ executed no projections, then the repaired case resumed on every declared slot. 
 collective retries, partial-serving policies and deployment throughput need
 their own evidence. The 1,024- and 16,384-slot source tests exercise offline
 receipt handling with generated inputs.
+
+## Replay a coordinator restart
+
+```sh
+rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/coordinator-recovery.json
+```
+
+The [archive](coordinator-recovery.json) follows two TP2 replicas across two A800 nodes.
+While the workers remained alive, a replacement coordinator reopened the same committed
+publication revision from the node-local journal. All four earlier readbacks carried the
+old publication scope. The saved verification replies identify the reopened
+instance and show the rejection before the accepted fresh readback. The
+archived freeze command and its acknowledgement bind the current roster and
+scope to the committed revision. The completed projection counts stayed at `[2, 2, 2, 1]`
+through the stale rejection and advanced to `[3, 3, 3, 2]` after re-verification.
+
+The receipt uses fixture-local identifiers and digests that preserve comparisons.
+The wrapper checks archived device projections. RL token generation, delivery, and actual
+loss inputs require separate evidence from a native launcher. The offline wheel verifier runs the installed CLI against the archive
+supplied from the source distribution or checkout. It checks the stale
+coverage and projection delta.
+
+## Native GRPO recovery case
+
+A separate [ordinary GRPO run](coordinator-native-grpo.json) used two A800 GPUs with
+TP2 and completed three updates. The launcher held vLLM generation while the owned
+coordinator process restarted. The recovered coordinator rejected both prior-version
+rank readbacks. A paused probe increased the native generation counter by zero and
+returned no tokens. The gate then verified fresh readbacks from both ranks against
+the publisher's expectations.
+
+The first normal reply after release reported policy 1 and contained 161 tokens.
+Its unique trajectory fingerprint matched an actual actor policy-loss input once.
+The regular run did not return rollout logprobs for that reply. The measured coordinator
+reopen took 114 ms. The complete 1.73 s gate includes the paused control and metric
+polls. This controlled, sampled-projection case uses one engine and two ranks.

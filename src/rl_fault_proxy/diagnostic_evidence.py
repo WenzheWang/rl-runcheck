@@ -16,7 +16,7 @@ from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
 from . import grpo_launcher, grpo_loss_cohort
-from . import publication_roster, rollout_admission_capture
+from . import coordinator_recovery, publication_roster, rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -823,6 +823,8 @@ def nccl_publication_evidence(receipt_path: Path, epoch: int) -> dict:
 
 def publication_roster_evidence(receipt_path: Path) -> dict:
     receipt, digest = load_json_with_sha256(receipt_path)
+    if isinstance(receipt, dict) and receipt.get("schema") == coordinator_recovery.SCHEMA:
+        return _coordinator_recovery_evidence(receipt, digest)
     summary = publication_roster.audit(receipt)
     scope = receipt["scope"]
     verdict = summary["verdict"]
@@ -852,6 +854,20 @@ def publication_roster_evidence(receipt_path: Path) -> dict:
                      run_id=scope["run"], boundary=boundary,
                      last_verified_stage=stage if verdict == "verified" else None)
     result.update(update=scope["update"], publication_scope=scope, publication_roster=summary)
+    return result
+
+
+def _coordinator_recovery_evidence(receipt: dict, digest: str) -> dict:
+    """Project a complete archived coordinator recovery into diagnose v1."""
+    checked = coordinator_recovery.audit(receipt)
+    summary = checked["archived_summary"]
+    result = _result("coordinator_recovery", {"receipt": digest}, "worker_observed", "none",
+                     "The reopened coordinator rejected all prior readbacks and verified the current readbacks.",
+                     run_id=summary["recovered_scope"]["run"],
+                     last_verified_stage="publication_readback")
+    result.update(coordinator_recovery=summary,
+                  stale_publication=checked["stale_report"],
+                  fresh_publication=checked["fresh_report"])
     return result
 
 
@@ -989,6 +1005,13 @@ def render_text(result: dict) -> str:
             if count:
                 slot = roster["first"][reason]
                 lines.append(f"{reason}: {count} (first: replica {slot['replica']}, TP rank {slot['tp_rank']})")
+    if result["adapter"] == "coordinator_recovery":
+        summary = result["coordinator_recovery"]
+        completed = summary["completed_device_projections"]
+        resumed = completed["after_fresh_readback"] - completed["after_stale_rejection"]
+        lines.insert(0, f"Coordinator recovery for update {summary['recovered_scope']['update']}: "
+                        f"{resumed} completed device projections after re-verification")
+        lines.append("RL tokens: not measured by this archived coordinator receipt")
     if result["adapter"] == "rollout_admission_capture":
         capture = result["admission_capture"]
         lines.insert(0, f"Rollout admission, job {result['run_id']}, update {capture['step']}")

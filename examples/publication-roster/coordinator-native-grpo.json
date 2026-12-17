@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "topology": {
+    "device": "a800",
+    "cards": 2,
+    "tp": 2
+  },
+  "scope": "ordinary synchronous GRPO, one sampled BF16 projection, coordinator subprocess restart",
+  "policy_before": 0,
+  "policy_after": 1,
+  "stale_ranks": 2,
+  "generated_tokens_while_held": 0,
+  "delivered_tokens_while_held": 0,
+  "completed_normal_requests": 32,
+  "first_reply_policy": 1,
+  "first_reply_tokens": 161,
+  "first_reply_logprobs": null,
+  "first_reply_actor_loss_matches": 1,
+  "first_reply_digest_unique": true,
+  "coordinator_reopen_ms": 113.714591,
+  "gate_ms": 1727.877267,
+  "fresh_readback_ms": 14.500476,
+  "allocation": {
+    "elapsed_seconds": 532,
+    "gpu_card_seconds": 1064
+  },
+  "capture_inputs_manifest_sha256": "b3dd32e3569ed41b8ded2116a0abab56043f194198a9168d37f8c7b2392ce07d"
+}

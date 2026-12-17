@@ -1,0 +1,292 @@
+{
+  "schema": "rollout-coordinator-recovery/v1",
+  "topology": {
+    "device": "a800",
+    "nodes": 2,
+    "replicas": 2,
+    "tp": 2
+  },
+  "roster": [
+    {
+      "replica": 0,
+      "tp_rank": 0,
+      "worker": "fixture-worker-0",
+      "sha256": "1de4fa5e4f9cbea02cdf3402683e3e4dded5fbe86dd03a416be2fe31b8723a50"
+    },
+    {
+      "replica": 0,
+      "tp_rank": 1,
+      "worker": "fixture-worker-1",
+      "sha256": "ff11ad4ab8f389f2d5ccc7eba3d16b669d16dce747ce624efa3878222b5cba40"
+    },
+    {
+      "replica": 1,
+      "tp_rank": 0,
+      "worker": "fixture-worker-2",
+      "sha256": "1de4fa5e4f9cbea02cdf3402683e3e4dded5fbe86dd03a416be2fe31b8723a50"
+    },
+    {
+      "replica": 1,
+      "tp_rank": 1,
+      "worker": "fixture-worker-3",
+      "sha256": "ff11ad4ab8f389f2d5ccc7eba3d16b669d16dce747ce624efa3878222b5cba40"
+    }
+  ],
+  "prior": {
+    "scope": {
+      "run": "fixture-run",
+      "attempt": "fixture-attempt",
+      "update": 2,
+      "publication": "fixture-publication-2"
+    },
+    "readbacks": [
+      {
+        "replica": 0,
+        "tp_rank": 0,
+        "worker": "fixture-worker-0",
+        "sha256": "1de4fa5e4f9cbea02cdf3402683e3e4dded5fbe86dd03a416be2fe31b8723a50",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 2,
+          "publication": "fixture-publication-2"
+        }
+      },
+      {
+        "replica": 0,
+        "tp_rank": 1,
+        "worker": "fixture-worker-1",
+        "sha256": "ff11ad4ab8f389f2d5ccc7eba3d16b669d16dce747ce624efa3878222b5cba40",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 2,
+          "publication": "fixture-publication-2"
+        }
+      },
+      {
+        "replica": 1,
+        "tp_rank": 0,
+        "worker": "fixture-worker-2",
+        "sha256": "1de4fa5e4f9cbea02cdf3402683e3e4dded5fbe86dd03a416be2fe31b8723a50",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 2,
+          "publication": "fixture-publication-2"
+        }
+      },
+      {
+        "replica": 1,
+        "tp_rank": 1,
+        "worker": "fixture-worker-3",
+        "sha256": "ff11ad4ab8f389f2d5ccc7eba3d16b669d16dce747ce624efa3878222b5cba40",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 2,
+          "publication": "fixture-publication-2"
+        }
+      }
+    ]
+  },
+  "recovered": {
+    "scope": {
+      "run": "fixture-run",
+      "attempt": "fixture-attempt",
+      "update": 3,
+      "publication": "fixture-publication-3"
+    },
+    "readbacks": [
+      {
+        "replica": 0,
+        "tp_rank": 0,
+        "worker": "fixture-worker-0",
+        "sha256": "1de4fa5e4f9cbea02cdf3402683e3e4dded5fbe86dd03a416be2fe31b8723a50",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 3,
+          "publication": "fixture-publication-3"
+        }
+      },
+      {
+        "replica": 0,
+        "tp_rank": 1,
+        "worker": "fixture-worker-1",
+        "sha256": "ff11ad4ab8f389f2d5ccc7eba3d16b669d16dce747ce624efa3878222b5cba40",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 3,
+          "publication": "fixture-publication-3"
+        }
+      },
+      {
+        "replica": 1,
+        "tp_rank": 0,
+        "worker": "fixture-worker-2",
+        "sha256": "1de4fa5e4f9cbea02cdf3402683e3e4dded5fbe86dd03a416be2fe31b8723a50",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 3,
+          "publication": "fixture-publication-3"
+        }
+      },
+      {
+        "replica": 1,
+        "tp_rank": 1,
+        "worker": "fixture-worker-3",
+        "sha256": "ff11ad4ab8f389f2d5ccc7eba3d16b669d16dce747ce624efa3878222b5cba40",
+        "scope": {
+          "run": "fixture-run",
+          "attempt": "fixture-attempt",
+          "update": 3,
+          "publication": "fixture-publication-3"
+        }
+      }
+    ]
+  },
+  "commit": {
+    "previous_instance": "fixture-before-crash",
+    "reopened_instance": "fixture-reopened",
+    "previous_revision": 2,
+    "reopened_revision": 2,
+    "sequence": 3,
+    "manifest_sha256": "e990eb383547a8d211b50664e00694dcb7a040f125d4db12d2f179b6a42c4e14",
+    "reaped": true,
+    "reopen_ms": 86.3552875816822
+  },
+  "observed": {
+    "stale_report": {
+      "counts": {
+        "missing": 4,
+        "duplicate": 0,
+        "unexpected": 0,
+        "foreign": 4,
+        "wrong_worker": 0,
+        "stale": 0
+      },
+      "first": {
+        "missing": {
+          "replica": 0,
+          "tp_rank": 0
+        },
+        "foreign": {
+          "replica": 0,
+          "tp_rank": 0
+        }
+      },
+      "expected_slots": 4,
+      "observed_slots": 4,
+      "verdict": "failed_check"
+    },
+    "fresh_report": {
+      "counts": {
+        "missing": 0,
+        "duplicate": 0,
+        "unexpected": 0,
+        "foreign": 0,
+        "wrong_worker": 0,
+        "stale": 0
+      },
+      "first": {},
+      "expected_slots": 4,
+      "observed_slots": 4,
+      "verdict": "verified"
+    },
+    "device_projection_counts": {
+      "before_crash": [
+        {
+          "replica": 0,
+          "tp_rank": 0,
+          "worker": "fixture-worker-0",
+          "completed": 2
+        },
+        {
+          "replica": 0,
+          "tp_rank": 1,
+          "worker": "fixture-worker-1",
+          "completed": 2
+        },
+        {
+          "replica": 1,
+          "tp_rank": 0,
+          "worker": "fixture-worker-2",
+          "completed": 2
+        },
+        {
+          "replica": 1,
+          "tp_rank": 1,
+          "worker": "fixture-worker-3",
+          "completed": 1
+        }
+      ],
+      "after_stale_rejection": [
+        {
+          "replica": 0,
+          "tp_rank": 0,
+          "worker": "fixture-worker-0",
+          "completed": 2
+        },
+        {
+          "replica": 0,
+          "tp_rank": 1,
+          "worker": "fixture-worker-1",
+          "completed": 2
+        },
+        {
+          "replica": 1,
+          "tp_rank": 0,
+          "worker": "fixture-worker-2",
+          "completed": 2
+        },
+        {
+          "replica": 1,
+          "tp_rank": 1,
+          "worker": "fixture-worker-3",
+          "completed": 1
+        }
+      ],
+      "after_fresh_readback": [
+        {
+          "replica": 0,
+          "tp_rank": 0,
+          "worker": "fixture-worker-0",
+          "completed": 3
+        },
+        {
+          "replica": 0,
+          "tp_rank": 1,
+          "worker": "fixture-worker-1",
+          "completed": 3
+        },
+        {
+          "replica": 1,
+          "tp_rank": 0,
+          "worker": "fixture-worker-2",
+          "completed": 3
+        },
+        {
+          "replica": 1,
+          "tp_rank": 1,
+          "worker": "fixture-worker-3",
+          "completed": 2
+        }
+      ]
+    },
+    "verifications": {
+      "stale": {
+        "instance": "fixture-reopened",
+        "revision": 2,
+        "sequence": 1
+      },
+      "fresh": {
+        "instance": "fixture-reopened",
+        "revision": 2,
+        "sequence": 2
+      }
+    }
+  }
+}

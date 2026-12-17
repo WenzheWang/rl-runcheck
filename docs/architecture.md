@@ -79,6 +79,18 @@ the output to counts and the first affected coordinate per finding. The launcher
 responsible for freezing the roster, collecting receipts and deciding whether to resume work.
 Use the vLLM group check to follow worker evidence into native request execution.
 
+The same command accepts an [archived coordinator recovery](../examples/publication-roster/README.md#replay-a-coordinator-restart).
+The archived freeze acknowledgement and reopened verification replies bind the
+ordered rejection and fresh verification to the committed scope and roster.
+Device projection counts are bound to each worker slot before the crash, after
+the stale rejection, and after the fresh readback.
+This evidence describes a local coordinator process restart. The live launcher owns request admission.
+
+The [native GRPO recovery case](../examples/publication-roster/README.md#native-grpo-recovery-case)
+extends the evidence to the regular launcher on two A800 GPUs. The paused request
+produces zero generated and delivered tokens. The first normal reply's policy and
+trajectory connect fresh rank readbacks to the actor's actual policy-loss input.
+
 ### Replay a rollout receiver decision
 
 The isolated vLLM probe checks the publication lease at the receiving process before native submission. The offline diagnostic compares the native counters and reports the earliest observed rejection or missing receipt. [Receiver admission example](../examples/rollout-receiver/README.md)
