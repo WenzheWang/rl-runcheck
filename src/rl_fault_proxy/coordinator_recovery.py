@@ -1,12 +1,12 @@
-"""Audit an archived rollout-coordinator crash and reopen sequence.
+"""Check rollout-coordinator recovery receipts.
 
-The receipt is deliberately limited to publication/readback evidence.  It
-counts completed device projections, not RL tokens or trajectories.
+The device archive and the native GRPO summary have separate contracts.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from .contracts import ContractError, canonical_hash, object_keys
@@ -14,7 +14,13 @@ from .publication_roster import SCHEMA as ROSTER_SCHEMA, audit as audit_roster
 
 
 SCHEMA = "rollout-coordinator-recovery/v1"
+NATIVE_GRPO_SCHEMA = "rollout-coordinator-grpo-summary/v1"
 _PROJECTIONS = ("before_crash", "after_stale_rejection", "after_fresh_readback")
+_NATIVE_COUNTS = {
+    "policy_before", "policy_after", "stale_ranks", "generated_tokens_while_held",
+    "delivered_tokens_while_held", "first_reply_policy", "first_reply_tokens",
+    "first_reply_actor_loss_matches",
+}
 
 
 def _nonempty(value: Any, where: str) -> str:
@@ -196,3 +202,63 @@ def audit(receipt: Any) -> dict:
         "stale_report": stale_report,
         "fresh_report": recovered_report,
     }
+
+
+def inspect_native_grpo(receipt: dict) -> tuple[str | None, str | None, str, str | None]:
+    """Check the order of claims in a saved two-card GRPO aggregate."""
+    object_keys(
+        receipt, {"schema", "topology", "scope", "capture_inputs_manifest_sha256"},
+        _NATIVE_COUNTS | {"status", "first_reply_digest_unique", "first_reply_logprobs",
+                          "completed_normal_requests", "coordinator_reopen_ms", "gate_ms",
+                          "fresh_readback_ms", "allocation"},
+        "native GRPO summary",
+    )
+    if receipt["schema"] != NATIVE_GRPO_SCHEMA:
+        raise ContractError("unsupported native GRPO recovery schema")
+    topology = receipt["topology"]
+    object_keys(topology, {"device", "cards", "tp"}, set(), "native GRPO topology")
+    if (topology["device"], _positive_integer(topology["cards"], "topology.cards"),
+            _positive_integer(topology["tp"], "topology.tp")) != ("a800", 2, 2):
+        raise ContractError("native GRPO recovery summary covers A800 TP2 on two cards")
+    _nonempty(receipt["scope"], "native GRPO scope")
+    manifest = receipt["capture_inputs_manifest_sha256"]
+    if not isinstance(manifest, str) or re.fullmatch("[0-9a-f]{64}", manifest) is None:
+        raise ContractError("capture_inputs_manifest_sha256: expected a SHA-256 digest")
+    for field in sorted(_NATIVE_COUNTS):
+        count = receipt.get(field)
+        if count is not None and (type(count) is not int or count < 0):
+            raise ContractError(f"{field}: expected nonnegative integer or null")
+    unique = receipt.get("first_reply_digest_unique")
+    if unique is not None and type(unique) is not bool:
+        raise ContractError("first_reply_digest_unique: expected boolean or null")
+
+    stale = receipt.get("stale_ranks")
+    generated = receipt.get("generated_tokens_while_held")
+    delivered = receipt.get("delivered_tokens_while_held")
+    before, current = receipt.get("policy_before"), receipt.get("policy_after")
+    reply, tokens = receipt.get("first_reply_policy"), receipt.get("first_reply_tokens")
+    matches = receipt.get("first_reply_actor_loss_matches")
+    stages = (
+        ("prior_readback_rejection", (None if stale is None else stale == topology["tp"],),
+         "Check how many ranks' prior readbacks were rejected before reopening admission."),
+        ("paused_rollout", (None if generated is None else generated == 0,
+                            None if delivered is None else delivered == 0),
+         "Check the generation counter delta and the response returned by the paused request."),
+        ("first_request_after_resume", (None if before is None or current is None else current == before + 1,
+                                        None if reply is None or current is None else reply == current,
+                                        None if tokens is None else tokens > 0),
+         "Check the reply to the first request admitted after resume against the current policy."),
+        ("worker_loss", (True if unique is True else None,
+                         None if unique is not True or matches is None else matches == 1),
+         "Match a unique first-reply fingerprint against the actual actor loss inputs."),
+    )
+    last = None
+    for stage, checks, detail in stages:
+        if False in checks:
+            return "failed_check", stage, detail, last
+        if None in checks:
+            return "missing_evidence", stage, detail, last
+        last = stage
+    detail = ("The saved summary records zero paused tokens, a current-policy reply, "
+              "and one matched actor loss input.")
+    return None, None, detail, last

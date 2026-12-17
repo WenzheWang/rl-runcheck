@@ -1,0 +1,47 @@
+{
+  "schema": "rollout-grpo-apply-omission-summary/v1",
+  "status": "passed",
+  "topology": {
+    "device": "a800",
+    "cards": 2,
+    "tp": 2
+  },
+  "scope": "ordinary synchronous GRPO, actual sampled rank-1 apply omission",
+  "healthy_update": 0,
+  "fault_update": 1,
+  "skipped_tp_rank": 1,
+  "missing_tp_rank": 1,
+  "repaired_tp_ranks": [
+    0,
+    1
+  ],
+  "skipped_shard_unchanged": true,
+  "skipped_shard_matched_prior_policy": false,
+  "blocked": {
+    "stale": {
+      "generated_tokens": 0,
+      "delivered_tokens": 0
+    },
+    "missing": {
+      "generated_tokens": 0,
+      "delivered_tokens": 0
+    }
+  },
+  "first_reply_policy": 1,
+  "first_reply_tokens": 155,
+  "actor_loss_matches": 1,
+  "actor_join": "unique_response_token_fingerprint_in_observed_window",
+  "rollout_logprob_observations": null,
+  "gate_ms": 2836.406451,
+  "healthy_readback_ranks": [
+    0,
+    1
+  ],
+  "skipped_shard_matches_current_publisher": false,
+  "capture_inputs_manifest_sha256": "e32866b14143a2771524eaf1adf23f19cba718e8d03bf1363db116c4b4a0a758",
+  "receipt_manifest_sha256": "b3376efa1921c62958a716b01ed405599ca4b30c4cf4209aa4113ad5beaecb7e",
+  "allocation": {
+    "elapsed_seconds": 475,
+    "gpu_card_seconds": 950
+  }
+}

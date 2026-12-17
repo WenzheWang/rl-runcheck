@@ -1,0 +1,86 @@
+{
+  "schema": "rollout-grpo-two-replica-summary/v1",
+  "topology": {
+    "device": "a800",
+    "cards": 4,
+    "nodes": 2,
+    "replicas": 2,
+    "tp": 2
+  },
+  "receipt_manifest_sha256": "25f83c81f7868b85b717c6777495b165632d0f7188ee0204065afb1f4fdcbba8",
+  "healthy": [
+    {
+      "replica": 0,
+      "verified_ranks": [
+        0,
+        1
+      ]
+    },
+    {
+      "replica": 1,
+      "verified_ranks": [
+        0,
+        1
+      ]
+    }
+  ],
+  "stale": {
+    "replica": 1,
+    "rank": 1,
+    "generated_by_replica": [
+      0,
+      0
+    ],
+    "delivered_by_replica": [
+      0,
+      0
+    ],
+    "active_unchanged": true,
+    "matches_previous_publication": false
+  },
+  "missing": {
+    "replica": 1,
+    "rank": 1,
+    "generated_by_replica": [
+      0,
+      0
+    ],
+    "delivered_by_replica": [
+      0,
+      0
+    ]
+  },
+  "repaired": [
+    {
+      "replica": 0,
+      "verified_ranks": [
+        0,
+        1
+      ],
+      "gate_ms": 3200.651824
+    },
+    {
+      "replica": 1,
+      "verified_ranks": [
+        0,
+        1
+      ],
+      "gate_ms": 3058.218978
+    }
+  ],
+  "loss_join": "unique_response_token_fingerprint_across_observed_updates",
+  "first_replies": [
+    {
+      "replica": 0,
+      "policy": 1,
+      "tokens": 170,
+      "actual_loss_matches": 1
+    },
+    {
+      "replica": 1,
+      "policy": 1,
+      "tokens": 116,
+      "actual_loss_matches": 1
+    }
+  ]
+}

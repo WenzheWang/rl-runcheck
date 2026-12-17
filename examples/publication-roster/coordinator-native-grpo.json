@@ -1,4 +1,5 @@
 {
+  "schema": "rollout-coordinator-grpo-summary/v1",
   "status": "passed",
   "topology": {
     "device": "a800",

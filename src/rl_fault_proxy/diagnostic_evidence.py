@@ -15,7 +15,7 @@ from .launcher_inspection import discover_capture, has_launcher_layout, inspect_
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
-from . import grpo_launcher, grpo_loss_cohort
+from . import grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate
 from . import coordinator_recovery, publication_roster, rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
@@ -823,8 +823,15 @@ def nccl_publication_evidence(receipt_path: Path, epoch: int) -> dict:
 
 def publication_roster_evidence(receipt_path: Path) -> dict:
     receipt, digest = load_json_with_sha256(receipt_path)
-    if isinstance(receipt, dict) and receipt.get("schema") == coordinator_recovery.SCHEMA:
+    schema = receipt.get("schema")
+    if schema == coordinator_recovery.SCHEMA:
         return _coordinator_recovery_evidence(receipt, digest)
+    if schema == coordinator_recovery.NATIVE_GRPO_SCHEMA:
+        return _coordinator_grpo_evidence(receipt, digest)
+    if schema == grpo_apply_omission.SCHEMA:
+        return _grpo_apply_omission_evidence(receipt, digest)
+    if schema == grpo_replica_gate.SCHEMA:
+        return _grpo_replica_gate_evidence(receipt, digest)
     summary = publication_roster.audit(receipt)
     scope = receipt["scope"]
     verdict = summary["verdict"]
@@ -868,6 +875,81 @@ def _coordinator_recovery_evidence(receipt: dict, digest: str) -> dict:
     result.update(coordinator_recovery=summary,
                   stale_publication=checked["stale_report"],
                   fresh_publication=checked["fresh_report"])
+    return result
+
+
+def _coordinator_grpo_evidence(receipt: dict, digest: str) -> dict:
+    kind, stage, detail, last = coordinator_recovery.inspect_native_grpo(receipt)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if kind else None
+    result = _result("coordinator_grpo_recovery", {"receipt": digest}, status, action, detail,
+                     last_verified_stage=last, boundary=boundary)
+    result.update(
+        evidence_mode="native_summary",
+        coordinator_grpo_recovery={
+            "capture_inputs_manifest_sha256": receipt["capture_inputs_manifest_sha256"],
+            "generated_tokens_while_held": receipt.get("generated_tokens_while_held"),
+            "delivered_tokens_while_held": receipt.get("delivered_tokens_while_held"),
+            "first_reply_policy": receipt.get("first_reply_policy"),
+            "first_reply_tokens": receipt.get("first_reply_tokens"),
+            "first_reply_actor_loss_matches": receipt.get("first_reply_actor_loss_matches"),
+            "rollout_logprobs_checked": False,
+        },
+    )
+    return result
+
+
+def _grpo_apply_omission_evidence(receipt: dict, digest: str) -> dict:
+    kind, stage, rank, detail, last = grpo_apply_omission.inspect(receipt)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if kind else None
+    if boundary is not None and rank is not None:
+        boundary["rank"] = rank
+    result = _result("grpo_apply_omission", {"receipt": digest}, status, action, detail,
+                     last_verified_stage=last, boundary=boundary)
+    result.update(
+        evidence_mode="native_summary",
+        update=receipt.get("fault_update"),
+        grpo_apply_omission={
+            "receipt_manifest_sha256": receipt["receipt_manifest_sha256"],
+            "skipped_tp_rank": receipt.get("skipped_tp_rank"),
+            "skipped_shard_matched_prior_policy": receipt.get("skipped_shard_matched_prior_policy"),
+            "skipped_shard_matches_current_publisher": receipt.get("skipped_shard_matches_current_publisher"),
+            "blocked": receipt.get("blocked"),
+            "repaired_tp_ranks": receipt.get("repaired_tp_ranks"),
+            "first_reply_policy": receipt.get("first_reply_policy"),
+            "first_reply_tokens": receipt.get("first_reply_tokens"),
+            "actor_loss_matches": receipt.get("actor_loss_matches"),
+            "rollout_logprobs_checked": False,
+        },
+    )
+    return result
+
+
+def _grpo_replica_gate_evidence(receipt: dict, digest: str) -> dict:
+    kind, stage, detail, last = grpo_replica_gate.inspect(receipt)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if kind else None
+    result = _result("grpo_replica_gate", {"receipt": digest}, status, action, detail,
+                     last_verified_stage=last, boundary=boundary)
+    result.update(
+        evidence_mode="native_summary",
+        grpo_replica_gate={key: receipt.get(key) for key in (
+            "topology", "receipt_manifest_sha256", "stale", "missing", "repaired", "first_replies",
+        )},
+    )
     return result
 
 
@@ -938,7 +1020,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     request_adapter.add_argument("receipt", type=Path)
     adapter_stream = commands.add_parser("request-adapter-stream", help="check an in-flight LoRA token stream")
     adapter_stream.add_argument("receipt", type=Path)
-    roster = commands.add_parser("publication-roster", help="check every declared replica and TP rank readback")
+    roster = commands.add_parser("publication-roster", help="check replica readbacks or replay a coordinator recovery receipt")
     roster.add_argument("receipt", type=Path)
     resumed_update = commands.add_parser("resume-update", help="check saved synchronous or asynchronous first-update evidence")
     resumed_update.add_argument("receipt", type=Path)
@@ -1012,6 +1094,40 @@ def render_text(result: dict) -> str:
         lines.insert(0, f"Coordinator recovery for update {summary['recovered_scope']['update']}: "
                         f"{resumed} completed device projections after re-verification")
         lines.append("RL tokens: not measured by this archived coordinator receipt")
+    if result["adapter"] == "coordinator_grpo_recovery":
+        summary = result["coordinator_grpo_recovery"]
+        lines.insert(0, "A800 TP2 GRPO recovery · saved launcher summary")
+        for field, label in (
+            ("generated_tokens_while_held", "Paused engine-generated tokens"),
+            ("delivered_tokens_while_held", "Paused delivered tokens"),
+            ("first_reply_policy", "First admitted request policy"),
+            ("first_reply_tokens", "First admitted request reply tokens"),
+            ("first_reply_actor_loss_matches", "First admitted request matches in actor loss inputs"),
+        ):
+            value = summary[field]
+            lines.append(f"{label}: {value if value is not None else 'unknown'}")
+    if result["adapter"] == "grpo_apply_omission":
+        summary = result["grpo_apply_omission"]
+        lines.insert(0, f"A800 TP2 GRPO apply omission, update {result['update']}")
+        blocked = summary["blocked"] or {}
+        for arm, label in (("stale", "Stale active weight"), ("missing", "Missing readback")):
+            counters = blocked.get(arm) or {}
+            lines.append(f"{label}: {counters.get('generated_tokens', 'unknown')} generated, "
+                         f"{counters.get('delivered_tokens', 'unknown')} delivered")
+        lines.append(f"First reply: policy {summary['first_reply_policy']}, "
+                     f"{summary['first_reply_tokens']} tokens, "
+                     f"{summary['actor_loss_matches']} matched actor loss inputs")
+    if result["adapter"] == "grpo_replica_gate":
+        summary = result["grpo_replica_gate"]
+        lines.insert(0, "A800 BF16 GRPO · two TP2 replicas on separate nodes")
+        for arm, label in (("stale", "Stale active weight"), ("missing", "Missing readback")):
+            values = summary[arm] or {}
+            lines.append(f"{label}: generated {values.get('generated_by_replica')}, "
+                         f"delivered {values.get('delivered_by_replica')} by replica")
+        for row in summary["first_replies"] or ():
+            lines.append(f"Replica {row['replica']}: policy {row.get('policy')}, "
+                         f"{row.get('tokens')} reply tokens, "
+                         f"{row.get('actual_loss_matches')} matched actor loss inputs")
     if result["adapter"] == "rollout_admission_capture":
         capture = result["admission_capture"]
         lines.insert(0, f"Rollout admission, job {result['run_id']}, update {capture['step']}")

@@ -873,6 +873,49 @@ def main() -> None:
             recovery_path = ROOT / "examples/publication-roster/coordinator-recovery.json"
             cases.append(("publication_roster_coordinator_recovery", ["publication-roster", recovery_path],
                           "a800-coordinator-recovery", True, 0, "worker_observed", None))
+            native_path = recovery_path.with_name("coordinator-native-grpo.json")
+            native = json.loads(native_path.read_text(encoding="utf-8"))
+            cases.append(("coordinator_grpo_native", ["publication-roster", native_path],
+                          "native", True, 0, "worker_observed", None))
+            for case, changes, code, status, boundary in (
+                ("leaked_token", {"generated_tokens_while_held": 1}, 10, "blocked", "paused_rollout"),
+                ("old_policy", {"first_reply_policy": native["policy_before"]}, 10, "blocked", "first_request_after_resume"),
+                ("missing_loss", {"first_reply_actor_loss_matches": None}, 20, "awaiting_evidence", "worker_loss"),
+            ):
+                counterexample = work / f"coordinator-grpo-{case}.json"
+                counterexample.write_text(json.dumps(dict(native, **changes)), encoding="utf-8")
+                cases.append((f"coordinator_grpo_{case}", ["publication-roster", counterexample],
+                              case, True, code, status, boundary))
+            omission_path = recovery_path.with_name("a800-grpo-apply-omission.json")
+            omission = json.loads(omission_path.read_text(encoding="utf-8"))
+            cases.append(("grpo_apply_omission", ["publication-roster", omission_path],
+                          "apply-omission", True, 0, "worker_observed", None))
+            for label, value, code, status, boundary in (
+                ("stale", 1, 10, "blocked", "stale_weight_rejection"),
+                ("missing", None, 20, "awaiting_evidence", "missing_readback_rejection"),
+            ):
+                counterexample = work / f"grpo-omission-{label}.json"
+                changed = dict(omission)
+                changed["blocked"] = {**omission["blocked"], label: {
+                    **omission["blocked"][label], "generated_tokens": value,
+                }}
+                counterexample.write_text(json.dumps(changed), encoding="utf-8")
+                cases.append((f"grpo_apply_omission_{label}", ["publication-roster", counterexample],
+                              label, True, code, status, boundary))
+            replica_path = recovery_path.with_name("a800-grpo-two-replica.json")
+            replica_archive = json.loads(replica_path.read_text(encoding="utf-8"))
+            cases.append(("grpo_replica_gate", ["publication-roster", replica_path],
+                          "two-replica", True, 0, "worker_observed", None))
+            for label, first_replies, code, status, stage in (
+                ("missing_reply", replica_archive["first_replies"][:1], 20,
+                 "awaiting_evidence", "first_request_after_resume"),
+                ("duplicate_loss", [dict(row, actual_loss_matches=2)
+                                    for row in replica_archive["first_replies"]], 10, "blocked", "worker_loss"),
+            ):
+                target = work / f"grpo-replica-{label}.json"
+                target.write_text(json.dumps(dict(replica_archive, first_replies=first_replies)), encoding="utf-8")
+                cases.append((f"grpo_replica_gate_{label}", ["publication-roster", target],
+                              label, True, code, status, stage))
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -940,6 +983,32 @@ def main() -> None:
                             or totals["before_crash"] != totals["after_stale_rejection"]
                             or totals["after_fresh_readback"] - totals["after_stale_rejection"] != 4):
                         raise RuntimeError("archived coordinator recovery disagrees with the device receipt")
+                if name == "grpo_replica_gate":
+                    measured = report["grpo_replica_gate"]
+                    if (report["source_sha256"]["receipt"] != _sha256(replica_path)
+                            or report["last_verified_stage"] != "worker_loss"
+                            or measured["stale"]["generated_by_replica"] != [0, 0]
+                            or measured["missing"]["delivered_by_replica"] != [0, 0]
+                            or [row["tokens"] for row in measured["first_replies"]] != [170, 116]):
+                        raise RuntimeError("TP2 replica gate replay disagrees with the archived summary")
+                if name == "grpo_apply_omission":
+                    observed = report["grpo_apply_omission"]
+                    if (report["source_sha256"]["receipt"] != _sha256(omission_path)
+                            or report["last_verified_stage"] != "worker_loss"
+                            or observed["repaired_tp_ranks"] != [0, 1]
+                            or observed["first_reply_tokens"] != 155
+                            or observed["actor_loss_matches"] != 1):
+                        raise RuntimeError("GRPO apply omission replay differs from the archived summary")
+                if name == "coordinator_grpo_native":
+                    native_recovery = report["coordinator_grpo_recovery"]
+                    measured = tuple(native_recovery[key] for key in (
+                        "generated_tokens_while_held", "delivered_tokens_while_held", "first_reply_policy",
+                        "first_reply_tokens", "first_reply_actor_loss_matches", "rollout_logprobs_checked",
+                    ))
+                    if (measured != (0, 0, 1, 161, 1, False)
+                            or report["source_sha256"]["receipt"] != _sha256(native_path)
+                            or report["last_verified_stage"] != "worker_loss"):
+                        raise RuntimeError("native coordinator GRPO summary disagrees with the measured case")
                 if name == "resume_late_fault":
                     loss = report["late_recovery"]["stages"]["worker_loss"]
                     if (loss["denominator_status"] != "verified"

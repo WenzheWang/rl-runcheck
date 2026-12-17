@@ -78,6 +78,12 @@ coverage and projection delta.
 
 ## Native GRPO recovery case
 
+Replay the saved launcher summary with the same CLI:
+
+```sh
+rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/coordinator-native-grpo.json
+```
+
 A separate [ordinary GRPO run](coordinator-native-grpo.json) used two A800 GPUs with
 TP2 and completed three updates. The launcher held vLLM generation while the owned
 coordinator process restarted. The recovered coordinator rejected both prior-version
@@ -85,8 +91,65 @@ rank readbacks. A paused probe increased the native generation counter by zero a
 returned no tokens. The gate then verified fresh readbacks from both ranks against
 the publisher's expectations.
 
-The first normal reply after release reported policy 1 and contained 161 tokens.
+The reply to the first normal request admitted after release reported policy 1 and contained 161 tokens.
 Its unique trajectory fingerprint matched an actual actor policy-loss input once.
 The regular run did not return rollout logprobs for that reply. The measured coordinator
 reopen took 114 ms. The complete 1.73 s gate includes the paused control and metric
 polls. This controlled, sampled-projection case uses one engine and two ranks.
+
+The CLI checks the saved rejection count, paused generation and delivery, the first
+reply's policy, and the actor's matching loss input. It returns 10 at the first
+failed check or 20 at the first evidence gap. The saved summary carries the capture
+manifest digest. To recompute raw rank digests or independently match the trajectory,
+collect the original launcher events. The summary check records no logprob verdict.
+
+## Native apply omission
+
+```sh
+rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/a800-grpo-apply-omission.json
+```
+
+The [saved summary](a800-grpo-apply-omission.json) comes from a regular synchronous
+BF16 GRPO run on two A800 GPUs with TP2. Update 0 matched the publisher on both
+ranks. At update 1, the receiving loader skipped one sampled `down_proj` write on
+rank 1. Its active bytes matched the immediate pre-write readback and differed
+from the current publisher. They also differed from the previous published policy.
+The paused requests for the stale-weight and missing-readback controls each
+generated and delivered zero tokens. After reapply and both current rank readbacks,
+the first normal reply returned 155 tokens under policy 1. Its unique response-token
+fingerprint matched one actual finite actor-loss input in the observed window.
+
+The launcher finished training and then encountered a Tempo trace-ID parsing error.
+A Linux CPU replay of the original Tempo 2.6.1 WAL reproduced the 31-digit Search
+API ID and recovered the span after padding it to 32 digits. The span's joined reply
+uniquely matched the first admitted reply by its response-token fingerprint.
+The two observation points use different request identifiers. The query adapter
+keeps strict widths for OTLP IDs and only pads Search API IDs.
+The summary carries both capture and receipt manifest digests. The archive covers
+one sampled projection in one TP2 replica. Rollout logprobs remain unverified.
+The CLI returns 10 for a failed check and 20 for missing evidence.
+
+## Two-node GRPO publication gate
+
+```sh
+rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/a800-grpo-two-replica.json
+```
+
+The [archived summary](a800-grpo-two-replica.json) comes from regular synchronous
+BF16 GRPO with verl, Qwen3-0.6B, CUDA 12.9, and vLLM 0.24. The four-rank actor
+uses FSDP across two A800 nodes. Each node hosts one TP2 rollout replica and uses
+its own CUDA IPC path for the sampled weight. The launcher verifies both replicas
+against the same full tensor digest before release.
+
+| Control | Native result |
+| --- | --- |
+| Healthy publication | Readbacks from all four ranks matched the publisher. |
+| Omitted write | Replica 1, rank 1 retained the bytes observed immediately before the skipped write. Both rollout replicas generated and delivered zero tokens while held. |
+| Missing readback | Replica 1, rank 1 was missing. Both replicas again generated and delivered zero tokens. |
+| Reapply | All four ranks matched the current publication. The first policy-1 replies from replicas 0 and 1 contained 170 and 116 tokens respectively. Each response-token fingerprint matched one actual actor loss input. |
+
+The failure windows exercised the launcher entry guard and the native vLLM paused
+scheduler. The replay checks the redacted observations and reports the recorded
+manifest digest. Recomputing the manifest or individual tensor digests requires
+the original captures. This
+case covers one sampled projection, one fault placement, and three GRPO updates.
