@@ -19,7 +19,7 @@ text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3
 <text x="46" y="396" class="em">Trainer resume · checkpoint and fixed batch → sample IDs per rank → global loss denominator → optimizer</text>
 <text x="46" y="422" class="em">Late resume reply · prior loss IDs → ordered queue reads → next loss IDs and token count</text>
 <text x="46" y="448" class="em">Owned abort · pause error → abort submission → scheduler terminal → recovered update</text>
-<text x="46" y="474" class="em">Engine abort · internal ID → scheduler terminal and token count → first request after resume</text></g>
+<text x="46" y="474" class="em">GRPO launcher · restore → targeted abort → worker loss → weight update and first reply</text></g>
 <g id="optional-text-probe" transform="translate(0 156)"><rect x="28" y="362" width="904" height="239" rx="13" class="optional"/><text x="46" y="390" class="lane">OPTIONAL · SUPPORTED TEXT SCORING PROBE</text>
 <rect x="46" y="408" width="254" height="126" rx="10" class="card"/><text x="62" y="435" class="head">Exact-scope preflight</text><text x="62" y="461" class="body">Read settled history only</text><text x="62" y="485" class="body">Return eligible matched or</text><text x="62" y="508" class="body">stock first probe</text>
 <g id="preflight-to-caller"><path d="M300 471 H321" class="flow"/><path d="M320 466 L331 471 L320 476 Z" fill="#47798b"/></g>

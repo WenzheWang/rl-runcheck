@@ -1,0 +1,732 @@
+{
+  "schema": "resume-update-launcher/v1",
+  "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+  "exit_code": 0,
+  "checkpoint": {
+    "sealed": [
+      [
+        "extra_state_world_size_1_rank_0.pt",
+        "cde74979a5a00680f89911a4f0def0b1afb95ca687bbbd36902d94d0922b8550"
+      ],
+      [
+        "fsdp_config.json",
+        "1d185b985ae0d654204559341d3836bd8f7c6186cc74b162428b70a45845520b"
+      ],
+      [
+        "chat_template.jinja",
+        "639e401b9f0d59c19065565a15a21f6318bfe493b49adb9e8c3cfc07e25eb48d"
+      ],
+      [
+        "config.json",
+        "ff7c005a9902a45e00cc48f193b54dc2aba459950feb562a9c28858086b289a5"
+      ],
+      [
+        "generation_config.json",
+        "1f0688834460cd0af9c681808896d236079a54da2927e61ac8af78ba64481120"
+      ],
+      [
+        "tokenizer.json",
+        "27e0858e8637c932cd93f253c60182a136c1e0ceb6b827bfba72c1929df55861"
+      ],
+      [
+        "tokenizer_config.json",
+        "f55ca4f5f9eb4c3992b5c4ebfca96a543bddc9739a4cb7f61ee256b35d2189fb"
+      ],
+      [
+        "model_world_size_1_rank_0.pt",
+        "585f3f8e1132e84423ce6ba8e840571ed3527e9c047661808178d68ea3502508"
+      ],
+      [
+        "optim_world_size_1_rank_0.pt",
+        "8da53f16ce996adf8e7ea364aedaa43ec065ef78ecae6de9a978dfd270bd782c"
+      ],
+      [
+        "data.pt",
+        "7053a6bbfc630391393264af2358ceebace0715f846f7ecf7c31dad5aade629e"
+      ]
+    ],
+    "rechecked": [
+      "extra_state_world_size_1_rank_0.pt",
+      "fsdp_config.json",
+      "chat_template.jinja",
+      "config.json",
+      "generation_config.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "model_world_size_1_rank_0.pt",
+      "optim_world_size_1_rank_0.pt",
+      "data.pt"
+    ]
+  },
+  "seed": [
+    {
+      "event": "trainer_actor_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "seed",
+      "pid": 1,
+      "time_ns": 0,
+      "update": 1
+    }
+  ],
+  "resume": [
+    {
+      "event": "trainer_load_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 2,
+      "time_ns": 463648830260,
+      "update": 1,
+      "path": "/work/seed/checkpoints/global_step_1",
+      "resume_mode": "resume_path"
+    },
+    {
+      "event": "rollout_publish_start",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 464388767270,
+      "owner": "ServerAdapter",
+      "update": 1,
+      "use_shm": false,
+      "publication_id": "45637a9403178b80090236d4cf0b1bef"
+    },
+    {
+      "event": "publisher_expected",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 464411166360,
+      "update": 1,
+      "publication_id": "45637a9403178b80090236d4cf0b1bef",
+      "sample": {
+        "name": "model.layers.0.self_attn.o_proj.weight",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          1024,
+          2048
+        ],
+        "sha256": "35c606a4e6e55a1e393c5399e2e498291f3355a684ad6ac904a21b5ce977b5bf"
+      }
+    },
+    {
+      "event": "receiver_apply_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 4,
+      "time_ns": 465006831180,
+      "owner": "vLLMColocateWorkerExtension",
+      "update": 1,
+      "rank": 0,
+      "use_shm": false,
+      "publication_id": "45637a9403178b80090236d4cf0b1bef",
+      "sample": {
+        "name": "model.layers.0.self_attn.o_proj.weight",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          1024,
+          2048
+        ],
+        "sha256": "35c606a4e6e55a1e393c5399e2e498291f3355a684ad6ac904a21b5ce977b5bf"
+      }
+    },
+    {
+      "event": "rollout_publish_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 465471723320,
+      "owner": "ServerAdapter",
+      "update": 1,
+      "use_shm": false,
+      "publication_id": "45637a9403178b80090236d4cf0b1bef"
+    },
+    {
+      "event": "controlled_pair_start",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 484360904080,
+      "policy_step": 1
+    },
+    {
+      "event": "controlled_pair_complete",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492073535260,
+      "policy_step": 1,
+      "planned_tokens": [
+        160,
+        96
+      ],
+      "arms": {
+        "control": {
+          "request_sha256": [
+            "5c0ccdd6526378dc178f7ccc919d631804574880e07c13e864b77910b944ed84",
+            "81f1f03dae1ecf75d8915dd2db643e7cbab46640d9ef54485cd445ec50dc847b"
+          ],
+          "before_tokens": [
+            2,
+            1
+          ],
+          "delivered_tokens": [
+            160,
+            96
+          ]
+        },
+        "targeted": {
+          "request_sha256": [
+            "14cf03120f4ac73360f3cb773f9bee7b0e44634e5ef1ca8d82bbc6afce8d0937",
+            "d1ebc54f29b9e2e1c073ec035c66bfcfc2892614b0f49906a3fa8218eb4840de"
+          ],
+          "before_tokens": [
+            3,
+            1
+          ],
+          "delivered_tokens": [
+            3,
+            96
+          ],
+          "target_scheduler_terminal": {
+            "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+            "request_sha256": "14cf03120f4ac73360f3cb773f9bee7b0e44634e5ef1ca8d82bbc6afce8d0937",
+            "status": "FINISHED_ABORTED",
+            "output_tokens": 3,
+            "still_active": false
+          }
+        }
+      },
+      "first_after_resume": {
+        "request_id": "first-resumed",
+        "tokens": 4,
+        "logprobs": 4
+      }
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492078226540,
+      "request": "a7753fb085288b2e54bf7f333553658b68e72bac9ffa06353f8f77bd622bfb96",
+      "policy_step": 1,
+      "worker_snapshots": [
+        {
+          "rank": 0,
+          "worker_pid": 4,
+          "applied": {
+            "publication_id": "45637a9403178b80090236d4cf0b1bef",
+            "update": 1,
+            "sample": {
+              "name": "model.layers.0.self_attn.o_proj.weight",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                1024,
+                2048
+              ],
+              "sha256": "35c606a4e6e55a1e393c5399e2e498291f3355a684ad6ac904a21b5ce977b5bf"
+            }
+          },
+          "active": {
+            "name": "model.layers.0.self_attn.o_proj.weight",
+            "dtype": "torch.bfloat16",
+            "shape": [
+              1024,
+              2048
+            ],
+            "sha256": "35c606a4e6e55a1e393c5399e2e498291f3355a684ad6ac904a21b5ce977b5bf"
+          }
+        }
+      ]
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492078538690,
+      "request": "a15c489664429fa1ea6b22e0b88d7158dc558e005ab242ccb39e0a401101b50b",
+      "policy_step": 1,
+      "worker_snapshots": null
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492079156000,
+      "request": "19dbcb5abb6a125a3c755c0cfd9b9884c805a5050aaea2438a40e0d0cae52206",
+      "policy_step": 1,
+      "worker_snapshots": null
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492079450660,
+      "request": "1e3b0891294fcd46d7134942e4f8b3060124af22adf961e0902ab094af8fd27b",
+      "policy_step": 1,
+      "worker_snapshots": null
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492784657970,
+      "request": "a7753fb085288b2e54bf7f333553658b68e72bac9ffa06353f8f77bd622bfb96",
+      "policy_step": 1,
+      "admitted_step": 1,
+      "trajectory_sha256": "a4f694d7497de2db43cafe287337f488293a87662a843780add081dc1f4e14c2",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492812286840,
+      "request": "a15c489664429fa1ea6b22e0b88d7158dc558e005ab242ccb39e0a401101b50b",
+      "policy_step": 1,
+      "admitted_step": 1,
+      "trajectory_sha256": "2e03ad1209206cf68b82b1e56d163cfcbfec05862f25edc99d0ddffda7d0cc7f",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492832217040,
+      "request": "19dbcb5abb6a125a3c755c0cfd9b9884c805a5050aaea2438a40e0d0cae52206",
+      "policy_step": 1,
+      "admitted_step": 1,
+      "trajectory_sha256": "9ec67bf60a35970783ed5dffdc212512fd2931ee62d716ad32d86b4ce55e8cf0",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 492832413370,
+      "request": "1e3b0891294fcd46d7134942e4f8b3060124af22adf961e0902ab094af8fd27b",
+      "policy_step": 1,
+      "admitted_step": 1,
+      "trajectory_sha256": "9a825bc5f32743d273b2bcaa36800d3423eed3c67b2d7e7399adc1f2a472451d",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "trainer_actor_dispatch",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 2,
+      "time_ns": 494765041840,
+      "update": 2,
+      "request_sha256": [
+        "a7753fb085288b2e54bf7f333553658b68e72bac9ffa06353f8f77bd622bfb96",
+        "a15c489664429fa1ea6b22e0b88d7158dc558e005ab242ccb39e0a401101b50b",
+        "19dbcb5abb6a125a3c755c0cfd9b9884c805a5050aaea2438a40e0d0cae52206",
+        "1e3b0891294fcd46d7134942e4f8b3060124af22adf961e0902ab094af8fd27b"
+      ],
+      "trajectory_sha256": [
+        "a4f694d7497de2db43cafe287337f488293a87662a843780add081dc1f4e14c2",
+        "2e03ad1209206cf68b82b1e56d163cfcbfec05862f25edc99d0ddffda7d0cc7f",
+        "9ec67bf60a35970783ed5dffdc212512fd2931ee62d716ad32d86b4ce55e8cf0",
+        "9a825bc5f32743d273b2bcaa36800d3423eed3c67b2d7e7399adc1f2a472451d"
+      ],
+      "active_tokens": 128
+    },
+    {
+      "event": "worker_policy_loss",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 495166670090,
+      "value": 0.35355237126350403,
+      "request_sha256": [
+        "a7753fb085288b2e54bf7f333553658b68e72bac9ffa06353f8f77bd622bfb96",
+        "a15c489664429fa1ea6b22e0b88d7158dc558e005ab242ccb39e0a401101b50b"
+      ],
+      "trajectory_sha256": [
+        "a4f694d7497de2db43cafe287337f488293a87662a843780add081dc1f4e14c2",
+        "2e03ad1209206cf68b82b1e56d163cfcbfec05862f25edc99d0ddffda7d0cc7f"
+      ],
+      "active_tokens": 64
+    },
+    {
+      "event": "worker_policy_loss",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 495486607240,
+      "value": -0.35355234146118164,
+      "request_sha256": [
+        "19dbcb5abb6a125a3c755c0cfd9b9884c805a5050aaea2438a40e0d0cae52206",
+        "1e3b0891294fcd46d7134942e4f8b3060124af22adf961e0902ab094af8fd27b"
+      ],
+      "trajectory_sha256": [
+        "9ec67bf60a35970783ed5dffdc212512fd2931ee62d716ad32d86b4ce55e8cf0",
+        "9a825bc5f32743d273b2bcaa36800d3423eed3c67b2d7e7399adc1f2a472451d"
+      ],
+      "active_tokens": 64
+    },
+    {
+      "event": "trainer_actor_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 2,
+      "time_ns": 496646072360,
+      "update": 2
+    },
+    {
+      "event": "rollout_publish_start",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 498462734160,
+      "owner": "ServerAdapter",
+      "update": 2,
+      "use_shm": false,
+      "publication_id": "10ed38963ad36fc945a4ba00157a470d"
+    },
+    {
+      "event": "publisher_expected",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 498504122120,
+      "update": 2,
+      "publication_id": "10ed38963ad36fc945a4ba00157a470d",
+      "sample": {
+        "name": "model.layers.0.self_attn.o_proj.weight",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          1024,
+          2048
+        ],
+        "sha256": "4d35f28f1821b7d0d58351ec698c519f9286b4882cc97f3de5e2496ee6e50373"
+      }
+    },
+    {
+      "event": "receiver_apply_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 4,
+      "time_ns": 499119156540,
+      "owner": "vLLMColocateWorkerExtension",
+      "update": 2,
+      "rank": 0,
+      "use_shm": false,
+      "publication_id": "10ed38963ad36fc945a4ba00157a470d",
+      "sample": {
+        "name": "model.layers.0.self_attn.o_proj.weight",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          1024,
+          2048
+        ],
+        "sha256": "4d35f28f1821b7d0d58351ec698c519f9286b4882cc97f3de5e2496ee6e50373"
+      }
+    },
+    {
+      "event": "rollout_publish_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 499583304960,
+      "owner": "ServerAdapter",
+      "update": 2,
+      "use_shm": false,
+      "publication_id": "10ed38963ad36fc945a4ba00157a470d"
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 499672289550,
+      "request": "b41efac3334428930541f8e3418706fae5bb80f121292c3c0ca7824004c3cc4c",
+      "policy_step": 2,
+      "worker_snapshots": [
+        {
+          "rank": 0,
+          "worker_pid": 4,
+          "applied": {
+            "publication_id": "10ed38963ad36fc945a4ba00157a470d",
+            "update": 2,
+            "sample": {
+              "name": "model.layers.0.self_attn.o_proj.weight",
+              "dtype": "torch.bfloat16",
+              "shape": [
+                1024,
+                2048
+              ],
+              "sha256": "4d35f28f1821b7d0d58351ec698c519f9286b4882cc97f3de5e2496ee6e50373"
+            }
+          },
+          "active": {
+            "name": "model.layers.0.self_attn.o_proj.weight",
+            "dtype": "torch.bfloat16",
+            "shape": [
+              1024,
+              2048
+            ],
+            "sha256": "4d35f28f1821b7d0d58351ec698c519f9286b4882cc97f3de5e2496ee6e50373"
+          }
+        }
+      ]
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 499672579130,
+      "request": "29ff22358e726a4cd6aca84d51842ddf712fa5c91d5b2be0e14646bf8d137a21",
+      "policy_step": 2,
+      "worker_snapshots": null
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 499673243550,
+      "request": "0733df2bb2977c9a71df5f445463a0b38946683d2f0dfea3c530f68d5e34ba15",
+      "policy_step": 2,
+      "worker_snapshots": null
+    },
+    {
+      "event": "native_generate_admitted",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 499673557260,
+      "request": "8a6cec95cad0b07b4a83c98f15fedbc0f73f032830309b4ed643e13d0df4b423",
+      "policy_step": 2,
+      "worker_snapshots": null
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 500344390760,
+      "request": "b41efac3334428930541f8e3418706fae5bb80f121292c3c0ca7824004c3cc4c",
+      "policy_step": 2,
+      "admitted_step": 2,
+      "trajectory_sha256": "912bedadbfab14452f869463ac930b03b95bd6ba1e671987f347f69495c97a90",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 500344594160,
+      "request": "29ff22358e726a4cd6aca84d51842ddf712fa5c91d5b2be0e14646bf8d137a21",
+      "policy_step": 2,
+      "admitted_step": 2,
+      "trajectory_sha256": "9fee55e5b16791f9cd4e7cfa3f62189d4c20c70d2140f405c63a1fd85839b967",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 500365565630,
+      "request": "0733df2bb2977c9a71df5f445463a0b38946683d2f0dfea3c530f68d5e34ba15",
+      "policy_step": 2,
+      "admitted_step": 2,
+      "trajectory_sha256": "25fd36e902b6f6b904c5e7d58ba1d899c1d51a707367e7f484fb43fadd4e6a1e",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "native_generate_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 5,
+      "time_ns": 500382624890,
+      "request": "8a6cec95cad0b07b4a83c98f15fedbc0f73f032830309b4ed643e13d0df4b423",
+      "policy_step": 2,
+      "admitted_step": 2,
+      "trajectory_sha256": "5a8b95613376312be2361681944766691b3fc58ec1b3300bbd1b72f92b0cd493",
+      "tokens": 32,
+      "logprobs": 32
+    },
+    {
+      "event": "trainer_actor_dispatch",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 2,
+      "time_ns": 502473175720,
+      "update": 3,
+      "request_sha256": [
+        "b41efac3334428930541f8e3418706fae5bb80f121292c3c0ca7824004c3cc4c",
+        "29ff22358e726a4cd6aca84d51842ddf712fa5c91d5b2be0e14646bf8d137a21",
+        "0733df2bb2977c9a71df5f445463a0b38946683d2f0dfea3c530f68d5e34ba15",
+        "8a6cec95cad0b07b4a83c98f15fedbc0f73f032830309b4ed643e13d0df4b423"
+      ],
+      "trajectory_sha256": [
+        "912bedadbfab14452f869463ac930b03b95bd6ba1e671987f347f69495c97a90",
+        "9fee55e5b16791f9cd4e7cfa3f62189d4c20c70d2140f405c63a1fd85839b967",
+        "25fd36e902b6f6b904c5e7d58ba1d899c1d51a707367e7f484fb43fadd4e6a1e",
+        "5a8b95613376312be2361681944766691b3fc58ec1b3300bbd1b72f92b0cd493"
+      ],
+      "active_tokens": 128
+    },
+    {
+      "event": "worker_policy_loss",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 502840545820,
+      "value": -2.9802322387695312e-08,
+      "request_sha256": [
+        "b41efac3334428930541f8e3418706fae5bb80f121292c3c0ca7824004c3cc4c",
+        "29ff22358e726a4cd6aca84d51842ddf712fa5c91d5b2be0e14646bf8d137a21"
+      ],
+      "trajectory_sha256": [
+        "912bedadbfab14452f869463ac930b03b95bd6ba1e671987f347f69495c97a90",
+        "9fee55e5b16791f9cd4e7cfa3f62189d4c20c70d2140f405c63a1fd85839b967"
+      ],
+      "active_tokens": 64
+    },
+    {
+      "event": "worker_policy_loss",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 503028318040,
+      "value": 1.341104507446289e-07,
+      "request_sha256": [
+        "0733df2bb2977c9a71df5f445463a0b38946683d2f0dfea3c530f68d5e34ba15",
+        "8a6cec95cad0b07b4a83c98f15fedbc0f73f032830309b4ed643e13d0df4b423"
+      ],
+      "trajectory_sha256": [
+        "25fd36e902b6f6b904c5e7d58ba1d899c1d51a707367e7f484fb43fadd4e6a1e",
+        "5a8b95613376312be2361681944766691b3fc58ec1b3300bbd1b72f92b0cd493"
+      ],
+      "active_tokens": 64
+    },
+    {
+      "event": "trainer_actor_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 2,
+      "time_ns": 503341683620,
+      "update": 3
+    },
+    {
+      "event": "rollout_publish_start",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 505118728810,
+      "owner": "ServerAdapter",
+      "update": 3,
+      "use_shm": false,
+      "publication_id": "bf98e58ab4a6fc336b80cc85651d3828"
+    },
+    {
+      "event": "publisher_expected",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 505160129250,
+      "update": 3,
+      "publication_id": "bf98e58ab4a6fc336b80cc85651d3828",
+      "sample": {
+        "name": "model.layers.0.self_attn.o_proj.weight",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          1024,
+          2048
+        ],
+        "sha256": "77becf52aa46b292659381e2cd4c0d2f7f535c43443dd78c3cabc130afe50478"
+      }
+    },
+    {
+      "event": "receiver_apply_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 4,
+      "time_ns": 505771372320,
+      "owner": "vLLMColocateWorkerExtension",
+      "update": 3,
+      "rank": 0,
+      "use_shm": false,
+      "publication_id": "bf98e58ab4a6fc336b80cc85651d3828",
+      "sample": {
+        "name": "model.layers.0.self_attn.o_proj.weight",
+        "dtype": "torch.bfloat16",
+        "shape": [
+          1024,
+          2048
+        ],
+        "sha256": "77becf52aa46b292659381e2cd4c0d2f7f535c43443dd78c3cabc130afe50478"
+      }
+    },
+    {
+      "event": "rollout_publish_returned",
+      "run_id": "0a41386bb255d69d27872feba21c8f059b8984936cb85e262630e2de68a9aabc",
+      "candidate_id": "grpo-qwen3-bf16-tp1",
+      "phase": "resume",
+      "pid": 3,
+      "time_ns": 506233430720,
+      "owner": "ServerAdapter",
+      "update": 3,
+      "use_shm": false,
+      "publication_id": "bf98e58ab4a6fc336b80cc85651d3828"
+    }
+  ]
+}
