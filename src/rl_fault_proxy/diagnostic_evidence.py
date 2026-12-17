@@ -33,6 +33,12 @@ _DIFFUSION_BOUND = "verl-omni-diffusion-lora-a/v2"
 _DIFFUSION_MODE = "diffusion-unmerged-peft-tp1"
 _DIFFUSION_SCOPE = "one BF16 LoRA-A slice in a dense, unmerged, TP=1 adapter"
 _SAMPLE_FIELDS = {"update_id", "module", "shape", "row", "offset", "count"}
+_TP2_ADMISSION_CASES = {
+    "healthy": ("healthy", "healthy_allow"),
+    "stale": ("faulty", "rank1_skipped"),
+    "missing": ("faulty", "rank1_readback_missing"),
+    "repaired": ("faulty", "repaired_allow"),
+}
 _ASYNC_RECOVERY_ADAPTERS = {
     async_recovery.SCHEMA: (async_recovery, "async_recovery",
                             "one resumed update on one data-parallel rank, with only planned recovery samples"),
@@ -682,10 +688,14 @@ def adapter_stream_evidence(receipt_path: Path) -> dict:
     return result
 
 
-def resumed_update_evidence(receipt_path: Path) -> dict:
+def resumed_update_evidence(receipt_path: Path, case: str | None = None) -> dict:
     """Project a saved synchronous or asynchronous recovery receipt."""
     receipt, receipt_sha = load_json_with_sha256(receipt_path)
     schema = receipt.get("schema")
+    if schema == grpo_loss_cohort.TP2_GATE_SCHEMA:
+        return _tp2_admission_evidence(receipt, receipt_sha, case)
+    if case is not None:
+        raise ContractError("resume-update --case applies only to the archived Ascend GRPO TP2 receipt")
     if isinstance(schema, str) and schema in _ASYNC_RECOVERY_ADAPTERS:
         return _async_recovery_evidence(receipt, receipt_sha)
     paired = receipt.get("schema") == "resume-update-pair/v1"
@@ -707,6 +717,42 @@ def resumed_update_evidence(receipt_path: Path) -> dict:
         if paired else "one DP rank and one optimizer minibatch; opaque field aliases, no raw tensors"
     )
     result["resumed_update"] = summary
+    return result
+
+
+def _tp2_admission_evidence(receipt: dict, receipt_sha: str, case: str | None) -> dict:
+    if not isinstance(case, str) or case not in _TP2_ADMISSION_CASES:
+        raise ContractError("select --case healthy, stale, missing, or repaired for the paired Ascend GRPO TP2 receipt")
+    cohort = grpo_loss_cohort.audit_tp2_gate(receipt)
+    attempt, name = _TP2_ADMISSION_CASES[case]
+    arm = receipt["arms"][attempt]
+    gate = next(row for row in arm["stages"] if row["name"] == name)
+    update = arm["capture"]["restored_update"]
+    missing = sorted(int(rank) for rank in arm["expected"].keys() - gate["readbacks"].keys())
+    stale = sorted(int(rank) for rank, digest in gate["readbacks"].items() if digest != arm["expected"][rank])
+    kind = None
+    if stale:
+        status, action, kind = "blocked", "inspect_failed_check", "failed_check"
+        detail = (f"Keep admission closed for update {update}. "
+                  f"Reapply the weights on TP rank {stale[0]} and read back both ranks.")
+    elif missing:
+        status, action, kind = "awaiting_evidence", "collect_stage_evidence", "missing_evidence"
+        detail = (f"Keep admission closed for update {update}. "
+                  f"Collect the active shard digest from TP rank {missing[0]} for this publication.")
+    else:
+        status, action = "worker_observed", "none"
+        detail = f"The recorded update {update} matches both TP ranks and the archived first request and loss cohort."
+    result = _result("ascend_grpo_tp2_admission", {"receipt": receipt_sha}, status, action, detail,
+                     last_verified_stage="first_request_and_loss" if kind is None else None,
+                     boundary={"stage": "worker_readback", "kind": kind} if kind else None)
+    result.update(case=case, evidence_mode="archived_receipt",
+                  scope="one restored synchronous BF16 GRPO update and one sampled projection on two TP ranks",
+                  tp2_admission={"update": update, "publication": gate["publication"], "admitted": gate["admitted"],
+                                 "stale_ranks": stale, "missing_ranks": missing,
+                                 "before_admission": {key: gate[key] for key in
+                                                      ("engine_requests", "generated_tokens", "delivered_tokens")}})
+    if gate["admitted"]:
+        result["tp2_admission"]["loss_cohort"] = cohort
     return result
 
 
@@ -844,6 +890,8 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     adapter_stream.add_argument("receipt", type=Path)
     resumed_update = commands.add_parser("resume-update", help="check saved synchronous or asynchronous first-update evidence")
     resumed_update.add_argument("receipt", type=Path)
+    resumed_update.add_argument("--case", choices=_TP2_ADMISSION_CASES,
+                                help="select an archived Ascend GRPO TP2 admission observation")
 
 
 def diagnose(args: argparse.Namespace) -> dict:
@@ -876,13 +924,23 @@ def diagnose(args: argparse.Namespace) -> dict:
     if args.adapter == "request-adapter-stream":
         return adapter_stream_evidence(args.receipt)
     if args.adapter == "resume-update":
-        return resumed_update_evidence(args.receipt)
+        return resumed_update_evidence(args.receipt, args.case)
     return diffusion_evidence(args.receipt)
 
 
 def render_text(result: dict) -> str:
     lines = [f"Status: {result['check_status']}",
              f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
+    if result["adapter"] == "ascend_grpo_tp2_admission":
+        admission = result["tp2_admission"]
+        lines.insert(0, f"Ascend GRPO TP2 update {admission['update']} ({result['case']})")
+        for ranks, label in ((admission["stale_ranks"], "Stale TP ranks"),
+                             (admission["missing_ranks"], "Missing TP rank readbacks")):
+            if ranks:
+                lines.append(f"{label}: {', '.join(map(str, ranks))}")
+        counts = admission["before_admission"]
+        lines.append(f"Before admission: {counts['generated_tokens']} generated tokens, "
+                     f"{counts['delivered_tokens']} delivered tokens")
     if result["adapter"] == "launcher_update":
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
     if result["adapter"] == "rollout_admission_capture":

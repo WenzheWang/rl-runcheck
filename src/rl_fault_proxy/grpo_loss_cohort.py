@@ -1,6 +1,7 @@
 """Audit a fixed, three-arm native GRPO loss cohort from saved receipts."""
 
 from copy import deepcopy
+import math
 import re
 
 from . import grpo_launcher as launcher
@@ -386,3 +387,148 @@ def audit_tp2_gate(receipt):
         _tp2_require(healthy[field] == arms["faulty"][field], f"Paired TP2 arms disagree on {field}")
     return {"loss_rows": len(healthy["cohort"]), "active_tokens": healthy["active_tokens"],
             "first_request_policy": healthy["first_request_policy"]}
+
+
+TP2_LATE_GATE_SCHEMA = "ascend-grpo-tp2-late/v1"
+
+
+def _ordered_events(*events):
+    return all(type(event) is int and event > 0 for event in events) and list(events) == sorted(set(events))
+
+
+def _check_late_actor(actor, update, replies):
+    object_keys(actor, {"update", "dispatch", "returned", "losses", "active_tokens"}, set(), "actor")
+    _tp2_require(actor["update"] == update + 1 and all(
+        _ordered_events(reply["reply"], actor["dispatch"], actor["returned"]) for reply in replies.values()
+    ), "actor dispatch does not follow the current rollout cohort")
+    _tp2_require(isinstance(actor["losses"], list) and len(actor["losses"]) == 4, "expected four loss rows")
+    consumed = {}
+    workers = set()
+    active_tokens = 0
+    for loss in actor["losses"]:
+        object_keys(loss, {"worker", "event", "active_tokens", "consumed"}, set(), "loss")
+        _tp2_require(isinstance(loss["consumed"], dict) and len(loss["consumed"]) == 1
+                     and _ordered_events(actor["dispatch"], loss["event"], actor["returned"]),
+                     "loss row is outside the actor update")
+        request, trajectory = next(iter(loss["consumed"].items()))
+        _tp2_require(request not in consumed and request in replies
+                     and trajectory == replies[request]["trajectory"],
+                     "actor did not consume each current trajectory exactly once")
+        _tp2_require(type(loss["active_tokens"]) is int
+                     and loss["active_tokens"] == replies[request]["delivered_tokens"],
+                     "actor loss token count differs from the rollout row")
+        consumed[request] = trajectory
+        workers.add(loss["worker"])
+        active_tokens += loss["active_tokens"]
+    _tp2_require(consumed.keys() == replies.keys() and len(workers) == 2
+                 and type(actor["active_tokens"]) is int and actor["active_tokens"] == active_tokens,
+                 "actor loss coverage or denominator differs")
+
+
+def _check_late_requests(row, update):
+    replies = {}
+    ready = row["ready"]
+    object_keys(ready, {"event", "request"}, set(), "publication ready")
+    _tp2_require(isinstance(row["replies"], list) and len(row["replies"]) == 4, "expected four native replies")
+    for reply in row["replies"]:
+        object_keys(reply, {"request", "submit", "enter", "reply", "policy", "publication",
+                            "trajectory", "logprobs", "engine_requests", "generated_tokens",
+                            "delivered_tokens"}, set(), "native reply")
+        request = reply["request"]
+        _tp2_require(isinstance(request, str) and request and request not in replies
+                     and _ordered_events(ready["event"], reply["submit"], reply["enter"], reply["reply"]),
+                     "native request duplicated or entered before release")
+        _tp2_require(reply["publication"] == row["publication"] and reply["policy"] == update
+                     and reply["engine_requests"] == 1
+                     and all(type(reply[key]) is int and reply[key] == 32
+                             for key in ("generated_tokens", "delivered_tokens", "logprobs"))
+                     and isinstance(reply["trajectory"], str) and reply["trajectory"],
+                     "native reply lacks current policy, token or logprob evidence")
+        replies[request] = reply
+    first = min(replies.values(), key=lambda item: item["submit"])
+    first_entry = min(replies.values(), key=lambda item: item["enter"])
+    _tp2_require(first["request"] == first_entry["request"] == ready["request"],
+                 "original request did not resume first")
+    _check_late_actor(row["actor"], update, replies)
+    return first
+
+
+def _check_late_gates(row, prior_rank_one, start):
+    update = row["update"]
+    loaded = row["loaded"]
+    gates = row["gates"]
+    _tp2_require(isinstance(gates, list) and len(gates) == (2 if prior_rank_one else 1),
+                 "incorrect admission sequence")
+    last = start
+    for gate in gates:
+        object_keys(gate, {"event", "request", "publication", "readbacks", "admitted", "foreign_ranks",
+                           "engine_requests", "generated_tokens", "delivered_tokens"}, set(), "admission")
+        _tp2_require(_ordered_events(last, gate["event"], row["ready"]["event"])
+                     and gate["publication"] == row["publication"], "admission crosses event order or publication")
+        _tp2_require(all(type(gate[key]) is int and gate[key] == 0
+                         for key in ("engine_requests", "generated_tokens", "delivered_tokens")),
+                     "observed engine entry, generation or delivery before release")
+        _tp2_require(gate["request"] == row["ready"]["request"], "admission changed the original request")
+        last = gate["event"]
+    final = gates[-1]
+    _tp2_require(final["admitted"] is True and final["foreign_ranks"] == [] and final["readbacks"] == loaded,
+                 f"update {update}: release requires fresh readback from both ranks")
+    if prior_rank_one:
+        denied = gates[0]
+        _tp2_require(denied["admitted"] is False and denied["foreign_ranks"] == [1]
+                     and denied["readbacks"] == {"0": loaded["0"], "1": prior_rank_one},
+                     "rejection must identify the actual prior-update rank 1 receipt")
+
+
+def audit_tp2_late_gate(receipt):
+    """Verify archived native TP2 admissions across the three captured GRPO updates."""
+    object_keys(receipt, {"schema", "gate_boundary", "engine_entry_event", "updates"}, set(), "TP2 late receipt")
+    _tp2_require(receipt["gate_boundary"] == "caller_before_vllm_generate_admitted"
+                 and receipt["engine_entry_event"] == "tp2_engine_entered",
+                 "unexpected native engine entry boundary")
+    _tp2_require(receipt["schema"] == TP2_LATE_GATE_SCHEMA and isinstance(receipt["updates"], list)
+                 and len(receipt["updates"]) == 3, "expected the archived three-update TP2 sequence")
+    ranks = {"0", "1"}
+    previous = None
+    publications = set()
+    results = []
+    for update, row in enumerate(receipt["updates"], 1):
+        object_keys(row, {"update", "publication", "publisher_returns", "expected_shards", "loaded",
+                          "loaded_events", "gates", "ready", "replies", "actor", "gate_ms"}, set(), "update")
+        publication = row["publication"]
+        _tp2_require(row["update"] == update and isinstance(publication, str) and publication
+                     and publication not in publications, "missing or repeated update publication")
+        publications.add(publication)
+        loaded = row["loaded"]
+        expected = row["expected_shards"]
+        loaded_events = row["loaded_events"]
+        returns = row["publisher_returns"]
+        for mapping in (loaded, expected, loaded_events):
+            object_keys(mapping, ranks, set(), "TP2 rank map")
+        workers = set()
+        for rank in sorted(ranks):
+            tracked = loaded[rank]
+            object_keys(tracked, {"update", "publication", "worker", "shard"}, set(), "active shard")
+            _tp2_require(tracked["update"] == update and tracked["publication"] == publication
+                         and tracked["shard"] == expected[rank] and isinstance(tracked["worker"], str)
+                         and tracked["worker"], "active shard differs from publisher expectation")
+            workers.add(tracked["worker"])
+        _tp2_require(isinstance(returns, dict) and len(returns) == len(workers) == 2
+                     and not workers.intersection(returns)
+                     and all(type(event) is int and event > 0 for event in (*returns.values(), *loaded_events.values())),
+                     "missing independent publisher or worker event")
+        start = max(*returns.values(), *loaded_events.values())
+        if previous:
+            _tp2_require(_ordered_events(previous["actor"]["returned"], min(loaded_events.values())),
+                         "update is out of sequence")
+        _check_late_gates(row, previous["loaded"]["1"] if update == 3 else None, start)
+        first = _check_late_requests(row, update)
+        _tp2_require(type(row["gate_ms"]) in (int, float) and 0 < row["gate_ms"] < math.inf,
+                     "invalid measured gate duration")
+        results.append({"update": update, "first_request": first["request"], "policy": first["policy"],
+                        "pre_admission_generated_tokens": row["gates"][0]["generated_tokens"],
+                        "pre_admission_delivered_tokens": row["gates"][0]["delivered_tokens"],
+                        "rejected_ranks": row["gates"][0]["foreign_ranks"], "gate_ms": row["gate_ms"],
+                        "first_request_logprobs": first["logprobs"], "loss_tokens": row["actor"]["active_tokens"]})
+        previous = row
+    return results

@@ -118,7 +118,17 @@ The `resume-update-launcher/v1` receipt follows one synchronous Ascend TP1 GRPO 
 
 The `resume-update-loss-cohort/v1` receipt compares three native synchronous Ascend TP1 GRPO update-2 arms. The worker loss consumed the same four input rows and 128 active tokens in each arm. Before release, the healthy arm records four sampled rank-0 readbacks, the controlled old-weight arm records a stale projection and its restoration, and the missing-readback arm contains three readbacks. The offline replay checks the loss fingerprints and verifies that restoration matched the publisher before request release. [Native loss cohort case](../examples/ascend-grpo-loss-cohort/README.md)
 
-The [TP2 GRPO admission receipt](../examples/ascend-grpo-loss-cohort/README.md#tp2-admission-before-native-generation) follows the same checkpoint and four actual loss inputs across healthy and repaired arms. The publisher supplies independent expected shards and both workers report their active projection bytes. The caller holds generation when one rank is stale or its readback is missing. A fresh two-rank match releases the first request and binds its policy and logprobs to the repaired cohort.
+The [TP2 GRPO admission archive](../examples/ascend-grpo-loss-cohort/README.md#tp2-admission-before-native-generation) follows the same checkpoint and four actual loss inputs across healthy and repaired arms. The publisher supplies independent expected shards and both workers report their active projection bytes. The caller owns live admission and holds generation when one rank is stale or its readback is missing. A fresh two-rank match releases the first request and binds its policy and logprobs to the repaired cohort.
+
+`rl-runcheck diagnose --exit-policy ci resume-update examples/ascend-grpo-loss-cohort/tp2-admission.json --case CASE` reads the paired archive offline. `CASE` is required only for this TP2 archive and accepts `healthy`, `stale`, `missing`, or `repaired`. The CI exit codes are 0, 10, 20, and 0 in that order. The normal exit policy returns 0 for verdicts. A malformed archive returns 2. The report identifies update 1 and TP rank 1 in the stale and missing cases. It preserves counts before admission and recommends the next operator action. The experiment covers one controlled restore and one sampled projection.
+
+A [three-update TP2 archive](../examples/ascend-grpo-loss-cohort/README.md#three-consecutive-updates-and-a-delayed-readback)
+follows two healthy publications and a controlled replay of rank 1's previous readback
+after both ranks loaded the third publication. The caller held the same request before
+engine entry with zero generated and zero delivered tokens. Both ranks were read again,
+then the same request resumed under the third policy. The offline regression ties the
+reply and logprob count to exactly-once consumption of the four current trajectories.
+The installed-wheel check records the hash of this fixture alongside the paired archive.
 
 ### Reviewed diagnostic selection
 

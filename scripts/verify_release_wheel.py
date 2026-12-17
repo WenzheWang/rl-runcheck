@@ -33,6 +33,8 @@ QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate/receipt.json"
 ASCEND_GRPO_LAUNCHER = ROOT / "examples/ascend-grpo-launcher/receipt.json"
 ASCEND_GRPO_LOSS_COHORT = ROOT / "examples/ascend-grpo-loss-cohort/receipt.json"
+ASCEND_GRPO_TP2_ADMISSION = ASCEND_GRPO_LOSS_COHORT.with_name("tp2-admission.json")
+ASCEND_GRPO_TP2_LATE_ADMISSION = ASCEND_GRPO_LOSS_COHORT.with_name("tp2-late-admission.json")
 A800_RESUME = ROOT / "examples/a800-resume-update"
 A800_DP2_COUNTS = {"grpo": {"actor": {"0": 3756, "1": 3440}},
                    "ppo": {role: {"0": 2262, "1": 2280} for role in ("actor", "critic")}}
@@ -709,15 +711,16 @@ def main() -> None:
             summary["isolation"] = json.loads(isolation.stdout)
 
             tp2_tests = ROOT / "tests/test_grpo_loss_cohort.py"
-            tp2_fixture = ASCEND_GRPO_LOSS_COHORT.with_name("tp2-admission.json")
-            tp2 = _run([venv_python, "-I", tp2_tests, "TP2GateTests", "-v"], cwd=work, env=child_env)
+            tp2 = _run([venv_python, "-I", tp2_tests, "TP2GateTests", "TP2LateGateTests", "-v"], cwd=work, env=child_env)
             (logs / "ascend-grpo-tp2.stdout.txt").write_text(tp2.stdout, encoding="utf-8")
             (logs / "ascend-grpo-tp2.stderr.txt").write_text(tp2.stderr, encoding="utf-8")
             count = re.search(r"^Ran ([1-9]\d*) tests? in ", tp2.stderr, re.MULTILINE)
             if tp2.returncode != 0 or count is None or not tp2.stderr.rstrip().endswith("\nOK"):
                 raise RuntimeError("installed Ascend GRPO TP2 replay did not pass without skips")
             summary["ascend_grpo_tp2_replay"] = {
-                "tests": int(count.group(1)), "fixture_sha256": _sha256(tp2_fixture),
+                "tests": int(count.group(1)),
+                "fixture_sha256": _sha256(ASCEND_GRPO_TP2_ADMISSION),
+                "late_fixture_sha256": _sha256(ASCEND_GRPO_TP2_LATE_ADMISSION),
             }
 
             for label, executable in (("runcheck", runcheck), ("historical_alias", historical)):
@@ -844,6 +847,14 @@ def main() -> None:
             cases += _qwen_tp2_hccl_cases(work)
             cases += _ascend_optimizer_gate_cases(work)
             cases += _resume_update_cases(work)
+            cases += [
+                (f"resume_grpo_tp2_{case}", ["resume-update", ASCEND_GRPO_TP2_ADMISSION, "--case", case],
+                 case, True, code, status, "worker_readback" if code else None)
+                for case, code, status in (
+                    ("healthy", 0, "worker_observed"), ("stale", 10, "blocked"),
+                    ("missing", 20, "awaiting_evidence"), ("repaired", 0, "worker_observed"),
+                )
+            ]
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -884,6 +895,14 @@ def main() -> None:
                         f"{name}: observed exit/status/boundary {(result.returncode, status, boundary)!r}, "
                         f"expected {(expected_exit, expected_status, expected_boundary)!r}"
                     )
+                if name.startswith("resume_grpo_tp2_"):
+                    admission = report["tp2_admission"]
+                    if (report["case"], admission["update"], admission["stale_ranks"], admission["missing_ranks"]) != (
+                            case, 1, [1] if case == "stale" else [], [1] if case == "missing" else []):
+                        raise RuntimeError(f"{name}: incorrect TP2 case, update or affected rank")
+                    if admission["before_admission"] != {
+                            "engine_requests": 0, "generated_tokens": 0, "delivered_tokens": 0}:
+                        raise RuntimeError(f"{name}: archived admission counters disagree")
                 if name == "resume_late_fault":
                     loss = report["late_recovery"]["stages"]["worker_loss"]
                     if (loss["denominator_status"] != "verified"
