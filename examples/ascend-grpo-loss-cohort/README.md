@@ -59,3 +59,52 @@ The raw device trace ties the actor export to the two expected shards. It also m
 native replies to the trajectories consumed by the actor by request ID. The public fixture
 replays the resulting bindings with pseudonymous event and process identifiers. The experiment
 probes one projection and the first restored update. The launcher owns the live gate.
+
+## Offline TP2 archive diagnosis
+
+The paired TP2 archive requires a case selection. This selection applies only to
+`tp2-admission.json`. Existing TP1 resume diagnosis keeps its current command and behavior.
+
+```bash
+rl-runcheck diagnose --exit-policy ci resume-update examples/ascend-grpo-loss-cohort/tp2-admission.json --case healthy
+rl-runcheck diagnose --exit-policy ci resume-update examples/ascend-grpo-loss-cohort/tp2-admission.json --case stale
+rl-runcheck diagnose --exit-policy ci resume-update examples/ascend-grpo-loss-cohort/tp2-admission.json --case missing
+rl-runcheck diagnose --exit-policy ci resume-update examples/ascend-grpo-loss-cohort/tp2-admission.json --case repaired
+```
+
+The `healthy` and `repaired` cases return exit 0. The `stale` case returns exit 10 and the
+`missing` case returns exit 20. Under the normal exit policy, verdicts return exit 0. A malformed
+archive returns exit 2 under either policy.
+
+Each report identifies update 1. The `stale` and `missing` reports identify affected TP rank 1,
+show the counts before admission, and recommend the next operator action. RunCheck diagnoses the
+saved stages offline. The launcher owns live admission. This archive covers one controlled
+restore and one sampled BF16 projection.
+
+## Three consecutive updates and a delayed readback
+
+The [three-update receipt](tp2-late-admission.json) comes from a separate BF16 GRPO run
+with TP2 on two Ascend 950DTs. Updates 1 and 2 passed on their first two-rank readback.
+At update 3, both ranks had already loaded the current shards when the harness replayed
+the actual update-2 readback from rank 1. The launcher rejected that older publication
+before the request entered vLLM `_generate_admitted`. While held, the request had zero
+native engine entries, zero generated tokens, and zero delivered tokens. A fresh readback from both ranks matched
+the update-3 publication. The same request resumed first under policy 3 and returned 32
+tokens with 32 logprobs. Each of the three updates produced four rollout rows that the
+next actor step consumed once, totaling 128 active loss tokens per step.
+
+The observed admission time was 3.65 ms and 3.12 ms for the two healthy updates and
+5.22 ms for the update that required two readbacks. Those measurements cover the
+launcher gate in one run on a sampled BF16 projection. The previous receipt was
+replayed under controlled conditions. The archive uses fixture-local identifiers and
+event order, while retaining the measured counts and gate times.
+
+The checks run against the archived receipt from the checkout or source distribution.
+The offline wheel check imports RunCheck from an isolated installation. Both checks reject an accepted old
+receipt, a missing or stale rank after reread, early engine entry, nonzero blocked counters,
+a substituted request, a stale policy, incomplete logprobs, and duplicate loss consumption.
+From a source checkout with the wheel installed, run the sequence test with:
+
+```sh
+python tests/test_grpo_loss_cohort.py TP2LateGateTests -v
+```

@@ -1,0 +1,498 @@
+{
+  "schema": "ascend-grpo-tp2-late/v1",
+  "gate_boundary": "caller_before_vllm_generate_admitted",
+  "engine_entry_event": "tp2_engine_entered",
+  "updates": [
+    {
+      "update": 1,
+      "publication": "publication1",
+      "publisher_returns": {
+        "process2": 29,
+        "process1": 30
+      },
+      "expected_shards": {
+        "0": "shard1",
+        "1": "shard2"
+      },
+      "loaded": {
+        "0": {
+          "update": 1,
+          "publication": "publication1",
+          "worker": "process3",
+          "shard": "shard1"
+        },
+        "1": {
+          "update": 1,
+          "publication": "publication1",
+          "worker": "process4",
+          "shard": "shard2"
+        }
+      },
+      "loaded_events": {
+        "1": 27,
+        "0": 28
+      },
+      "gates": [
+        {
+          "event": 40,
+          "request": "request1",
+          "publication": "publication1",
+          "readbacks": {
+            "0": {
+              "update": 1,
+              "publication": "publication1",
+              "worker": "process3",
+              "shard": "shard1"
+            },
+            "1": {
+              "update": 1,
+              "publication": "publication1",
+              "worker": "process4",
+              "shard": "shard2"
+            }
+          },
+          "foreign_ranks": [],
+          "admitted": true,
+          "engine_requests": 0,
+          "generated_tokens": 0,
+          "delivered_tokens": 0
+        }
+      ],
+      "ready": {
+        "event": 41,
+        "request": "request1"
+      },
+      "replies": [
+        {
+          "request": "request1",
+          "submit": 42,
+          "enter": 43,
+          "reply": 44,
+          "policy": 1,
+          "publication": "publication1",
+          "trajectory": "trajectory1",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request2",
+          "submit": 45,
+          "enter": 46,
+          "reply": 47,
+          "policy": 1,
+          "publication": "publication1",
+          "trajectory": "trajectory2",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request3",
+          "submit": 48,
+          "enter": 49,
+          "reply": 50,
+          "policy": 1,
+          "publication": "publication1",
+          "trajectory": "trajectory3",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request4",
+          "submit": 51,
+          "enter": 52,
+          "reply": 53,
+          "policy": 1,
+          "publication": "publication1",
+          "trajectory": "trajectory4",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        }
+      ],
+      "actor": {
+        "update": 2,
+        "dispatch": 54,
+        "returned": 59,
+        "losses": [
+          {
+            "worker": "process1",
+            "event": 55,
+            "active_tokens": 32,
+            "consumed": {
+              "request1": "trajectory1"
+            }
+          },
+          {
+            "worker": "process2",
+            "event": 56,
+            "active_tokens": 32,
+            "consumed": {
+              "request2": "trajectory2"
+            }
+          },
+          {
+            "worker": "process2",
+            "event": 57,
+            "active_tokens": 32,
+            "consumed": {
+              "request3": "trajectory3"
+            }
+          },
+          {
+            "worker": "process1",
+            "event": 58,
+            "active_tokens": 32,
+            "consumed": {
+              "request4": "trajectory4"
+            }
+          }
+        ],
+        "active_tokens": 128
+      },
+      "gate_ms": 3.65309
+    },
+    {
+      "update": 2,
+      "publication": "publication2",
+      "publisher_returns": {
+        "process1": 66,
+        "process2": 67
+      },
+      "expected_shards": {
+        "0": "shard3",
+        "1": "shard4"
+      },
+      "loaded": {
+        "0": {
+          "update": 2,
+          "publication": "publication2",
+          "worker": "process3",
+          "shard": "shard3"
+        },
+        "1": {
+          "update": 2,
+          "publication": "publication2",
+          "worker": "process4",
+          "shard": "shard4"
+        }
+      },
+      "loaded_events": {
+        "0": 64,
+        "1": 65
+      },
+      "gates": [
+        {
+          "event": 68,
+          "request": "request5",
+          "publication": "publication2",
+          "readbacks": {
+            "0": {
+              "update": 2,
+              "publication": "publication2",
+              "worker": "process3",
+              "shard": "shard3"
+            },
+            "1": {
+              "update": 2,
+              "publication": "publication2",
+              "worker": "process4",
+              "shard": "shard4"
+            }
+          },
+          "foreign_ranks": [],
+          "admitted": true,
+          "engine_requests": 0,
+          "generated_tokens": 0,
+          "delivered_tokens": 0
+        }
+      ],
+      "ready": {
+        "event": 69,
+        "request": "request5"
+      },
+      "replies": [
+        {
+          "request": "request5",
+          "submit": 70,
+          "enter": 71,
+          "reply": 78,
+          "policy": 2,
+          "publication": "publication2",
+          "trajectory": "trajectory5",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request6",
+          "submit": 72,
+          "enter": 73,
+          "reply": 79,
+          "policy": 2,
+          "publication": "publication2",
+          "trajectory": "trajectory6",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request7",
+          "submit": 74,
+          "enter": 75,
+          "reply": 80,
+          "policy": 2,
+          "publication": "publication2",
+          "trajectory": "trajectory7",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request8",
+          "submit": 76,
+          "enter": 77,
+          "reply": 81,
+          "policy": 2,
+          "publication": "publication2",
+          "trajectory": "trajectory8",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        }
+      ],
+      "actor": {
+        "update": 3,
+        "dispatch": 82,
+        "returned": 87,
+        "losses": [
+          {
+            "worker": "process2",
+            "event": 83,
+            "active_tokens": 32,
+            "consumed": {
+              "request6": "trajectory6"
+            }
+          },
+          {
+            "worker": "process1",
+            "event": 84,
+            "active_tokens": 32,
+            "consumed": {
+              "request5": "trajectory5"
+            }
+          },
+          {
+            "worker": "process2",
+            "event": 85,
+            "active_tokens": 32,
+            "consumed": {
+              "request7": "trajectory7"
+            }
+          },
+          {
+            "worker": "process1",
+            "event": 86,
+            "active_tokens": 32,
+            "consumed": {
+              "request8": "trajectory8"
+            }
+          }
+        ],
+        "active_tokens": 128
+      },
+      "gate_ms": 3.12109
+    },
+    {
+      "update": 3,
+      "publication": "publication3",
+      "publisher_returns": {
+        "process2": 94,
+        "process1": 95
+      },
+      "expected_shards": {
+        "0": "shard5",
+        "1": "shard6"
+      },
+      "loaded": {
+        "0": {
+          "update": 3,
+          "publication": "publication3",
+          "worker": "process3",
+          "shard": "shard5"
+        },
+        "1": {
+          "update": 3,
+          "publication": "publication3",
+          "worker": "process4",
+          "shard": "shard6"
+        }
+      },
+      "loaded_events": {
+        "0": 92,
+        "1": 93
+      },
+      "gates": [
+        {
+          "event": 96,
+          "request": "request9",
+          "publication": "publication3",
+          "readbacks": {
+            "0": {
+              "update": 3,
+              "publication": "publication3",
+              "worker": "process3",
+              "shard": "shard5"
+            },
+            "1": {
+              "update": 2,
+              "publication": "publication2",
+              "worker": "process4",
+              "shard": "shard4"
+            }
+          },
+          "foreign_ranks": [
+            1
+          ],
+          "admitted": false,
+          "engine_requests": 0,
+          "generated_tokens": 0,
+          "delivered_tokens": 0
+        },
+        {
+          "event": 98,
+          "request": "request9",
+          "publication": "publication3",
+          "readbacks": {
+            "0": {
+              "update": 3,
+              "publication": "publication3",
+              "worker": "process3",
+              "shard": "shard5"
+            },
+            "1": {
+              "update": 3,
+              "publication": "publication3",
+              "worker": "process4",
+              "shard": "shard6"
+            }
+          },
+          "foreign_ranks": [],
+          "admitted": true,
+          "engine_requests": 0,
+          "generated_tokens": 0,
+          "delivered_tokens": 0
+        }
+      ],
+      "ready": {
+        "event": 99,
+        "request": "request9"
+      },
+      "replies": [
+        {
+          "request": "request9",
+          "submit": 100,
+          "enter": 101,
+          "reply": 108,
+          "policy": 3,
+          "publication": "publication3",
+          "trajectory": "trajectory9",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request10",
+          "submit": 102,
+          "enter": 103,
+          "reply": 109,
+          "policy": 3,
+          "publication": "publication3",
+          "trajectory": "trajectory10",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request11",
+          "submit": 104,
+          "enter": 105,
+          "reply": 110,
+          "policy": 3,
+          "publication": "publication3",
+          "trajectory": "trajectory11",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        },
+        {
+          "request": "request12",
+          "submit": 106,
+          "enter": 107,
+          "reply": 111,
+          "policy": 3,
+          "publication": "publication3",
+          "trajectory": "trajectory12",
+          "logprobs": 32,
+          "engine_requests": 1,
+          "generated_tokens": 32,
+          "delivered_tokens": 32
+        }
+      ],
+      "actor": {
+        "update": 4,
+        "dispatch": 112,
+        "returned": 117,
+        "losses": [
+          {
+            "worker": "process1",
+            "event": 113,
+            "active_tokens": 32,
+            "consumed": {
+              "request9": "trajectory9"
+            }
+          },
+          {
+            "worker": "process2",
+            "event": 114,
+            "active_tokens": 32,
+            "consumed": {
+              "request10": "trajectory10"
+            }
+          },
+          {
+            "worker": "process2",
+            "event": 115,
+            "active_tokens": 32,
+            "consumed": {
+              "request11": "trajectory11"
+            }
+          },
+          {
+            "worker": "process1",
+            "event": 116,
+            "active_tokens": 32,
+            "consumed": {
+              "request12": "trajectory12"
+            }
+          }
+        ],
+        "active_tokens": 128
+      },
+      "gate_ms": 5.22137
+    }
+  ]
+}

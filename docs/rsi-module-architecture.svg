@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="1042" viewBox="0 0 960 1042" lang="en" role="img" aria-labelledby="title desc">
 <title id="title">RL RunCheck diagnostic record and separately gated probe review</title>
-<desc id="desc">Saved launcher, rollout weight, derived state, text worker and diffusion LoRA observations feed one read-only diagnostic record. The trainer resume check links the restored checkpoint, sampled policy, actual worker loss inputs and optimizer step. A separate late-recovery receipt checks retired trajectory IDs and response-mask digests across two adjacent updates, alongside the observed denominator. An owned abort receipt ties a pause error and transport submission to the scheduler terminal and recovered update. An engine abort receipt checks the terminal token count and the first request after engine resume. The synchronous TP2 GRPO experiment checks both active shards before the caller releases the first request and compares the restored loss cohort. The rollout check compares weights per rank and first-request version spans at engine scope. The KDA component check compares rank-local source weights and packed buffers against a cold load, with fixed-input engine output as corroboration. The record gives the last verified stage, first failed check or evidence gap, and a next check. In a separate optional probe workflow, the caller collects fresh worker and per-token receipts and records a paired comparison in SQLite. The reviewed selector uses that result and the current operator decision. The async adapter check binds old and new request token positions and logprobs to the active GPU slot and weight version. Independent evaluators hold test cases and the caller owns device execution.</desc>
+<desc id="desc">Saved launcher, rollout weight, derived state, text worker and diffusion LoRA observations feed one read-only diagnostic record. The trainer resume check links the restored checkpoint, sampled policy, actual worker loss inputs and optimizer step. A separate late-recovery receipt checks retired trajectory IDs and response-mask digests across two adjacent updates, alongside the observed denominator. An owned abort receipt ties a pause error and transport submission to the scheduler terminal and recovered update. An engine abort receipt checks the terminal token count and the first request after engine resume. The archived TP2 GRPO stage records let offline diagnosis report update 1, rank 1 stale or missing evidence, pre-admission counts and a read-only next action. A separate three-update archive checks a prior rank readback being held with zero generated and delivered tokens, then both current ranks being read again and the same request resuming. The caller owns live admission. The rollout check compares weights per rank and first-request version spans at engine scope. The KDA component check compares rank-local source weights and packed buffers against a cold load, with fixed-input engine output as corroboration. The record gives the last verified stage, first failed check or evidence gap, and a next check. In a separate optional probe workflow, the caller collects fresh worker and per-token receipts and records a paired comparison in SQLite. The reviewed selector uses that result and the current operator decision. The async adapter check binds old and new request token positions and logprobs to the active GPU slot and weight version. Independent evaluators hold test cases and the caller owns device execution.</desc>
 <defs><style>
 text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3a}.title{font-size:28px;font-weight:750}.sub{font-size:15px;fill:#49616e}.lane{font-size:13px;font-weight:750;letter-spacing:1px;fill:#346276}.head{font-size:18px;font-weight:740}.body{font-size:14px;fill:#435b68}.mini{font-size:13px;fill:#435b68}.em{font-size:14px;font-weight:680;fill:#245365}.outer{fill:#f1f8fa;stroke:#bdd3da;stroke-width:1.5}.optional{fill:#f6f8fa;stroke:#c5d3d9;stroke-width:1.5}.card{fill:#fff;stroke:#b8cad1;stroke-width:1.3}.record{fill:#e7f4f5;stroke:#79abb5;stroke-width:1.5}.external{fill:#fff8ee;stroke:#d8b98d;stroke-width:1.5}.flow{fill:none;stroke:#47798b;stroke-width:2}
 </style></defs>
@@ -21,7 +21,7 @@ text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3
 <text x="46" y="448" class="em">Owned abort · pause error → abort submission → scheduler terminal → recovered update</text>
 <text x="46" y="474" class="em">GRPO launcher TP1 · restore → sampled readbacks → first reply → actual loss inputs</text>
 <g id="grpo-tp2-admission">
-<text x="46" y="513" class="lane">GRPO TP2 · RESTORE ONE CHECKPOINT ON TWO 950DT DEVICES</text>
+<text x="46" y="513" class="lane">TP2 GRPO · ARCHIVED DIAGNOSIS AND SEQUENCE REPLAY</text>
 <rect x="46" y="544" width="190" height="64" rx="8" class="card"/>
 <text x="60" y="569" class="body">Actor exporter</text><text x="60" y="591" class="mini">Expected BF16 shards</text>
 <path d="M236 576 H250 V552 H272 M250 576 V600 H272" class="flow"/>
@@ -32,14 +32,15 @@ text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3
 <path d="M425 552 H444 V576 H460 M425 600 H444 V576" class="flow"/>
 <path d="M459 572 L467 576 L459 580 Z" fill="#47798b"/>
 <rect x="467" y="544" width="169" height="64" rx="8" class="record"/>
-<text x="481" y="569" class="body">Admission gate</text><text x="481" y="591" class="mini">Both digests match</text>
+<text x="481" y="569" class="body">Offline diagnosis</text><text x="481" y="591" class="mini">Read archived stages</text>
 <path d="M636 576 H665" class="flow"/><path d="M665 572 L673 576 L665 580 Z" fill="#47798b"/>
 <rect x="673" y="544" width="241" height="64" rx="8" class="card"/>
 <text x="687" y="569" class="body">First reply and four loss inputs</text>
 <text x="687" y="591" class="mini">Policy, logprobs and input digests</text>
-<path d="M552 608 V628" class="flow"/><path d="M548 627 L552 635 L556 627 Z" fill="#47798b"/>
-<rect x="405" y="636" width="509" height="31" rx="7" class="external"/>
-<text x="419" y="656" class="mini">Stale or missing → block generation → repair → verify both ranks</text>
+<path d="M552 608 V622" class="flow"/><path d="M548 621 L552 629 L556 621 Z" fill="#47798b"/>
+<rect x="405" y="630" width="509" height="45" rx="7" class="external"/>
+<text x="419" y="650" class="mini">Old receipt held · 0 engine entries, 0 tokens generated or delivered</text>
+<text x="419" y="669" class="mini">Read both ranks again → resume the same request</text>
 </g></g>
 <g id="optional-text-probe" transform="translate(0 342)"><rect x="28" y="362" width="904" height="239" rx="13" class="optional"/><text x="46" y="390" class="lane">OPTIONAL · SUPPORTED TEXT SCORING PROBE</text>
 <rect x="46" y="408" width="254" height="126" rx="10" class="card"/><text x="62" y="435" class="head">Exact-scope preflight</text><text x="62" y="461" class="body">Read settled history only</text><text x="62" y="485" class="body">Return eligible matched or</text><text x="62" y="508" class="body">stock first probe</text>
