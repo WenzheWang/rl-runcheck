@@ -10,6 +10,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -706,6 +707,18 @@ def main() -> None:
             if isolation.returncode != 0:
                 raise RuntimeError(f"installed-package isolation check exited {isolation.returncode}: {isolation.stderr.strip()}")
             summary["isolation"] = json.loads(isolation.stdout)
+
+            tp2_tests = ROOT / "tests/test_grpo_loss_cohort.py"
+            tp2_fixture = ASCEND_GRPO_LOSS_COHORT.with_name("tp2-admission.json")
+            tp2 = _run([venv_python, "-I", tp2_tests, "TP2GateTests", "-v"], cwd=work, env=child_env)
+            (logs / "ascend-grpo-tp2.stdout.txt").write_text(tp2.stdout, encoding="utf-8")
+            (logs / "ascend-grpo-tp2.stderr.txt").write_text(tp2.stderr, encoding="utf-8")
+            count = re.search(r"^Ran ([1-9]\d*) tests? in ", tp2.stderr, re.MULTILINE)
+            if tp2.returncode != 0 or count is None or not tp2.stderr.rstrip().endswith("\nOK"):
+                raise RuntimeError("installed Ascend GRPO TP2 replay did not pass without skips")
+            summary["ascend_grpo_tp2_replay"] = {
+                "tests": int(count.group(1)), "fixture_sha256": _sha256(tp2_fixture),
+            }
 
             for label, executable in (("runcheck", runcheck), ("historical_alias", historical)):
                 help_result = _run([executable, "--help"], cwd=work, env=child_env)
