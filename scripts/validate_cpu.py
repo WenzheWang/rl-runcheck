@@ -71,7 +71,7 @@ def source_identity():
                                                           "check_tp2.py", "tp2-native.json")),
                     *(ASCEND_OPTIMIZER_GATE / name for name in ("README.md", "receipt.json")),
                     *(ASCEND_GRPO_LAUNCHER / name for name in ("README.md", "receipt.json")),
-                    *(ASCEND_GRPO_LOSS_COHORT / name for name in ("README.md", "receipt.json")),
+                    *(ASCEND_GRPO_LOSS_COHORT / name for name in ("README.md", "receipt.json", "tp2-admission.json")),
                     *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.svg"),
                     *ROOT.glob(".github/**/*.yml"), *ROOT.glob(".github/**/*.md"), *ROOT.glob(".gitignore"),
                     *ROOT.glob("scripts/**/*.py"), ROOT / "pyproject.toml", ROOT / "README.md",

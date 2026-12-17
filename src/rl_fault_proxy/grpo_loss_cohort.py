@@ -4,7 +4,7 @@ from copy import deepcopy
 import re
 
 from . import grpo_launcher as launcher
-from .contracts import ContractError, nonempty, object_keys
+from .contracts import ContractError, nonempty, number, object_keys
 
 SCHEMA = "resume-update-loss-cohort/v1"
 ARMS = ("healthy", "old_weight", "missing_readback")
@@ -250,3 +250,139 @@ def audit(receipt):
         summary["stages"][exc.stage] = {"status": exc.kind, "reason": exc.detail}
         return exc.stage, exc.kind, exc.detail, summary
     return None, None, "The fixed loss cohort replay is consistent.", summary
+
+
+TP2_GATE_SCHEMA = "ascend-grpo-tp2-admission/v1"
+TP2_GATE_STAGES = {
+    "healthy": (("healthy_allow", set(), set(), True),),
+    "faulty": (
+        ("rank1_skipped", {"1"}, set(), False),
+        ("rank1_readback_missing", set(), {"1"}, False),
+        ("repaired_allow", set(), set(), True),
+    ),
+}
+
+
+def _tp2_require(condition, detail):
+    if not condition:
+        raise ContractError(detail)
+
+
+def _tp2_digest(value):
+    return isinstance(value, str) and bool(HEX.fullmatch(value))
+
+
+def _check_tp2_stages(arm, stages, expected):
+    ranks = {"0", "1"}
+    requirements = TP2_GATE_STAGES[arm]
+    _tp2_require(isinstance(stages, list) and len(stages) == len(requirements),
+                 f"{arm}: admission evidence is incomplete")
+    publications = []
+    for observed, (name, stale, missing, admitted) in zip(stages, requirements, strict=True):
+        fields = {"name", "publication", "readbacks", "admitted", "engine_requests",
+                  "generated_tokens", "delivered_tokens"}
+        object_keys(observed, fields, set(), name)
+        _tp2_require(observed["name"] == name, f"{arm}: incorrect gate sequence")
+        publication = observed["publication"]
+        _tp2_require(_tp2_digest(publication), f"{name}: missing publication identity")
+        publications.append(publication)
+        readbacks = observed["readbacks"]
+        _tp2_require(isinstance(readbacks, dict) and set(readbacks) == ranks - missing,
+                     f"{name}: incorrect rank readback coverage")
+        _tp2_require(all(_tp2_digest(value) for value in readbacks.values()),
+                     f"{name}: invalid shard digest")
+        _tp2_require({rank for rank, digest in readbacks.items() if digest != expected[rank]} == stale,
+                     f"{name}: incorrect active shard")
+        _tp2_require(observed["admitted"] is admitted, f"{name}: incorrect admission decision")
+        _tp2_require(all(type(observed[key]) is int and observed[key] == 0
+                        for key in ("engine_requests", "generated_tokens", "delivered_tokens")),
+                     f"{name}: observed native generation or delivery before release")
+    _tp2_require(len(set(publications)) == 1, f"{arm}: admission crosses publications")
+    return publications[0]
+
+
+def _check_tp2_cohort(arm, row, restored_update):
+    inputs = row["cohort"]
+    _tp2_require(isinstance(inputs, list) and len(inputs) == 4, f"{arm}: expected four actual loss inputs")
+    hashes = {"trajectory_sha256", "logprob_sha256", "loss_input_sha256"}
+    total = 0
+    for slot, sample in enumerate(inputs):
+        object_keys(sample, hashes | {"slot", "tokens"}, set(), f"{arm}.cohort[{slot}]")
+        _tp2_require(type(sample["slot"]) is int and sample["slot"] == slot
+                     and type(sample["tokens"]) is int and sample["tokens"] > 0
+                     and all(_tp2_digest(sample[key]) for key in hashes),
+                     f"{arm}: invalid actual loss input at slot {slot}")
+        total += sample["tokens"]
+    _tp2_require(row["actor_workers"] == 2 and row["active_tokens"] == total,
+                 f"{arm}: actual actor coverage differs from the cohort")
+    _tp2_require(row["first_request_policy"] == restored_update
+                 and row["first_request_logprobs"] == inputs[0]["tokens"],
+                 f"{arm}: first request policy or logprob coverage differs")
+
+
+def _check_tp2_capture(arm, row, publication):
+    capture = row["capture"]
+    fields = {"publisher_role", "publication", "publisher_processes", "receiver_processes", "publisher_events",
+              "checkpoint", "restored_update", "parameter", "dtype", "shard_shape", "tp_axis", "tp_world_size"}
+    object_keys(capture, fields, set(), f"{arm}.capture")
+    _tp2_require(capture["publisher_role"] == "actor_exporter" and capture["publication"] == publication
+                 and capture["checkpoint"] == row["checkpoint"], f"{arm}: foreign publisher or checkpoint")
+    producers = capture["publisher_processes"]
+    source_events = capture["publisher_events"]
+    workers = capture["receiver_processes"]
+    object_keys(workers, {"0", "1"}, set(), f"{arm}.capture.receiver_processes")
+    _tp2_require(isinstance(producers, list) and producers and isinstance(source_events, list)
+                 and len(source_events) == len(producers)
+                 and all(_tp2_digest(value) for value in [*producers, *source_events, *workers.values()]),
+                 f"{arm}: missing source event or process identity")
+    _tp2_require(len(set(producers)) == len(producers) and len(set(source_events)) == len(source_events)
+                 and len(set(workers.values())) == 2 and not set(producers).intersection(workers.values()),
+                 f"{arm}: publisher and native worker observations are not distinct")
+    shape = capture["shard_shape"]
+    _tp2_require(capture["parameter"] == "model.layers.0.self_attn.o_proj.weight"
+                 and capture["dtype"] == "torch.bfloat16" and capture["tp_axis"] == 1
+                 and capture["tp_world_size"] == 2 and isinstance(shape, list) and len(shape) == 2
+                 and all(type(size) is int and size > 0 for size in shape), f"{arm}: unexpected BF16 TP2 layout")
+    update = capture["restored_update"]
+    _tp2_require(type(update) is int and update == 1, f"{arm}: expected the captured step-1 restore")
+    return update
+
+
+def audit_tp2_gate(receipt):
+    """Check the saved native TP2 experiment without importing the NPU runtime."""
+    object_keys(receipt, {"schema", "arms", "gate_boundary", "counter_source"}, set(), "TP2 gate receipt")
+    _tp2_require(receipt["schema"] == TP2_GATE_SCHEMA, "Unexpected TP2 admission schema")
+    _tp2_require(receipt["gate_boundary"] == "caller_before_vllm_generate_admitted"
+                 and receipt["counter_source"] == "native_generation_entry_and_caller_response",
+                 "Unexpected native generation boundary")
+    arms = receipt["arms"]
+    object_keys(arms, set(TP2_GATE_STAGES), set(), "TP2 arms")
+    publications = set()
+    required = {"checkpoint", "data", "expected", "capture", "stages", "cohort", "active_tokens", "actor_workers",
+                "first_request_policy", "first_request_logprobs", "timing_ms"}
+    for arm, row in arms.items():
+        object_keys(row, required, set(), arm)
+        expected = row["expected"]
+        object_keys(expected, {"0", "1"}, set(), f"{arm}.expected")
+        _tp2_require(all(_tp2_digest(key) for key in (row["checkpoint"], row["data"], *expected.values()))
+                     and expected["0"] != expected["1"], f"{arm}: missing independent TP2 bindings")
+        publication = _check_tp2_stages(arm, row["stages"], expected)
+        publications.add(publication)
+        _check_tp2_cohort(arm, row, _check_tp2_capture(arm, row, publication))
+        timing = row["timing_ms"]
+        components = {"gate_wall_ms", "positive_readback_ms", "positive_lookup_ms", "positive_decision_ms"}
+        object_keys(timing, components | {"repair_ms"}, set(), f"{arm}.timing_ms")
+        for field in components:
+            number(timing[field], f"{arm}.timing_ms.{field}", nonnegative=True)
+        if arm == "faulty":
+            number(timing["repair_ms"], f"{arm}.timing_ms.repair_ms", nonnegative=True)
+        else:
+            _tp2_require(timing["repair_ms"] is None, "The healthy arm records an unexpected repair")
+        recorded = sum(timing[key] for key in components - {"gate_wall_ms"}) + (timing["repair_ms"] or 0)
+        _tp2_require(timing["gate_wall_ms"] + 0.001 >= recorded, f"{arm}: timing components exceed gate time")
+    _tp2_require(len(publications) == 2, "The healthy and faulty attempts reuse a publication identity")
+    healthy = arms["healthy"]
+    for field in ("checkpoint", "data", "expected", "cohort", "active_tokens"):
+        _tp2_require(healthy[field] == arms["faulty"][field], f"Paired TP2 arms disagree on {field}")
+    return {"loss_rows": len(healthy["cohort"]), "active_tokens": healthy["active_tokens"],
+            "first_request_policy": healthy["first_request_policy"]}
