@@ -30,6 +30,7 @@ KDA_RECOVERY = KIMI_KDA / "tp2-recovery.json"
 QWEN_HCCL = ROOT / "examples/ascend-qwen-hccl.json"
 QWEN_TP2_HCCL = ROOT / "examples/ascend-qwen-tp2-hccl.json"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate/receipt.json"
+ASCEND_GRPO_LAUNCHER = ROOT / "examples/ascend-grpo-launcher/receipt.json"
 A800_RESUME = ROOT / "examples/a800-resume-update"
 A800_DP2_COUNTS = {"grpo": {"actor": {"0": 3756, "1": 3440}},
                    "ppo": {role: {"0": 2262, "1": 2280} for role in ("actor", "critic")}}
@@ -506,6 +507,20 @@ def _resume_update_cases(work: Path):
         rows = receipt["rollout_admission"]["rows"]
         rows.append(dict(rows[0], event_id="repeat-p1"))
 
+    def remove_updated_publisher(receipt):
+        events = receipt["resume"]
+        expected = next(row for row in events
+                        if row["event"] == "publisher_expected" and row.get("update") == 2)
+        events.remove(expected)
+
+    def change_updated_receiver_digest(receipt):
+        applied = next(row for row in receipt["resume"]
+                       if row["event"] == "receiver_apply_returned" and row.get("update") == 2
+                       and row["rank"] == 0)
+        sample = applied["sample"]
+        digest = sample["sha256"]
+        sample["sha256"] = ("0" if digest[0] != "0" else "1") + digest[1:]
+
     invalid = json.loads(asynchronous.read_text(encoding="utf-8"))
     rows = invalid["rollout_admission"]["rows"]
     rows.append(dict(rows[0]))
@@ -527,6 +542,12 @@ def _resume_update_cases(work: Path):
     return [
         ("resume_owned_abort", ["resume-update", abort], "owned-abort", True, 0, "worker_observed", None),
         ("resume_engine_abort", ["resume-update", engine_abort], "engine-abort", True, 0, "worker_observed", None),
+        ("resume_grpo_launcher", ["resume-update", ASCEND_GRPO_LAUNCHER],
+         "grpo-launcher", True, 0, "worker_observed", None),
+        mutation("grpo_launcher_missing_publisher", ASCEND_GRPO_LAUNCHER, "updated_publication",
+                 remove_updated_publisher, missing=True),
+        mutation("grpo_launcher_receiver_conflict", ASCEND_GRPO_LAUNCHER, "updated_publication",
+                 change_updated_receiver_digest),
         mutation("engine_missing_scheduler", engine_abort, "scheduler_terminal",
                  lambda r: r.pop("scheduler_terminal"), missing=True),
         mutation("engine_foreign_scheduler", engine_abort, "scheduler_terminal",
@@ -842,6 +863,12 @@ def main() -> None:
                 elif name == "resume_dp2_duplicate":
                     if report["next_action"]["detail"] != "Duplicate worker sample ID observed at resumed actor rank 1.":
                         raise RuntimeError(f"{name}: did not identify the worker rank consuming a duplicate")
+                elif name == "resume_grpo_launcher":
+                    launcher = report["grpo_launcher"]
+                    if (report["adapter"], report["last_verified_stage"],
+                            launcher["actual_loss_rows"], launcher["actual_mask_tokens"],
+                            launcher["sample_changed_on_update"]) != ("grpo_launcher", "next_request", 4, 128, True):
+                        raise RuntimeError(f"{name}: unexpected launcher loss or publication evidence")
                 elif name.startswith("ascend_optimizer_gate_"):
                     _verify_ascend_optimizer_gate_report(case, report)
                 elif name.startswith("qwen_tp2_hccl_"):

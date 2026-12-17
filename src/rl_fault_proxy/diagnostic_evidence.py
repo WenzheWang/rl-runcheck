@@ -15,6 +15,7 @@ from .launcher_inspection import discover_capture, has_launcher_layout, inspect_
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
+from . import grpo_launcher
 from . import rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
@@ -41,6 +42,9 @@ _ASYNC_RECOVERY_ADAPTERS = {
                          "one rollout request and its pause, abort, scheduler and recovery evidence"),
     owned_abort.ENGINE_SCHEMA: (owned_abort, "engine_abort",
                                 "one rollout request from abort submission to the first request after engine resume"),
+    grpo_launcher.SCHEMA: (grpo_launcher, "grpo_launcher",
+                           "one Ascend 950DT running native synchronous GRPO with "
+                           "Qwen3-0.6B BF16 TP1 and one sampled projection"),
 }
 
 
@@ -974,6 +978,10 @@ def render_text(result: dict) -> str:
                 lines.append(f"  Scheduler: {outcome['scheduler_status']}; generated tokens: {outcome['output_tokens']}")
             if stage == "first_after_resume" and "tokens" in outcome:
                 lines.append(f"  First request: {outcome['tokens']} tokens; {outcome['logprobs']} logprobs")
+    if result["adapter"] == "grpo_launcher":
+        lines.insert(0, f"Ascend synchronous GRPO launcher ({result['run_id']})")
+        for stage, outcome in result["grpo_launcher"]["stages"].items():
+            lines.append(f"{stage}: {outcome['status']}")
     if result["last_verified_stage"] is not None:
         lines.append(f"Last verified stage: {result['last_verified_stage']}")
     if result["observed_boundary"] is not None:
