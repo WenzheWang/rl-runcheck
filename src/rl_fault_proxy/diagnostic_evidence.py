@@ -15,6 +15,7 @@ from .launcher_inspection import discover_capture, has_launcher_layout, inspect_
 from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
+from . import ascend_replica_scale
 from . import grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate
 from . import coordinator_recovery, publication_roster, rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
@@ -830,6 +831,8 @@ def publication_roster_evidence(receipt_path: Path) -> dict:
         return _coordinator_grpo_evidence(receipt, digest)
     if schema == grpo_apply_omission.SCHEMA:
         return _grpo_apply_omission_evidence(receipt, digest)
+    if schema == ascend_replica_scale.SCHEMA:
+        return _ascend_replica_scale_evidence(receipt, digest)
     if schema == grpo_replica_gate.SCHEMA:
         return _grpo_replica_gate_evidence(receipt, digest)
     summary = publication_roster.audit(receipt)
@@ -931,6 +934,24 @@ def _grpo_apply_omission_evidence(receipt: dict, digest: str) -> dict:
             "rollout_logprobs_checked": False,
         },
     )
+    return result
+
+
+def _ascend_replica_scale_evidence(receipt: dict, digest: str) -> dict:
+    kind, stage, replicas, last = ascend_replica_scale.inspect(receipt)
+    status, action, detail = {
+        "failed_check": ("blocked", "inspect_failed_check", "The saved observations disagree with the comparison."),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence", "Collect the missing replica observations."),
+        None: ("worker_observed", "none", "Both TP2 rollout comparisons matched their saved observations."),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if kind else None
+    if boundary is not None and replicas is not None:
+        boundary["replicas"] = replicas
+    result = _result("ascend_replica_scale", {"receipt": digest}, status, action, detail,
+                     last_verified_stage=last, boundary=boundary)
+    result.update(evidence_mode="native_summary", ascend_replica_scale={
+        key: receipt.get(key) for key in ("source_manifest_sha256", "arms", "accounting")
+    })
     return result
 
 
@@ -1117,6 +1138,20 @@ def render_text(result: dict) -> str:
         lines.append(f"First reply: policy {summary['first_reply_policy']}, "
                      f"{summary['first_reply_tokens']} tokens, "
                      f"{summary['actor_loss_matches']} matched actor loss inputs")
+    if result["adapter"] == "ascend_replica_scale":
+        lines.insert(0, "Ascend 950DT BF16 rollout · two versus four TP2 replicas")
+        if result["check_status"] == "worker_observed":
+            summary = result["ascend_replica_scale"]
+            for arm in sorted(summary["arms"], key=lambda row: row["replicas"]):
+                timing = arm["repaired"]
+                lines.append(
+                    f"{arm['replicas']} replicas ({arm['cards']} cards): zero tokens generated or delivered "
+                    f"during each hold, reopen in {timing['hold_to_release_ms']:.3f} ms from stale observation, "
+                    f"all first replies and counters confirmed {timing['release_to_first_replies_ms']:.3f} ms later"
+                )
+            accounting = summary["accounting"]
+            lines.append(f"All attempts: {accounting['container_card_nanoseconds'] / 3.6e12:.3f} container card-hours, "
+                         f"{accounting['reservation_card_nanoseconds'] / 3.6e12:.3f} reserved card-hours")
     if result["adapter"] == "grpo_replica_gate":
         summary = result["grpo_replica_gate"]
         lines.insert(0, "A800 BF16 GRPO · two TP2 replicas on separate nodes")

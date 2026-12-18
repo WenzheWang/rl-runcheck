@@ -133,6 +133,48 @@ class CoordinatorNativeGRPOTests(unittest.TestCase):
                          "publication-roster", str(path)])
         return code, stdout.getvalue(), stderr.getvalue()
 
+    def test_ascend_replica_scale_archive(self):
+        fixture = FIXTURE.with_name("ascend-replica-scale.json")
+        code, output, error = self.run_receipt(fixture)
+        self.assertEqual((code, error), (0, ""))
+        report = json.loads(output)
+        self.assertEqual(report["last_verified_stage"], "device_time")
+        self.assertEqual(report["source_sha256"]["receipt"], hashlib.sha256(fixture.read_bytes()).hexdigest())
+        self.assertEqual([arm["cards"] for arm in report["ascend_replica_scale"]["arms"]], [4, 8])
+        code, output, error = self.run_receipt(fixture, format="text")
+        self.assertEqual((code, error), (0, ""))
+        self.assertIn("4 replicas (8 cards): zero tokens generated or delivered", output)
+        self.assertIn("reserved card-hours", output)
+
+    def test_ascend_replica_scale_rejects_leaks_missing_ranks_and_impossible_accounting(self):
+        fixture = FIXTURE.with_name("ascend-replica-scale.json")
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "comparison.json"
+            for change, expected_exit, stage in (
+                ("leak", 10, "stale_weight_hold"),
+                ("incomplete", 20, "recovered_replica_requests"),
+                ("totals", 10, "device_time"),
+                ("unreserved", 10, "device_time"),
+            ):
+                with self.subTest(change=change):
+                    archive = json.loads(fixture.read_bytes())
+                    arm = archive["arms"][1]
+                    accounting = archive["accounting"]
+                    if change == "leak":
+                        arm["stale"]["requests"][3]["generated_tokens"] = 1
+                    elif change == "incomplete":
+                        arm["repaired"]["readbacks"].pop()
+                    elif change == "totals":
+                        accounting["container_card_nanoseconds"] += 1
+                    else:
+                        elapsed = accounting["reserved"]["elapsed_ns"]
+                        accounting["reserved"]["elapsed_ns"] = 1
+                        accounting["reservation_card_nanoseconds"] -= 8 * (elapsed - 1)
+                    path.write_text(json.dumps(archive), encoding="utf-8")
+                    code, output, error = self.run_receipt(path)
+                    self.assertEqual((code, error), (expected_exit, ""))
+                    self.assertEqual(json.loads(output)["observed_boundary"]["stage"], stage)
+
     def test_native_summary_report_uses_actual_observations(self):
         code, stdout, stderr = self.run_receipt(NATIVE_FIXTURE)
         self.assertEqual(code, 0, stderr)
