@@ -916,6 +916,22 @@ def main() -> None:
                 target.write_text(json.dumps(dict(replica_archive, first_replies=first_replies)), encoding="utf-8")
                 cases.append((f"grpo_replica_gate_{label}", ["publication-roster", target],
                               label, True, code, status, stage))
+            ascend_scale_path = recovery_path.with_name("ascend-replica-scale.json")
+            cases.append(("ascend_tp2_replica_scale", ["publication-roster", ascend_scale_path],
+                          "scale", True, 0, "worker_observed", None))
+            for label, code, status, stage in (
+                ("leak", 10, "blocked", "stale_weight_hold"),
+                ("missing", 20, "awaiting_evidence", "recovered_replica_requests"),
+            ):
+                archive = json.loads(ascend_scale_path.read_text(encoding="utf-8"))
+                if label == "leak":
+                    archive["arms"][1]["stale"]["requests"][3]["delivered_tokens"] = 1
+                else:
+                    archive["arms"][1]["repaired"]["readbacks"].pop()
+                target = work / f"ascend-tp2-scale-{label}.json"
+                target.write_text(json.dumps(archive), encoding="utf-8")
+                cases.append((f"ascend_tp2_scale_{label}", ["publication-roster", target],
+                              label, True, code, status, stage))
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:
@@ -983,6 +999,14 @@ def main() -> None:
                             or totals["before_crash"] != totals["after_stale_rejection"]
                             or totals["after_fresh_readback"] - totals["after_stale_rejection"] != 4):
                         raise RuntimeError("archived coordinator recovery disagrees with the device receipt")
+                if name == "ascend_tp2_replica_scale":
+                    scale = report["ascend_replica_scale"]
+                    if (report["source_sha256"]["receipt"] != _sha256(ascend_scale_path)
+                            or report["last_verified_stage"] != "device_time"
+                            or [arm["replicas"] for arm in scale["arms"]] != [2, 4]
+                            or [len(arm["repaired"]["readbacks"]) for arm in scale["arms"]] != [2, 4]
+                            or len(scale["accounting"]["failed_attempts"]) != 2):
+                        raise RuntimeError("Ascend TP2 replica scale replay disagrees with the archived summary")
                 if name == "grpo_replica_gate":
                     measured = report["grpo_replica_gate"]
                     if (report["source_sha256"]["receipt"] != _sha256(replica_path)

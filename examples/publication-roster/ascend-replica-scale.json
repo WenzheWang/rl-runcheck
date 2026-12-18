@@ -1,0 +1,500 @@
+{
+  "schema": "ascend-tp2-replica-scale/v1",
+  "source_manifest_sha256": "d16ee150467a882736e61d6f64ffaf96c05c7428953ec530dd9cc5f81cac6cb3",
+  "arms": [
+    {
+      "replicas": 2,
+      "cards": 4,
+      "tp": 2,
+      "healthy": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 1,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          }
+        ]
+      },
+      "stale": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": [
+              1
+            ]
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 1,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          }
+        ]
+      },
+      "missing": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 1,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          }
+        ]
+      },
+      "repaired": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 1,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          }
+        ],
+        "repair_apply_ms": 15.263459994457662,
+        "final_readback_ms": 3.105210023932159,
+        "hold_to_release_ms": 2089.962989994092,
+        "release_to_first_replies_ms": 195.37681000656448
+      },
+      "allocation": {
+        "cards": 4,
+        "elapsed_ns": 91056150390
+      }
+    },
+    {
+      "replicas": 4,
+      "cards": 8,
+      "tp": 2,
+      "healthy": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 2,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 3,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 1,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 2,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 3,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          }
+        ]
+      },
+      "stale": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": [
+              1
+            ]
+          },
+          {
+            "replica": 2,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 3,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 1,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 2,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 3,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          }
+        ]
+      },
+      "missing": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 2,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 3,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 1,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 2,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          },
+          {
+            "replica": 3,
+            "status": 503,
+            "generated_tokens": 0,
+            "delivered_tokens": 0,
+            "engine_entries": 0,
+            "paused": true
+          }
+        ]
+      },
+      "repaired": {
+        "readbacks": [
+          {
+            "replica": 0,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 1,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 2,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          },
+          {
+            "replica": 3,
+            "ranks": [
+              0,
+              1
+            ],
+            "stale_ranks": []
+          }
+        ],
+        "requests": [
+          {
+            "replica": 0,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 1,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 2,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          },
+          {
+            "replica": 3,
+            "status": 200,
+            "generated_tokens": 8,
+            "delivered_tokens": 8,
+            "engine_entries": 1,
+            "paused": false
+          }
+        ],
+        "repair_apply_ms": 17.1517500129994,
+        "final_readback_ms": 4.133929993258789,
+        "hold_to_release_ms": 2105.3950100031216,
+        "release_to_first_replies_ms": 219.67694000340998
+      },
+      "allocation": {
+        "cards": 8,
+        "elapsed_ns": 119315102210
+      }
+    }
+  ],
+  "accounting": {
+    "reserved": {
+      "cards": 8,
+      "elapsed_ns": 221026663470
+    },
+    "failed_attempts": [
+      {
+        "containers": [
+          {
+            "cards": 4,
+            "elapsed_ns": 70891496560
+          }
+        ],
+        "reserved": {
+          "cards": 8,
+          "elapsed_ns": 282627979980
+        }
+      },
+      {
+        "containers": [
+          {
+            "cards": 4,
+            "elapsed_ns": 120196793870
+          }
+        ],
+        "reserved": {
+          "cards": 8,
+          "elapsed_ns": 121487526670
+        }
+      }
+    ],
+    "container_card_nanoseconds": 2083098580960,
+    "reservation_card_nanoseconds": 5001137360960
+  }
+}

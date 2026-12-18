@@ -105,6 +105,14 @@ all ranks against the same full publication before releasing either replica.
 The saved summary records zero generated and delivered tokens on both replicas
 during both holds, then follows one first reply per replica into actual actor loss.
 
+The [Ascend replica comparison](../examples/publication-roster/README.md#ascend-tp2-replica-comparison)
+uses two and four native TP2 rollout replicas with the same BF16 projection and
+fixed request. The offline CLI checks that the rank roster is complete before
+reopen and that stale or absent readbacks leave both generation and delivery at
+zero. The receipt records recovery phases and reconciles container and reserved
+card time, including failed attempts. This independent rollout scope ends at
+the first reply per replica.
+
 ### Replay a rollout receiver decision
 
 The isolated vLLM probe checks the publication lease at the receiving process before native submission. The offline diagnostic compares the native counters and reports the earliest observed rejection or missing receipt. [Receiver admission example](../examples/rollout-receiver/README.md)

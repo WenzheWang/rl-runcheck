@@ -153,3 +153,43 @@ scheduler. The replay checks the redacted observations and reports the recorded
 manifest digest. Recomputing the manifest or individual tensor digests requires
 the original captures. This
 case covers one sampled projection, one fault placement, and three GRPO updates.
+
+## Ascend TP2 replica comparison
+
+```sh
+rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/ascend-replica-scale.json
+```
+
+The [paired archive](ascend-replica-scale.json) uses Qwen3-0.6B in BF16 on one
+Ascend 950DT host. Native vLLM-Ascend engines run two and four TP2 replicas
+with the same checkpoint, sampled projection and fixed request. Each rank
+reads its active shard from NPU memory. The publisher computes the expected
+digests independently of the workers.
+
+In both arms, replica 1 rank 1 retained the previous digest after a
+controlled omission of one native weight write. A separate check withheld
+that rank's readback. The loopback gate kept every replica closed in both
+cases. It recorded zero engine entries, unchanged native generation
+counters and zero delivered tokens. Fresh matching readbacks from every
+rank reopened the gate. Each replica then generated and delivered eight
+tokens on its first request.
+
+| Replicas | 950DT cards | Reapply | Final complete readback | Stale observation to reopen | Reopen to all first replies and counters | Container card-hours |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 4 | 15.3 ms | 3.1 ms | 2090.0 ms | 195.4 ms | 0.101 |
+| 4 | 8 | 17.2 ms | 4.1 ms | 2105.4 ms | 219.7 ms | 0.265 |
+
+The reopen interval includes two deliberate counter-observation windows
+of at least one second each. The reply measurement waits for every replica
+and for the counters to confirm the result. Total device time across both
+arms and two failed attempts was
+0.579 container card-hours and
+1.389 reserved card-hours.
+Container time includes engine startup. Reservation time counts all eight
+devices held between arms and during the failed attempts.
+
+This was a single paired, same-host rollout experiment. Production
+launcher latency, optimizer and actor-loss behavior, and traffic already
+in flight are outside its measured scope. The CLI reads a redacted
+summary. Independently recomputing the shard digests requires the
+original rank and publisher observations.
