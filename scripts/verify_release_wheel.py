@@ -723,6 +723,15 @@ def main() -> None:
                 "late_fixture_sha256": _sha256(ASCEND_GRPO_TP2_LATE_ADMISSION),
             }
 
+            restart_test = ROOT / "tests/test_grpo_worker_restart.py"
+            restart_test_name = "GrpoWorkerRestartTests.test_native_directory_capture"
+            native_directory = _run([venv_python, "-I", restart_test, restart_test_name, "-v"], cwd=work, env=child_env)
+            (logs / "native-restart-directory.stderr.txt").write_text(native_directory.stderr, encoding="utf-8")
+            if (native_directory.returncode != 0 or "Ran 1 test in " not in native_directory.stderr
+                    or not native_directory.stderr.rstrip().endswith("\nOK")):
+                raise RuntimeError("installed GRPO restart directory test did not pass without skips")
+            summary["grpo_restart_directory_test"] = restart_test_name
+
             for label, executable in (("runcheck", runcheck), ("historical_alias", historical)):
                 help_result = _run([executable, "--help"], cwd=work, env=child_env)
                 (logs / f"{label}-help.stdout.txt").write_text(help_result.stdout, encoding="utf-8")
