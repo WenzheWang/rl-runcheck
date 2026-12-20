@@ -1,4 +1,5 @@
 import contextlib
+import copy
 import hashlib
 import io
 import json
@@ -13,6 +14,69 @@ FIXTURE = Path(__file__).resolve().parents[1] / "examples/publication-roster/a80
 
 
 class GrpoWorkerRestartTests(unittest.TestCase):
+    def test_native_directory_capture(self):
+        archive = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        for arm, expected_job in (("healthy", "1024913"), ("recovery", "1024915")):
+            with self.subTest(arm=arm), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary) / "update-capture"
+                root.mkdir()
+                gates = [{**gate, "released_ns": 123} for gate in archive[arm]["gates"]]
+
+                def save(name, value):
+                    (root / f"{name}.json").write_text(json.dumps(value), encoding="utf-8")
+
+                for replica, gate in enumerate(gates):
+                    save(f"restart-release-{replica}", gate)
+                    scope = {key: gate[key] for key in ("job_id", "replica", "step", "host", "update_id",
+                                                         "parameter", "full_bf16_digest")}
+                    if arm == "healthy":
+                        save(f"gate-0-healthy-verified-{replica}", scope)
+                    else:
+                        for stage in ("pre-restart", "late-checked", "fresh-verified"):
+                            save(f"gate-0-{stage}-{replica}", scope)
+                        for stage in ("held", "late"):
+                            probe = dict(archive["recovery"]["holds"][stage][replica])
+                            probe.pop("replica")
+                            save(f"restart-{stage}-{replica}", probe)
+                args = ["diagnose", "--exit-policy", "ci", "capture", str(root.parent),
+                        "--job-id", expected_job, "--step", "0"]
+
+                def run():
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        code = main(args)
+                    return code, json.loads(out.getvalue())
+
+                code, report = run()
+                self.assertEqual(code, 0, report)
+                self.assertEqual(report["check_status"], "worker_observed")
+                self.assertEqual(report["run_id"], expected_job)
+                if arm == "recovery":
+                    history = report["grpo_restart_capture"]["historical_stale_rejection"]
+                    self.assertEqual(history["late_missing_ranks"], [1])
+                    self.assertEqual(history["injected_tp_rank"], 1)
+                    self.assertEqual(history["update_id"], "1024915:0")
+                    self.assertIn("reopening", history["next_action"])
+                    broken = copy.deepcopy(gates[1])
+                    broken["verified_workers"]["1"]["pid"] += 10
+                    save("restart-release-1", broken)
+                    code, report = run()
+                    self.assertEqual(code, 10, report)
+                    self.assertIsNone(report["grpo_restart_capture"]["historical_stale_rejection"])
+                    save("restart-release-1", gates[1])
+                (root / "restart-release-0.json").unlink()
+                code, report = run()
+                self.assertEqual(code, 20, report)
+                self.assertEqual(report["check_status"], "awaiting_evidence")
+                save("restart-release-0", {**gates[0], "job_id": "999"})
+                code, report = run()
+                self.assertEqual(code, 10, report)
+                self.assertEqual(report["check_status"], "blocked")
+                (root / "restart-release-0.json").unlink()
+                (root / "restart-release-1.json").unlink()
+                code, report = run()
+                self.assertEqual(code, 20, report)
+
     def run_receipt(self, path, *, ci=True, text=False):
         args = ["diagnose"]
         if ci:
@@ -172,3 +236,7 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                     code, output = self.run_receipt(path)
                     self.assertEqual(code, 10, output)
                     self.assertEqual(json.loads(output)["observed_boundary"]["stage"], "healthy_readback")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -16,7 +16,9 @@ from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
 from . import ascend_replica_scale
-from . import grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate, grpo_worker_restart
+from . import (
+    grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate, grpo_restart_capture, grpo_worker_restart,
+)
 from . import coordinator_recovery, publication_roster, rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
@@ -244,6 +246,8 @@ def _admission_capture_evidence(path: Path, job_id: str | None, step: int | None
 
 def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None) -> dict:
     """Discover one captured update using a single saved directory layout."""
+    if grpo_restart_capture.layout_present(path):
+        return grpo_restart_capture.inspect(path, job_id, step)
     if not has_launcher_layout(path) and rollout_admission_capture.layout_present(path):
         return _admission_capture_evidence(path, job_id, step)
     capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)
@@ -1116,6 +1120,21 @@ def render_text(result: dict) -> str:
                      f"{counts['delivered_tokens']} delivered tokens")
     if result["adapter"] == "launcher_update":
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
+    if result["adapter"] == "grpo_restart_capture":
+        capture = result["grpo_restart_capture"]
+        lines.insert(0, f"Native GRPO restart publication, job {result['run_id']}, step 0")
+        for row in capture["replicas"]:
+            lines.append(f"Replica {row['replica']}: update {row['update_id']}, "
+                         f"TP readbacks {row['tp_ranks']}")
+        history = capture["historical_stale_rejection"]
+        if history is not None:
+            lines.append(f"Historical late receipt: replica {history['replica']} TP rank {history['injected_tp_rank']}, "
+                         f"update {history['update_id']}; missing ranks {history['late_missing_ranks']}")
+            lines.append(f"Action at rejection: {history['next_action']}")
+        if result["capture_missing"]:
+            lines.append("Missing: " + ", ".join(result["capture_missing"]))
+        if result["capture_conflicts"]:
+            lines.append("Conflicts: " + ", ".join(result["capture_conflicts"]))
     if result["adapter"] == "publication_roster":
         roster = result["publication_roster"]
         lines.insert(0, f"Publication readbacks for update {result['update']}: "

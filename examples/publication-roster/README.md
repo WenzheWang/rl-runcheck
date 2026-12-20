@@ -196,6 +196,11 @@ original rank and publisher observations.
 
 ## Two-node GRPO rollout worker restart
 
+Use `rl-runcheck diagnose --exit-policy ci capture JOB_DIR` with the original
+[trainer job directory](../../docs/launcher-update-capture.md#diagnose-native-grpo-restart-publication)
+to verify the release and identify the rejected worker. The paired archive also
+includes the actor loss joins and allocation records.
+
 ```sh
 rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/a800-grpo-worker-restart.json
 ```

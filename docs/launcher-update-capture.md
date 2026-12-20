@@ -57,6 +57,24 @@ with the current transfer and its requests used those loaded bytes, it also chec
 preceding update for a verified matching readback. Each receipt's digest comes from the same
 bytes used to compute the verdict. Use `inspect-launcher-capture` to review all updates together.
 
+### Diagnose native GRPO restart publication
+
+Point `capture` at the saved trainer job directory or its `update-capture` child.
+The command reads native release files and phase markers directly.
+
+```sh
+rl-runcheck diagnose --exit-policy ci capture ./job-1024915 --job-id 1024915 --step 0
+```
+
+The report checks the two replica publication scopes, each TP rank's native readback,
+the release markers, and, for a recovery arm, the held windows and late receipt
+rejection. A recovered run shows both the verified current release and the
+previous rejection's replica, TP rank, update, and next safe check.
+`capture_missing` identifies absent native receipts.
+CI exits 0 for a verified release, 10 for a conflicting scope or observed bad
+check, and 20 for missing evidence. For actor loss joins and allocation time,
+use the [paired receipt replay](../examples/publication-roster/README.md#two-node-grpo-rollout-worker-restart).
+
 ### Diagnose a saved rollout admission probe
 
 The development CLI also reads the legacy, single-server colocated verl and vLLM admission
