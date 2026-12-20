@@ -1,10 +1,12 @@
-"""Inspect native GRPO restart publication receipts in one saved job directory."""
+"""Inspect native GRPO launcher and restart receipts in one saved job directory."""
 
+import hashlib
 from pathlib import Path
 import re
 
 from .contracts import ContractError, load_json_with_sha256
 from . import grpo_worker_restart as restart
+from .launcher_inspection import has_numbered_updates
 
 
 _MARKERS = tuple(
@@ -13,6 +15,7 @@ _MARKERS = tuple(
                  "gate-0-pre-restart", "gate-0-late-checked", "gate-0-fresh-verified")
     for replica in restart.REPLICAS
 )
+_JOB_DIRECTORY = re.compile(r"job-([0-9]+)")
 
 
 def layout_present(path: Path) -> bool:
@@ -24,6 +27,73 @@ def layout_present(path: Path) -> bool:
     )
 
 
+_DRIVER_LOG = {"config": "driver.log", "train": "train.log", "verify": "driver.log", "complete": "driver.log"}
+_EXIT_FIELDS = {"job_id", "head_srun", "worker_srun", "exit_code"}
+
+
+def _read_launcher_record(path: Path, sources: dict) -> str:
+    if path.is_symlink() or not path.is_file():
+        raise ContractError(f"{path.name}: expected regular file")
+    with path.open("rb") as stream:
+        raw = stream.read(1025)
+    if len(raw) > 1024 or not raw.isascii():
+        raise ContractError(f"{path.name}: expected a short ASCII launcher record")
+    sources[path.name] = hashlib.sha256(raw).hexdigest()
+    return raw.decode("ascii")
+
+
+def _read_launcher_exit(path: Path, sources: dict) -> tuple[str, int]:
+    rows = [line.split("\t") for line in _read_launcher_record(path, sources).splitlines()]
+    if any(len(row) != 2 for row in rows) or len(rows) != len(_EXIT_FIELDS):
+        raise ContractError("exit.tsv: expected the four launcher fields")
+    values = dict(rows)
+    if values.keys() != _EXIT_FIELDS or not re.fullmatch(r"[0-9]+", values["job_id"]):
+        raise ContractError("exit.tsv: invalid launcher fields or job ID")
+    for field in ("head_srun", "worker_srun", "exit_code"):
+        value = values[field]
+        if field != "exit_code" and value == "not-started":
+            continue
+        if not re.fullmatch(r"[0-9]{1,3}", value) or int(value) > 255:
+            raise ContractError(f"exit.tsv: invalid {field}")
+    return values["job_id"], int(values["exit_code"])
+
+
+def launcher_before_publication(path: Path, job_id: str | None, step: int | None) -> dict | None:
+    """Read launcher records when there is no update or native publication marker."""
+    run = path.parent if path.name == "update-capture" else path
+    if run.is_symlink() or not run.is_dir():
+        return None
+    identity = _JOB_DIRECTORY.fullmatch(run.resolve().name)
+    phase_path = run / "driver-phase"
+    capture = run / "update-capture"
+    if identity is None:
+        return None
+    if not (phase_path.exists() or phase_path.is_symlink()):
+        return None
+    if path == capture and not path.is_dir():
+        return None
+    if capture.is_symlink() or (capture.exists() and not capture.is_dir()):
+        return None  # The generic capture reader rejects invalid layouts.
+    if has_numbered_updates(run) or (capture.is_dir() and has_numbered_updates(capture)):
+        return None
+    if job_id is not None and re.fullmatch(r"[0-9]+", job_id) is None:
+        raise ContractError("restart capture: expected decimal job ID")
+    if step is not None and step != 0:
+        raise ContractError("restart capture: only update step 0 is supported")
+
+    sources = {}
+    phase = _read_launcher_record(phase_path, sources).strip()
+    if phase not in _DRIVER_LOG:
+        raise ContractError("driver-phase: unrecognized launcher phase")
+    terminal = run / "exit.tsv"
+    exit_job, exit_code = None, None
+    if terminal.exists() or terminal.is_symlink():
+        exit_job, exit_code = _read_launcher_exit(terminal, sources)
+    return {"job_id": identity[1], "phase": phase, "log": _DRIVER_LOG[phase], "exit_code": exit_code,
+            "scope_conflict": any(item is not None and item != identity[1] for item in (exit_job, job_id)),
+            "sources": sources}
+
+
 def inspect(path: Path, job_id: str | None, step: int | None) -> dict:
     root = path if path.name == "update-capture" else path / "update-capture"
     if path.is_symlink() or not path.is_dir() or root.is_symlink() or not root.is_dir():
@@ -32,7 +102,7 @@ def inspect(path: Path, job_id: str | None, step: int | None) -> dict:
         raise ContractError("restart capture: expected decimal job ID")
     if step is not None and step != 0:
         raise ContractError("restart capture: only update step 0 is supported")
-    sources, missing, rows = {}, [], {}
+    sources, missing, rows, available = {}, [], {}, {}
 
     def read(name):
         file = root / f"{name}.json"
@@ -47,19 +117,36 @@ def inspect(path: Path, job_id: str | None, step: int | None) -> dict:
         sources[f"{name}.json"] = digest
         return row
 
+    for file_name in _MARKERS:
+        file = root / file_name
+        if file.exists() or file.is_symlink():
+            available[file.stem] = read(file.stem)
+
+    def expected(name):
+        if name not in available:
+            missing.append(f"{name}.json")
+        return available.get(name)
+
     for replica in restart.REPLICAS:
-        rows[f"release-{replica}"] = read(f"restart-release-{replica}")
+        rows[f"release-{replica}"] = expected(f"restart-release-{replica}")
     releases = [rows[f"release-{r}"] for r in restart.REPLICAS]
     known = [row for row in releases if row is not None]
-    recorded_jobs = [row.get("job_id") for row in known]
-    if any(not isinstance(identity, str) or not identity.isascii() or not identity.isdecimal()
-           for identity in recorded_jobs):
-        raise ContractError("restart release: expected decimal job ID")
-    identities = set(recorded_jobs)
+    identities = set()
+    for name, row in available.items():
+        scope = row.get("scope") if name.startswith(("restart-held-", "restart-late-")) else row
+        receipt_job = scope.get("job_id") if isinstance(scope, dict) else None
+        if not isinstance(receipt_job, str) or not re.fullmatch(r"[0-9]+", receipt_job):
+            raise ContractError(f"{name}.json: expected decimal job ID")
+        identities.add(receipt_job)
+    directory = path.parent if path == root else path
+    identity = _JOB_DIRECTORY.fullmatch(directory.resolve().name)
+    if identity is not None:
+        identities.add(identity[1])
     if job_id is not None:
         identities.add(job_id)
     if len(identities) > 1:
-        return _report(sources, job_id, "blocked", "scope_conflict", missing, ["mixed job identities"], None, releases)
+        return _report(sources, job_id or (identity[1] if identity else None),
+                       "blocked", "scope_conflict", missing, ["mixed job identities"], None)
     selected_job = next(iter(identities), job_id)
     recorded_arms = [row.get("arm") for row in known]
     if any(arm not in ("healthy", "late") for arm in recorded_arms) or len(set(recorded_arms)) > 1:
@@ -69,12 +156,12 @@ def inspect(path: Path, job_id: str | None, step: int | None) -> dict:
         return _report(sources, selected_job, "awaiting_evidence", "release", missing, [], None, releases)
     for replica in restart.REPLICAS:
         prefix = "gate-0-healthy-verified" if arm == "healthy" else "gate-0-fresh-verified"
-        rows[f"marker-{replica}"] = read(f"{prefix}-{replica}")
+        rows[f"marker-{replica}"] = expected(f"{prefix}-{replica}")
         if arm == "late":
             for stage in ("pre-restart", "late-checked"):
-                rows[f"{stage}-{replica}"] = read(f"gate-0-{stage}-{replica}")
+                rows[f"{stage}-{replica}"] = expected(f"gate-0-{stage}-{replica}")
             for stage in ("held", "late"):
-                rows[f"{stage}-{replica}"] = read(f"restart-{stage}-{replica}")
+                rows[f"{stage}-{replica}"] = expected(f"restart-{stage}-{replica}")
 
     conflicts = []
     scope = None

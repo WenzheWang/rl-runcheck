@@ -250,6 +250,9 @@ def capture_evidence(path: Path, job_id: str | None = None, step: int | None = N
         return grpo_restart_capture.inspect(path, job_id, step)
     if not has_launcher_layout(path) and rollout_admission_capture.layout_present(path):
         return _admission_capture_evidence(path, job_id, step)
+    startup = grpo_restart_capture.launcher_before_publication(path, job_id, step)
+    if startup is not None:
+        return _grpo_startup_evidence(startup)
     capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)
     capture = inspect_capture(capture_dir, selected_job, selected_step=selected_step)
     update = next((row for row in capture["updates"] if row["step"] == selected_step), {})
@@ -258,6 +261,31 @@ def capture_evidence(path: Path, job_id: str | None = None, step: int | None = N
     if missing:
         result["capture_missing"] = missing
         result["next_action"]["detail"] += " Missing files: " + ", ".join(missing) + "."
+    return result
+
+
+def _grpo_startup_evidence(startup: dict) -> dict:
+    exit_code = startup["exit_code"]
+    if startup["scope_conflict"]:
+        status, stage = "blocked", "scope_conflict"
+        action, detail = "inspect_failed_check", "Check that the launcher exit record and requested ID belong to this job."
+        exit_code = None
+    elif exit_code is None:
+        status, stage = "awaiting_evidence", "launcher_exit_or_first_publication"
+        action = "collect_stage_evidence"
+        detail = "Check the scheduler and wait for a publication or collect the launcher exit record."
+    elif exit_code != 0:
+        status, stage = "blocked", "launcher_before_publication"
+        action = "inspect_failed_check"
+        detail = f"Inspect {startup['log']} at the recorded driver phase and reconcile the scheduler exit status."
+    else:
+        status, stage = "awaiting_evidence", "publication_release"
+        action = "collect_stage_evidence"
+        detail = "The launcher exited successfully. Collect the first publication receipts and both TP rank readbacks."
+    result = _result("grpo_startup_capture", startup["sources"], status, action, detail,
+                     run_id=startup["job_id"],
+                     boundary={"stage": stage, "kind": "failed_check" if status == "blocked" else "missing_evidence"})
+    result["grpo_startup_capture"] = {"driver_phase": startup["phase"], "launcher_exit_code": exit_code}
     return result
 
 
@@ -1120,6 +1148,11 @@ def render_text(result: dict) -> str:
                      f"{counts['delivered_tokens']} delivered tokens")
     if result["adapter"] == "launcher_update":
         lines.insert(0, f"Job {result['run_id']}, step {result['observed_update']['step']}")
+    if result["adapter"] == "grpo_startup_capture":
+        startup = result["grpo_startup_capture"]
+        lines.insert(0, f"Native GRPO launcher, job {result['run_id']}, phase {startup['driver_phase']}")
+        if startup["launcher_exit_code"] is not None:
+            lines.append(f"Launcher exit code: {startup['launcher_exit_code']}")
     if result["adapter"] == "grpo_restart_capture":
         capture = result["grpo_restart_capture"]
         lines.insert(0, f"Native GRPO restart publication, job {result['run_id']}, step 0")
