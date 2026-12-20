@@ -16,7 +16,7 @@ from .launch_trace import audit_canary
 from .diffusion_step import diffusion_step_evidence
 from . import async_recovery, checkpoint_publication, late_recovery, nccl_publication, owned_abort
 from . import ascend_replica_scale
-from . import grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate
+from . import grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate, grpo_worker_restart
 from . import coordinator_recovery, publication_roster, rollout_admission_capture
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
@@ -835,6 +835,8 @@ def publication_roster_evidence(receipt_path: Path) -> dict:
         return _ascend_replica_scale_evidence(receipt, digest)
     if schema == grpo_replica_gate.SCHEMA:
         return _grpo_replica_gate_evidence(receipt, digest)
+    if schema == grpo_worker_restart.SCHEMA:
+        return _grpo_worker_restart_evidence(receipt, digest)
     summary = publication_roster.audit(receipt)
     scope = receipt["scope"]
     verdict = summary["verdict"]
@@ -971,6 +973,20 @@ def _grpo_replica_gate_evidence(receipt: dict, digest: str) -> dict:
             "topology", "receipt_manifest_sha256", "stale", "missing", "repaired", "first_replies",
         )},
     )
+    return result
+
+
+def _grpo_worker_restart_evidence(receipt: dict, digest: str) -> dict:
+    kind, stage, detail, last, summary = grpo_worker_restart.inspect(receipt)
+    status, action = {
+        "failed_check": ("blocked", "inspect_failed_check"),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence"),
+        None: ("worker_observed", "none"),
+    }[kind]
+    boundary = {"stage": stage, "kind": kind} if kind else None
+    result = _result("grpo_worker_restart", {"receipt": digest}, status, action, detail,
+                     last_verified_stage=last, boundary=boundary)
+    result.update(evidence_mode="native_summary", grpo_worker_restart=summary)
     return result
 
 
@@ -1152,6 +1168,19 @@ def render_text(result: dict) -> str:
             accounting = summary["accounting"]
             lines.append(f"All attempts: {accounting['container_card_nanoseconds'] / 3.6e12:.3f} container card-hours, "
                          f"{accounting['reservation_card_nanoseconds'] / 3.6e12:.3f} reserved card-hours")
+    if result["adapter"] == "grpo_worker_restart":
+        lines.insert(0, "A800 BF16 GRPO worker restart · two TP2 replicas")
+        if result["check_status"] == "worker_observed":
+            summary = result["grpo_worker_restart"]
+            lines.append("Both replicas held native generation and delivery at zero in both control windows.")
+            lines.append("Both arms matched 32 unique first-batch replies to actual actor loss exactly once.")
+            for arm in ("healthy", "recovery"):
+                milliseconds = ", ".join(f"{ns / 1e6:.3f}" for ns in summary[f"{arm}_gate_ns"])
+                lines.append(f"{arm.capitalize()} gate by replica: {milliseconds} ms")
+            lines.append(f"Rebuild: {summary['rebuild_ns'] / 1e9:.3f} s, "
+                         f"trainer republication and gate: {summary['republish_ns'] / 1e9:.3f} s")
+            total = summary["total_card_seconds"]
+            lines.append(f"All parent allocations: {total:,} card-seconds ({total / 3600:.4f} card-hours)")
     if result["adapter"] == "grpo_replica_gate":
         summary = result["grpo_replica_gate"]
         lines.insert(0, "A800 BF16 GRPO · two TP2 replicas on separate nodes")

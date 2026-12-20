@@ -916,6 +916,27 @@ def main() -> None:
                 target.write_text(json.dumps(dict(replica_archive, first_replies=first_replies)), encoding="utf-8")
                 cases.append((f"grpo_replica_gate_{label}", ["publication-roster", target],
                               label, True, code, status, stage))
+            restart_path = recovery_path.with_name("a800-grpo-worker-restart.json")
+            cases.append(("grpo_worker_restart", ["publication-roster", restart_path],
+                          "worker-restart", True, 0, "worker_observed", None))
+            for label, code, status, stage in (
+                ("late_accepted", 10, "blocked", "late_worker_rejection"),
+                ("missing_counters", 20, "awaiting_evidence", "held_after_late_receipt"),
+                ("repeat_loss", 10, "blocked", "worker_loss"),
+            ):
+                archive = json.loads(restart_path.read_text(encoding="utf-8"))
+                recovery = archive["recovery"]
+                if label == "late_accepted":
+                    recovery["gates"][1]["restart"]["late_accepted_ranks"] = [0, 1]
+                elif label == "missing_counters":
+                    recovery["holds"]["late"][1].pop("counter_after")
+                else:
+                    rows = recovery["first_batch_loss_rows"]
+                    rows.append(rows[0])
+                target = work / f"grpo-worker-restart-{label}.json"
+                target.write_text(json.dumps(archive), encoding="utf-8")
+                cases.append((f"grpo_worker_restart_{label}", ["publication-roster", target],
+                              label, True, code, status, stage))
             ascend_scale_path = recovery_path.with_name("ascend-replica-scale.json")
             cases.append(("ascend_tp2_replica_scale", ["publication-roster", ascend_scale_path],
                           "scale", True, 0, "worker_observed", None))
@@ -999,6 +1020,15 @@ def main() -> None:
                             or totals["before_crash"] != totals["after_stale_rejection"]
                             or totals["after_fresh_readback"] - totals["after_stale_rejection"] != 4):
                         raise RuntimeError("archived coordinator recovery disagrees with the device receipt")
+                if name == "grpo_worker_restart":
+                    restart = report["grpo_worker_restart"]
+                    if (report["source_sha256"]["receipt"] != _sha256(restart_path)
+                            or report["last_verified_stage"] != "device_time"
+                            or restart["late_accepted_ranks"] != [0]
+                            or restart["total_card_seconds"] != 4944
+                            or any(batch["matched_exactly_once"] != 32
+                                   for batch in restart["first_policy_batch"].values())):
+                        raise RuntimeError("Native GRPO worker restart differs from the paired receipt")
                 if name == "ascend_tp2_replica_scale":
                     scale = report["ascend_replica_scale"]
                     if (report["source_sha256"]["receipt"] != _sha256(ascend_scale_path)
