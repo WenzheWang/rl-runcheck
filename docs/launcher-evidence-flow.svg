@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="666" viewBox="0 0 750 666" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="810" viewBox="0 0 750 810" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">During training, GPU worker hooks capture the actor export, the bytes written to IPC, the loaded worker weight, and the first two requests with their token trajectories. The hooks publish immutable receipts in numbered update directories. One read-only CPU scan can inspect the available receipts while training runs. It returns aligned, mismatch, pending, or invalid for each update and defers accounting. After the training parent is terminal, a separate CPU audit joins saved update receipts with the Slurm sacct export for the exact parent job to report update evidence and allocated GPU seconds. A separate checkpoint diagnostic joins a reconstructed checkpoint manifest with saved rollout and request receipts. The rollout admission probe uses its own run directory, pairs the trainer and server pause events, and reports engine generation and Ray delivery independently.</desc>
+  <desc id="desc">During training, GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. A read-only CPU scan inspects the numbered receipts. A separate terminal audit joins exact Slurm job accounting. Offline diagnostics also read checkpoint and rollout admission archives. Before the first native GRPO publication, the saved driver phase and matching exit record distinguish a recorded launcher failure from missing evidence. Slurm state needs a separate check.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
@@ -19,7 +19,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="666" fill="#f8fafc"/>
+  <rect width="750" height="810" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -77,5 +77,12 @@
     <text x="42" y="590" class="command">diagnose capture RUN --job-id JOB_ID --step 2</text>
     <text x="42" y="613" class="body">Pair trainer and server pause events in the run’s guard/events directory.</text>
     <text x="42" y="631" class="body">Read cumulative engine generation and final Ray delivery separately.</text>
+  </g>
+  <g id="native-launcher-before-publication">
+    <rect x="24" y="660" width="702" height="126" rx="8" class="card"/>
+    <text x="42" y="687" class="heading">Native GRPO before the first weight publication</text>
+    <text x="42" y="710" class="command">diagnose capture JOB_DIR</text>
+    <text x="42" y="734" class="body">Recorded phase + nonzero launcher exit → inspect the phase log</text>
+    <text x="42" y="756" class="body">Receipts incomplete → collect evidence and check Slurm separately</text>
   </g>
 </svg>

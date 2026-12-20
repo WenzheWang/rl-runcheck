@@ -40,6 +40,16 @@ rl-runcheck diagnose --format text capture ./run-output --step 1
 
 Read the selected update, verdict, and next action together. RC2 exits with 0 when it produces a report, including when the report identifies a fault or missing evidence. [Standard directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory)
 
+### Native GRPO launcher directory
+
+Use the development wheel on a saved native GRPO `job-JOB_ID` directory. The same command reads the launcher phase and exit record before the first publication receipts arrive, then checks the full TP readbacks when the receipts are available.
+
+```sh
+rl-runcheck diagnose --format text --exit-policy ci capture ./job-42
+```
+
+A recorded launcher failure returns 10 and identifies the log to inspect. Incomplete evidence returns 20. Check live Slurm state separately. [Native GRPO directory and verdicts](docs/launcher-update-capture.md#diagnose-native-grpo-restart-publication)
+
 ### Raw rollout admission archive
 
 Use the [current development wheel](docs/quickstart.md#replay-through-the-current-cli) for the supported single-server verl and vLLM admission probe archive. Its `run-JOB_ID` directory contains `guard/events/*.jsonl` and `checkpoint.sha256`. Pass the archive's job ID and use step 2 for this probe.

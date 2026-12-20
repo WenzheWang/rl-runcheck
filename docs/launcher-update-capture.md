@@ -60,11 +60,24 @@ bytes used to compute the verdict. Use `inspect-launcher-capture` to review all 
 ### Diagnose native GRPO restart publication
 
 Point `capture` at the saved trainer job directory or its `update-capture` child.
-The command reads native release files and phase markers directly.
+The development wheel reads native release files and phase markers directly. Before
+the first publication markers or numbered updates arrive, it can also inspect a
+launcher directory named `job-JOB_ID` with a `driver-phase` file and an optional
+`exit.tsv` containing that job ID.
 
 ```sh
 rl-runcheck diagnose --exit-policy ci capture ./job-1024915 --job-id 1024915 --step 0
 ```
+
+| Available evidence | Result with `--exit-policy ci` |
+| --- | --- |
+| Driver phase and matching nonzero launcher exit | Exit 10. Report the recorded phase and launcher code, and point to `train.log` or `driver.log`. |
+| Driver phase with no exit or publication receipt | Exit 20. Check the scheduler and wait for publication or collect the launcher exit record. |
+| Zero launcher exit with no publication receipt | Exit 20. Collect the publication and TP readback records. |
+| One or more native publication markers | Inspect publication and rank readbacks using the rules below. |
+
+The launcher phase records entry into a phase. The report does not infer a traceback,
+root cause, or live scheduler state from these files. Check `sacct` or `squeue` separately.
 
 The report checks the two replica publication scopes, each TP rank's native readback,
 the release markers, and, for a recovery arm, the held windows and late receipt
