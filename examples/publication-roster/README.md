@@ -193,3 +193,34 @@ launcher latency, optimizer and actor-loss behavior, and traffic already
 in flight are outside its measured scope. The CLI reads a redacted
 summary. Independently recomputing the shard digests requires the
 original rank and publisher observations.
+
+## Two-node GRPO rollout worker restart
+
+```sh
+rl-runcheck diagnose --exit-policy ci --format text publication-roster examples/publication-roster/a800-grpo-worker-restart.json
+```
+
+The [paired archive](a800-grpo-worker-restart.json) uses synchronous BF16 GRPO
+with verl, Qwen3-0.6B, CUDA 12.9 and vLLM 0.24. The healthy and recovery runs
+each used four A800s over two nodes, with one native TP2 rollout replica per
+node. Both runs used the same effective configuration and sampled publication.
+
+| Stage | Observed result |
+| --- | --- |
+| Healthy publication | Both ranks of each replica verified the sampled BF16 projection. |
+| Worker restart and late receipt | Both workers in replica 1 were replaced. An injected receipt from its retired rank 1 had the same update and sampled digest as the new rank 1. The late check accepted only current rank 0. |
+| Held before restart and after the late receipt | The paused native scheduler and launcher guard kept both replicas closed. Native counters stayed fixed within each window and both replicas generated and delivered zero tokens. |
+| Fresh reapply and release | The trainer republished the same update. All four current readbacks passed. The first batch in each arm contained 32 distinct replies, each matched to exactly one actual actor-loss input. |
+
+Healthy gate times were 0.104 s and 1.583 s by replica. Recovery gate times
+were 52.740 s and 54.459 s. The target engine rebuild took 45.091 s and the
+trainer's republication and gate took 6.021 s. The gate includes waiting for
+the peer and the intervals overlap. Slurm allocation totals were 4,944
+A800 card-seconds (1.3733 card-hours), including the two-card preflight and
+the first four-card attempt that failed before the Ray rollout actor started.
+
+The replay checks redacted observations from this controlled fault on one sampled
+projection at update 0. Each arm sampled its own trajectories and the joins
+are within each arm. The measurements cover the full recovery procedure.
+See the [evidence contract](../../docs/evidence-contract.md#native-grpo-worker-restart-receipt)
+for the receipt and exit behavior.

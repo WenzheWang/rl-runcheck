@@ -44,3 +44,35 @@ The verl aggregate [import spec](verl-file-import.md) binds the manifest and sou
 For A5, record the framework revision, source change fingerprint, image, CANN, torch_npu and kernel versions, devices and topology, parallel layout, checkpoint, optimizer/RNG/scheduler, tokens and masks, policy version, proxy mapping, sampling, reward, dataset version and source logs. Bind each observation to its step and rank. The v1 hash does not cover these external files automatically.
 
 Validate state equivalence before restoring across reduced model variants. A LoRA update covers the adapter and does not exercise full backbone and optimizer paths. The importer reports the scope it actually captured.
+
+## Native GRPO worker restart receipt
+
+`diagnose publication-roster` accepts
+`rollout-grpo-worker-restart-summary/v1`. The
+[archived example](../examples/publication-roster/a800-grpo-worker-restart.json)
+binds a healthy run and a restart run to two TP2 rollout replicas on four A800s.
+The paired effective configuration digests and sampled weight digests must agree.
+The restart evidence binds the late rank-1 receipt to the retired worker and
+compares its update and sampled weight with the new rank-1 readback. Both ranks
+must have fresh incarnations on the target replica. The current roster must
+contain both ranks on each replica at release.
+
+The hold observations preserve scope and the before/after generation counter
+snapshots per replica, with explicit admission, scheduler and token delivery
+observations in each window. First-batch evidence preserves redacted request
+and trajectory fingerprints, token counts and matching actual actor-loss rows,
+including repeated occurrences if present. Replay checks the loss join within
+each arm. Accounting sums elapsed seconds times allocated GPUs over parent
+allocations and their heterogeneous components, including the preflight and
+failed attempt.
+
+The capture manifest digest identifies the four capture and verification source
+files. The native verifier checks release-to-request order and joins each first
+reply to the serving workers' captured request and weight digests. The archived
+replay omits host clock epochs and raw serving-rank events. It recomputes the
+within-arm request-to-loss join and bounds each recorded recovery interval by
+its enclosing gate duration. Independent verification of the device observations
+or original trajectory fingerprints requires the original captures. A confirmed disagreement is
+`blocked`, missing observations are `awaiting_evidence`, and a complete match is
+`worker_observed`. The default report policy returns 0 for each of those outcomes.
+The CI policy returns 10, 20 and 0 respectively. Malformed input returns 2.

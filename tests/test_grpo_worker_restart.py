@@ -1,0 +1,174 @@
+import contextlib
+import hashlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from rl_fault_proxy.cli import main
+
+
+FIXTURE = Path(__file__).resolve().parents[1] / "examples/publication-roster/a800-grpo-worker-restart.json"
+
+
+class GrpoWorkerRestartTests(unittest.TestCase):
+    def run_receipt(self, path, *, ci=True, text=False):
+        args = ["diagnose"]
+        if ci:
+            args.extend(["--exit-policy", "ci"])
+        if text:
+            args.extend(["--format", "text"])
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = main([*args, "publication-roster", str(path)])
+        self.assertEqual(stderr.getvalue(), "")
+        return code, stdout.getvalue()
+
+    def test_native_pair_replays_loss_and_accounting(self):
+        code, output = self.run_receipt(FIXTURE)
+        self.assertEqual(code, 0, output)
+        report = json.loads(output)
+        self.assertEqual(report["source_sha256"]["receipt"], hashlib.sha256(FIXTURE.read_bytes()).hexdigest())
+        self.assertEqual(report["check_status"], "worker_observed")
+        self.assertEqual(report["last_verified_stage"], "device_time")
+        summary = report["grpo_worker_restart"]
+        self.assertEqual(summary["late_accepted_ranks"], [0])
+        self.assertEqual(summary["total_card_seconds"], 4944)
+        self.assertEqual(summary["card_seconds_by_job"], {"1024881": 824, "1024906": 976,
+                                                         "1024913": 1528, "1024915": 1616})
+        for arm in ("healthy", "recovery"):
+            self.assertEqual(summary["first_policy_batch"][arm]["matched_exactly_once"], 32)
+        for window in ("held", "late"):
+            self.assertEqual(summary["holds"][window], [
+                {"replica": replica, "native_counters_frozen": True, "generated_tokens": 0, "delivered_tokens": 0}
+                for replica in (0, 1)
+            ])
+        self.assertEqual([row["tokens"] for row in summary["first_requests"]["recovery"]], [102, 351])
+        code, text = self.run_receipt(FIXTURE, text=True)
+        self.assertEqual(code, 0)
+        self.assertIn("4,944 card-seconds (1.3733 card-hours)", text)
+
+    def test_bad_checks_and_missing_evidence_remain_distinct(self):
+        restart = ("recovery", "gates", 1, "restart")
+        held = ("recovery", "holds", "held", 0)
+        late = ("recovery", "holds", "late", 1)
+        cases = (
+            (held + ("counter_after",), {"44ddd78014ca": 1}, 10, "held_before_restart"),
+            (held + ("counter_after",), None, 20, "held_before_restart"),
+            (late + ("delivered_tokens",), 1, 10, "held_after_late_receipt"),
+            (late + ("scope", "replica"), 0, 10, "held_after_late_receipt"),
+            (restart + ("late_accepted_ranks",), [0, 1], 10, "late_worker_rejection"),
+            (restart + ("injected_readback", "pid"), 1, 10, "late_worker_rejection"),
+            (restart + ("injected_readback", "digest"), "f" * 64, 10, "late_worker_rejection"),
+            (restart + ("injected_readback", "update_id"), "1024915:1", 10, "late_worker_rejection"),
+            (restart + ("injected_readback",), None, 20, "late_worker_rejection"),
+            (("recovery", "gates", 0, "verified_workers", "1"), None, 20, "fresh_readback"),
+            (("recovery", "gates", 1, "from_late_probe_to_release_ns"), 10**12, 10, "fresh_readback"),
+            (restart + ("rebuild_ns",), 10**12, 10, "fresh_readback"),
+            (("healthy", "first_batch_loss_rows"), None, 20, "worker_loss"),
+            (("accounting", "total_card_seconds"), 4945, 10, "device_time"),
+            (("accounting", "total_card_seconds"), None, 20, "device_time"),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "worker-restart.json"
+            for keys, value, expected, stage in cases:
+                with self.subTest(keys=keys, expected=expected):
+                    receipt = json.loads(FIXTURE.read_bytes())
+                    target = receipt
+                    for key in keys[:-1]:
+                        target = target[key]
+                    target[keys[-1]] = value
+                    path.write_text(json.dumps(receipt), encoding="utf-8")
+                    code, output = self.run_receipt(path)
+                    self.assertEqual(code, expected, output)
+                    report = json.loads(output)
+                    self.assertEqual(report["observed_boundary"]["stage"], stage)
+                    self.assertEqual(report["check_status"], "blocked" if expected == 10 else "awaiting_evidence")
+                    default_code, default_output = self.run_receipt(path, ci=False)
+                    self.assertEqual(default_code, 0)
+                    self.assertEqual(json.loads(default_output), report)
+
+    def test_repeated_loss_and_missing_heterogeneous_component(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "worker-restart.json"
+            for stage, expected in (("worker_loss", 10), ("device_time", 20)):
+                with self.subTest(stage=stage):
+                    receipt = json.loads(FIXTURE.read_bytes())
+                    if stage == "worker_loss":
+                        rows = receipt["recovery"]["first_batch_loss_rows"]
+                        rows.append(rows[0])
+                    else:
+                        receipt["accounting"]["rows"].pop()
+                    path.write_text(json.dumps(receipt), encoding="utf-8")
+                    code, output = self.run_receipt(path)
+                    self.assertEqual(code, expected, output)
+                    self.assertEqual(json.loads(output)["observed_boundary"]["stage"], stage)
+
+    def test_retired_workers_cannot_reappear_on_different_ranks(self):
+        receipt = json.loads(FIXTURE.read_bytes())
+        restart = receipt["recovery"]["gates"][1]["restart"]
+        for old_rank, current_rank in (("0", "1"), ("1", "0")):
+            restart["before"][old_rank].update(
+                (field, restart["after"][current_rank][field]) for field in ("pid", "start_tick")
+            )
+        restart["injected_readback"] = restart["before"]["1"]
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "worker-restart.json"
+            path.write_text(json.dumps(receipt), encoding="utf-8")
+            code, output = self.run_receipt(path)
+            self.assertEqual(code, 10, output)
+            self.assertEqual(json.loads(output)["observed_boundary"]["stage"], "late_worker_rejection")
+
+    def test_independent_conflicts_and_partial_evidence(self):
+        def first_reply(receipt):
+            arm = receipt["healthy"]
+            request = arm["first_requests"][0]["request"]
+            return next(row for row in arm["first_batch_replies"] if row["request"] == request)
+
+        def duplicate_trajectory(receipt):
+            arm = receipt["recovery"]
+            a, b = arm["first_batch_replies"][:2]
+            loss = next(row for row in arm["first_batch_loss_rows"] if row["trajectory"] == b["trajectory"])
+            b["trajectory"] = loss["trajectory"] = a["trajectory"]
+
+        def failed_component(receipt):
+            rows = receipt["accounting"]["rows"]
+            rows.pop()
+            rows[-1].update(state="FAILED", exit_code="1:0")
+
+        def imbalanced_components(receipt):
+            first, second = receipt["accounting"]["rows"][-2:]
+            first["gpu_count"], second["gpu_count"] = 1, 3
+
+        cases = (
+            (lambda receipt: first_reply(receipt).update(replica=None), 20, "worker_loss"),
+            (duplicate_trajectory, 10, "worker_loss"),
+            (failed_component, 10, "device_time"),
+            (imbalanced_components, 10, "device_time"),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "worker-restart.json"
+            for mutate, expected, stage in cases:
+                with self.subTest(stage=stage, expected=expected):
+                    receipt = json.loads(FIXTURE.read_bytes())
+                    mutate(receipt)
+                    path.write_text(json.dumps(receipt), encoding="utf-8")
+                    code, output = self.run_receipt(path)
+                    self.assertEqual(code, expected, output)
+                    self.assertEqual(json.loads(output)["observed_boundary"]["stage"], stage)
+
+    def test_healthy_replica_scope_must_agree_even_when_local_readbacks_match(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "worker-restart.json"
+            for field, value in (("update_id", "1024913:1"), ("parameter", "model.layers.1.mlp.down_proj.weight")):
+                with self.subTest(field=field):
+                    receipt = json.loads(FIXTURE.read_bytes())
+                    gate = receipt["healthy"]["gates"][1]
+                    gate[field] = value
+                    for row in gate["verified_workers"].values():
+                        row[field] = value
+                    path.write_text(json.dumps(receipt), encoding="utf-8")
+                    code, output = self.run_receipt(path)
+                    self.assertEqual(code, 10, output)
+                    self.assertEqual(json.loads(output)["observed_boundary"]["stage"], "healthy_readback")
