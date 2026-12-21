@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="457" viewBox="0 0 960 457" lang="en" role="img" aria-labelledby="title desc">
+  <title id="title">First-update operator diagnosis and recovery acceptance</title>
+  <desc id="desc">The diagnostic path finds a matched backward cut and a differing endpoint. A local byte witness shows a dQ-only difference at 5390 and confirms delivery to 5425. Independent fixed-operand A/A and A/B controls measure logprob changes. The recovery hard gate checks checkpoint, actual consumption, loss denominator and optimizer-step identity.</desc>
+  <defs>
+    <style>
+      text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3a}
+      .title{font-size:28px;font-weight:730}.body{font-size:15px}.muted{fill:#435969}
+      .head{font-size:18px;font-weight:720}.step{font-size:16px;font-weight:680}
+      .rule{stroke:#b1c5cf;stroke-width:1.2}.flow{fill:none;stroke:#4f7384;stroke-width:1.5}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#4f7384"/>
+    </marker>
+  </defs>
+  <rect width="960" height="457" fill="#fbfdfe"/>
+  <text x="28" y="45" class="title">First optimizer update after recovery</text>
+  <text x="28" y="74" class="body muted">Freeze the training input and hold out the scoring trajectories. Check actual loss inputs on both ranks.</text>
+  <line x1="28" y1="95" x2="932" y2="95" class="rule"/>
+  <rect x="28" y="115" width="438" height="283" rx="10" fill="#ecf4f6" stroke="#b1c5cf"/>
+  <text x="52" y="148" class="head">Locate a backward difference</text>
+  <text x="52" y="183" class="step">Locate the matched cut and changed endpoint</text>
+  <text x="52" y="205" class="body muted">5283 matched. The input to 5497 differed.</text>
+  <path d="M52 215 V230" class="flow" marker-end="url(#arrow)"/>
+  <text x="52" y="250" class="step">Witness 5390 dQ and read it back at 5425</text>
+  <text x="52" y="272" class="body muted">Saved operands and native dK/dV matched.</text>
+  <path d="M52 282 V297" class="flow" marker-end="url(#arrow)"/>
+  <text x="52" y="317" class="step">Compare independent A/A and A/B updates</text>
+  <text x="52" y="339" class="body muted">Hold dO fixed and verify the assigned dQ.</text>
+  <text x="52" y="373" class="body">Both A/B distances fell below the observed A/A.</text>
+
+  <rect x="494" y="115" width="438" height="283" rx="10" fill="#fff" stroke="#b1c5cf"/>
+  <text x="518" y="148" class="head">Accept the recovered update</text>
+  <text x="518" y="183" class="step">Pair the checkpoint</text>
+  <text x="518" y="205" class="body muted">Reload the checkpoint from the continuous run.</text>
+  <path d="M518 215 V230" class="flow" marker-end="url(#arrow)"/>
+  <text x="518" y="250" class="step">Verify actual consumption and normalization</text>
+  <text x="518" y="272" class="body muted">Match dispatch, rank-local inputs and token counts.</text>
+  <path d="M518 282 V297" class="flow" marker-end="url(#arrow)"/>
+  <text x="518" y="317" class="step">Verify the optimizer step</text>
+  <text x="518" y="339" class="body muted">Both ranks must commit the intended update.</text>
+  <text x="518" y="373" class="body">Use logprob as a diagnostic signal.</text>
+  <text x="28" y="431" class="body muted">Measure logprob changes at the same 16 token positions after each update.</text>
+</svg>

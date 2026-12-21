@@ -286,9 +286,21 @@ python3 -m rl_fault_proxy.upstreams examples/rl-upstreams.json
 
 Use [`check-operator --exit-policy ci`](rl-kernel-acceptance.md#stop-ci-on-a-numerical-failure) when a forward or backward tolerance failure must fail the workflow.
 
-Pass `--audit-source /path/to/audit.py` to compare a local source file with an unambiguous audit digest in the caller-supplied archive manifest.
-
 Evaluators can run evaluate-probes repeatedly for offline debugging. Formal one-time scoring uses a heldout_once directory controlled by the independent evaluator. Keep the Slurm export header and the JobID, State, ElapsedRaw, AllocTRES, Comment, Start, and End columns. Set run_id in Comment at submission and export records for all attempts. Include schema_version (set to 1), resource, and the run_id and exclusive job_ids for each of baseline and candidate in attempts.json. If the scheduler records and declarations fail to reconcile, collect more evidence or retain the baseline.
+
+### Reuse fixed-rollout parity evidence
+
+For an actor versus rollout score mismatch, reuse the fixed rollout, policy snapshot, native token scores and scorer replay if they cover the failing position. Follow the [Inferact isolation and bisection guides](https://github.com/vllm-project/zero-mismatch-rl/tree/23659c1857ea8d15952d4b1397a8835f42833b6f/skill/guides/debugging-mismatch) to separate actor, prefill, decode and same-logits scorer differences. If captures are missing, check the upstream recipe for the model, backend, precision and topology before adding a collector.
+
+```sh
+rl-runcheck import-parity canary.json scorer-replay.json --audit-source /path/to/local/audit.py
+```
+
+This command links saved receipts by snapshot, trajectory, token position and score bit patterns. It reports an unknown model link when the scorer lacks its own model ID. The optional source file is hashed against the archive manifest. The command neither executes that script nor launches an upstream workload.
+
+When the actor's pre-update scores and actual loss agree and its post-update scores diverge, reuse the checkpoint and input batch to inspect the trainer's backward and optimizer step. Inferact's [backward validation guide](https://github.com/vllm-project/zero-mismatch-rl/blob/23659c1857ea8d15952d4b1397a8835f42833b6f/skill/guides/training-model-support/06-backward-validation.md) covers fixed-operand VJP and A/A controls. The [two-rank GRPO case](../examples/a800-mb2-gradients/README.md) adds original-hook gradient captures, verifies the next operator's input, and pairs fixed-token scores before and after the actual optimizer update. Treat this case as trainer recovery evidence.
+
+The [5390 witness](../examples/a800-mb2-gradients/README.md#verify-dq-at-the-producer-and-consumer) checks the original and delayed bytes of saved operands and native gradients. Use the same case replay to verify whether dQ reached the consumer at 5425 and to compare fixed-token logprob changes across independent processes. Recovery acceptance uses structural evidence. A witnessed gradient difference and the logprob distances guide diagnosis.
 
 ### Advance from held-out evaluation to target hardware
 
