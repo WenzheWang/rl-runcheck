@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" lang="en" role="img" aria-labelledby="title desc">
+  <title id="title">Separate local backward from gradient accumulation</title>
+  <desc id="desc">Restore one step-51 checkpoint twice and feed the same step-52 update. Sample the gradient arriving at the leaf, the previous buffer and native accumulator output. Swap only the arriving gradient while retaining the buffer and dtype path. Independently compare fixed token logprobs after the optimizer step.</desc>
+  <defs>
+    <style>
+      text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3a}
+      .title{font-size:28px;font-weight:750}.head{font-size:17px;font-weight:740}.body{font-size:15px}.muted{fill:#435969}
+      .line{stroke:#466979;stroke-width:1.8;fill:none}.rule{stroke:#c3d0d7}.box{fill:#fff;stroke:#a8bdc8}.evidence{fill:#eaf2f5;stroke:#8eaebc}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#466979"/>
+    </marker>
+  </defs>
+  <rect width="960" height="420" fill="#fbfdfe"/>
+  <text x="28" y="41" class="title">Where do the two restored updates diverge?</text>
+  <text x="28" y="70" class="body muted">Same step-51 checkpoint, step-52 inputs and DP ranks. Inspect the first two micro-batches before cross-rank reduction.</text>
+  <line x1="28" x2="932" y1="90" y2="90" class="rule"/>
+  <rect x="28" y="116" width="254" height="104" rx="8" class="box"/>
+  <text x="44" y="144" class="head">Local backward</text>
+  <text x="44" y="171" class="body">Read the gradient at leaf entry</text>
+  <text x="44" y="193" class="body">before updating the buffer.</text>
+  <path d="M282 168 H319" class="line" marker-end="url(#arrow)"/>
+  <rect x="322" y="116" width="316" height="104" rx="8" class="evidence"/>
+  <text x="338" y="144" class="head">Autograd and FSDP2 accumulation</text>
+  <text x="338" y="171" class="body">Read the prior buffer, dtype and operands.</text>
+  <text x="338" y="193" class="body">Check the native add and cast outputs.</text>
+  <path d="M638 168 H675" class="line" marker-end="url(#arrow)"/>
+  <rect x="678" y="116" width="254" height="104" rx="8" class="box"/>
+  <text x="694" y="144" class="head">Reduction and update</text>
+  <text x="694" y="171" class="body">Record rank and AdamW evidence.</text>
+  <text x="694" y="193" class="body">Score the same tokens afterward.</text>
+  <path d="M480 220 V253" class="line" marker-end="url(#arrow)"/>
+  <rect x="28" y="256" width="904" height="126" rx="8" class="box"/>
+  <text x="44" y="286" class="head">Change one sampled input in replay</text>
+  <text x="44" y="315" class="body">Hold the prior buffer and dtype path fixed. Substitute the other run’s arriving gradient.</text>
+  <text x="44" y="341" class="body">Second batch, rank 0 · changing the prior alters 29 of 36 tensor samples. Changing the incoming gradient alters none.</text>
+  <text x="44" y="366" class="body">Second batch, rank 1 · the prior alters 23 samples. The incoming gradient alters 10. Each is tested separately.</text>
+  <text x="28" y="405" class="body muted">This audit localizes sampled boundaries. A kernel-level claim requires a separate operator intervention.</text>
+</svg>

@@ -31,6 +31,7 @@ BUCKET_CASE = ROOT / "examples/autorlbench-bucket-sync"
 BUCKET_CASE_FILES = ("README.md", "capture.py", "check.py", "receipt.json")
 REQUEST_ADAPTER_CASE = ROOT / "examples/vllm-request-adapter"
 A800_RESUME_CASE = ROOT / "examples/a800-resume-update"
+A800_MB2_CASE = ROOT / "examples/a800-mb2-gradients"
 ASCEND_SCHEDULER_CASE = ROOT / "examples/ascend-scheduler-abort"
 ASCEND_MXFP8_CASE = ROOT / "examples/ascend-mxfp8-scale"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate"
@@ -70,6 +71,7 @@ def source_identity():
                     *REQUEST_ADAPTER_CASE.glob("inflight/*.json"),
                     REQUEST_ADAPTER_CASE / "async-keep.json",
                     A800_RESUME_CASE / "README.md", *A800_RESUME_CASE.glob("*.json"),
+                    *(A800_MB2_CASE / name for name in ("README.md", "receipt.json", "summarize.py")),
                     *(ASCEND_SCHEDULER_CASE / name for name in ("README.md", "receipt.json")),
                     *(ASCEND_MXFP8_CASE / name for name in ("README.md", "capture.py", "observed.json",
                                                           "check_tp2.py", "tp2-native.json")),
