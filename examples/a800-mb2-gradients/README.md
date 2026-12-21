@@ -327,3 +327,5 @@ Three fresh worker pairs loaded the earlier sealed native/replay dQ values on th
 | A2 / B | 11 | 0.05570424 |
 
 For each token the replay subtracts the pre-update logprob from the post-update logprob, then compares that change across the two arms using FP32 subtraction. Both A/B comparisons share one B update and fall below this single observed A/A reference. The case keeps logprob diagnostic and gates recovery on checkpoint identity, actual consumption, loss denominator and optimizer-step consistency. The same offline command reports the native and controlled results under `full_5390_witness`.
+
+Run `python3 examples/a800-mb2-gradients/verify.py` to check the audited result and six invalid receipt variants. The CPU validation job runs this command from source. The packaging job also extracts the replay files from the built sdist and runs the same checks there.

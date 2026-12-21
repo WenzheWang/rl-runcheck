@@ -32,6 +32,7 @@ BUCKET_CASE_FILES = ("README.md", "capture.py", "check.py", "receipt.json")
 REQUEST_ADAPTER_CASE = ROOT / "examples/vllm-request-adapter"
 A800_RESUME_CASE = ROOT / "examples/a800-resume-update"
 A800_MB2_CASE = ROOT / "examples/a800-mb2-gradients"
+A800_MB2_REPLAY_FILES = ("receipt.json", "summarize.py", "verify.py")
 ASCEND_SCHEDULER_CASE = ROOT / "examples/ascend-scheduler-abort"
 ASCEND_MXFP8_CASE = ROOT / "examples/ascend-mxfp8-scale"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate"
@@ -71,7 +72,7 @@ def source_identity():
                     *REQUEST_ADAPTER_CASE.glob("inflight/*.json"),
                     REQUEST_ADAPTER_CASE / "async-keep.json",
                     A800_RESUME_CASE / "README.md", *A800_RESUME_CASE.glob("*.json"),
-                    *(A800_MB2_CASE / name for name in ("README.md", "receipt.json", "summarize.py")),
+                    *(A800_MB2_CASE / name for name in ("README.md", *A800_MB2_REPLAY_FILES)),
                     *(ASCEND_SCHEDULER_CASE / name for name in ("README.md", "receipt.json")),
                     *(ASCEND_MXFP8_CASE / name for name in ("README.md", "capture.py", "observed.json",
                                                           "check_tp2.py", "tp2-native.json")),
@@ -164,6 +165,8 @@ def main():
         summary["unit_tests"] = int(match.group(1))
         skipped = re.search(r"OK \(skipped=(\d+)\)", unit.stderr)
         summary["unit_skipped"] = int(skipped.group(1)) if skipped else 0
+        witness = run("source-a800-5390", [sys.executable, "-I", A800_MB2_CASE / "verify.py"])
+        summary["a800_5390_witness"] = {"source": json.loads(witness.stdout)}
         mx_tp2 = run("ascend-native-mxfp8-tp2", [sys.executable, ASCEND_MXFP8_CASE / "check_tp2.py",
                                                ASCEND_MXFP8_CASE / "tp2-native.json"])
         summary["ascend_native_mxfp8_tp2"] = json.loads(mx_tp2.stdout)
@@ -303,6 +306,18 @@ def main():
             archive = archives[0]
             check_sdist(archive, identity)
             summary["sdist"] = {"filename": archive.name, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}
+            witness_dir = out / "sdist-replay" / A800_MB2_CASE.name
+            witness_dir.mkdir(parents=True)
+            with tarfile.open(archive) as contents:
+                for name in A800_MB2_REPLAY_FILES:
+                    relative = f"examples/{A800_MB2_CASE.name}/{name}"
+                    member = next(item for item in contents.getmembers() if item.name.partition("/")[2] == relative)
+                    (witness_dir / name).write_bytes(contents.extractfile(member).read())
+            witness = run("sdist-a800-5390", [sys.executable, "-I", witness_dir / "verify.py"], workdir=witness_dir)
+            packaged_witness = json.loads(witness.stdout)
+            if packaged_witness != summary["a800_5390_witness"]["source"]:
+                raise RuntimeError("packaged 5390 witness replay differs from source")
+            summary["a800_5390_witness"]["sdist"] = packaged_witness
             run("wheel", [sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps",
                           "--no-index", "--wheel-dir", out / "wheels", archive])
             wheels = list((out / "wheels").glob("*.whl"))
