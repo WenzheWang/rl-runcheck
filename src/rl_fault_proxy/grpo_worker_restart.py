@@ -381,10 +381,13 @@ def _receipt_header(receipt):
 
 
 def job_receipt_header(receipt, job):
-    object_keys(receipt, {"schema", "job_id", "arm", "accounting"}, set(), "GRPO job receipt")
+    object_keys(receipt, {"schema", "job_id", "arm", "accounting"}, {"first_actor_step"}, "GRPO job receipt")
     if receipt["schema"] != JOB_SCHEMA or receipt["job_id"] != job:
         raise ContractError("GRPO job receipt does not belong to the selected Slurm parent")
     arm = receipt["arm"]
+    if "first_actor_step" in receipt and (
+            type(receipt["first_actor_step"]) is not int or receipt["first_actor_step"] != 1 or arm is None):
+        raise ContractError("sealed GRPO job receipt requires a first actor step and an observed arm")
     if arm is not None:
         object_keys(arm, {"job_id", "gates", "first_requests", "first_policy_batch",
                           "first_batch_replies", "first_batch_loss_rows"}, set(), "GRPO job arm")

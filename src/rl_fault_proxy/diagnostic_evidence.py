@@ -249,8 +249,9 @@ def capture_evidence(path: Path, job_id: str | None = None, step: int | None = N
     """Discover one captured update using a single saved directory layout."""
     if grpo_restart_capture.layout_present(path):
         result = grpo_restart_capture.inspect(path, job_id, step)
-        return grpo_restart_capture.join_run_evidence(
+        joined = grpo_restart_capture.join_run_evidence(
             result, restart_receipt or grpo_restart_capture.discover_job_receipt(path))
+        return grpo_restart_capture.observe_launcher_exit(path, joined)
     if not has_launcher_layout(path) and rollout_admission_capture.layout_present(path):
         if restart_receipt is not None:
             raise ContractError("--restart-receipt requires a native GRPO launcher directory")
@@ -1179,6 +1180,9 @@ def render_text(result: dict) -> str:
             lines.append("Conflicts: " + ", ".join(result["capture_conflicts"]))
     if "grpo_run_evidence" in result:
         run = result["grpo_run_evidence"]
+        exit_record = run.get("launcher_exit")
+        if exit_record:
+            lines.append(f"Launcher exit: {exit_record['code']} at {exit_record['phase'] or 'unknown phase'}")
         first = run["first_abnormal"]
         if first:
             lines.append(f"First observed abnormal boundary: {first['stage']}")
