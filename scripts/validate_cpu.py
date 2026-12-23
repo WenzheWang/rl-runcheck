@@ -342,14 +342,16 @@ def main():
             with tarfile.open(archive) as contents:
                 replay_root = out / "sdist-replay"
                 for relative in ("tests/test_grpo_worker_restart.py",
-                                 "examples/publication-roster/a800-grpo-worker-restart.json"):
+                                 "examples/publication-roster/a800-grpo-worker-restart.json",
+                                 "examples/publication-roster/a800-first-loss-interruption.json"):
                     member = next(item for item in contents.getmembers() if item.name.partition("/")[2] == relative)
                     destination = replay_root / relative
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     destination.write_bytes(contents.extractfile(member).read())
             run("sdist-grpo-capture-and-installed-wheel",
                 [sys.executable, replay_root / "tests/test_grpo_worker_restart.py",
-                 "GrpoWorkerRestartTests.test_native_directory_capture", "-v"],
+                 "GrpoWorkerRestartTests.test_native_directory_capture",
+                 "GrpoWorkerRestartTests.test_first_loss_interruption_archive", "-v"],
                 child_env=installed_env, workdir=workdir)
             failed_parent = workdir / "failed-parent.psv"
             failed_parent.write_text("JobIDRaw|State|ElapsedRaw|AllocTRES\n42|FAILED|17|gres/gpu=1\n",
