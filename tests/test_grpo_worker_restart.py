@@ -102,6 +102,54 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                 self.assertEqual(code, 0, report)
                 self.assertEqual(report["grpo_run_evidence"]["first_batch_actual_loss"]["matched_exactly_once"], 32)
                 self.assertEqual(report["grpo_run_evidence"]["slurm_parent"]["status"], "deferred")
+                if arm == "healthy":
+                    stamped = [{**event, "job_id": expected_job} for event in events
+                               if event.get("step", 0) == 0 and event["event"] != "loss_inputs_unavailable"]
+                    for event in stamped:
+                        if event["event"] == "actual_policy_loss":
+                            event.update(actor_step=1, publication_id=f"{expected_job}:0")
+                    for case, code_expected in (("healthy", 0), ("missing_rank", 20),
+                                                ("duplicate", 10), ("extra_foreign_row", 10), ("later_rank", 20)):
+                        with self.subTest(first_actor_step=case):
+                            candidate = copy.deepcopy(stamped)
+                            last = candidate[-1]
+                            if case == "missing_rank":
+                                candidate.pop()
+                            elif case == "duplicate":
+                                last["rows"].append(last["rows"][0])
+                            elif case == "extra_foreign_row":
+                                last["rows"].append({"trajectory": hashlib.sha256(b"foreign").hexdigest(), "tokens": 1})
+                            elif case == "later_rank":
+                                last.update(actor_step=2, publication_id=f"{expected_job}:1")
+                            automatic.unlink(missing_ok=True)
+                            observer.write_text("".join(json.dumps(event) + "\n" for event in candidate),
+                                                encoding="utf-8")
+                            self.assertEqual(collect(root.parent, expected_job, actor_step=1), automatic)
+                            code, report = run()
+                            self.assertEqual(code, code_expected, report)
+                            state = report["grpo_run_evidence"]
+                            self.assertEqual(state["first_batch_actual_loss"]["actor_step"], 1)
+                            self.assertEqual(state["slurm_parent"]["status"], "deferred")
+                            self.assertEqual(state["publication_release"], "verified")
+                            if case in ("healthy", "duplicate"):
+                                phase = root.parent / "driver-phase"
+                                exit_file = root.parent / "exit.tsv"
+                                phase.write_text("first-loss-sealed\n", encoding="utf-8")
+                                exit_file.write_text(f"job_id\t{expected_job}\nhead_srun\t1\n"
+                                                     "worker_srun\t137\nexit_code\t1\n", encoding="utf-8")
+                                code, stopped = run()
+                                self.assertEqual(code, 10, stopped)
+                                verdict = stopped["grpo_run_evidence"]
+                                self.assertEqual(verdict["launcher_exit"]["phase"], "first-loss-sealed")
+                                if case == "healthy":
+                                    self.assertEqual(verdict["first_abnormal"]["stage"], "launcher_after_publication")
+                                    self.assertEqual(verdict["first_batch_actual_loss"]["matched_exactly_once"], 32)
+                                else:
+                                    self.assertEqual(stopped["observed_boundary"]["stage"], "first_batch_actual_loss")
+                                    self.assertEqual(verdict["first_abnormal"]["stage"], "first_batch_actual_loss")
+                                self.assertEqual(verdict["slurm_parent"]["status"], "deferred")
+                                phase.unlink()
+                                exit_file.unlink()
                 automatic.write_text(json.dumps(single), encoding="utf-8")
                 code, report = run()
                 self.assertEqual(code, 0, report)

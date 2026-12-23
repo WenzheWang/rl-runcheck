@@ -89,14 +89,19 @@ check, and 20 for missing publication evidence.
 
 A launcher that saves a single-job `grpo-job-receipt.json` beside `driver-phase` supports
 the full check through `capture JOB_DIR`. The launcher collects this receipt from the saved
-release gates, actual rollout replies and loss inputs after training. In this synchronous
-recipe, each host's first-update loss window starts after its final initial-policy reply
-and ends at its first next-policy entry. A missing boundary leaves the capture incomplete.
-A dependent `afterany`
+release gates, actual rollout replies and loss inputs. The synchronous A800
+first-update hook writes the receipt after the actor update returns and before the trainer
+publishes the next policy. The actual loss observer stamps each record with the
+Slurm parent, actor step, publication ID and distributed rank. An exit after capture
+keeps verified loss and publication alongside the nonzero launcher exit.
+
+The directory collector still supports older receipts from the final initial-policy
+reply through the first next-policy entry. A missing boundary in those archives
+leaves loss evidence incomplete. A dependent `afterany`
 job updates the same receipt once both Slurm allocation components are available.
 
 ```sh
-# In the launcher, after the trainer and its observer have written their records
+# For older capture streams, after the trainer and observer have written their records
 python -m rl_fault_proxy.grpo_job_receipt "$RUN_DIR" --job-id "$JOB_ID"
 
 # In the dependent job, after the allocation ends

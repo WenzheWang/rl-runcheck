@@ -34,7 +34,8 @@ def discover_job_receipt(path: Path) -> Path | None:
 
 
 _DRIVER_LOG = {"bootstrap": "node-0.log", "placement": "placement.log", "config": "driver.log",
-               "train": "train.log", "verify": "driver.log", "complete": "driver.log"}
+               "train": "train.log", "first-loss-sealed": "train.log", "verify": "driver.log",
+               "complete": "driver.log"}
 _EXIT_FIELDS = {"job_id", "head_srun", "worker_srun", "exit_code"}
 
 
@@ -297,7 +298,7 @@ def _release_identity(gates):
                            for gate in gates])
 
 
-def _first_batch(arm, job, scope_digest, *, native=False):
+def _first_batch(arm, job, scope_digest, *, native=False, sealed=False):
     if arm is None:
         return {"status": "missing_evidence", "detail": "Collect the first-batch receipt for this arm."}
     if not isinstance(arm, dict) or arm.get("job_id") != job:
@@ -311,8 +312,14 @@ def _first_batch(arm, job, scope_digest, *, native=False):
         raise ContractError("archived release gates differ from this directory's update or worker readbacks")
     checks, measured, _ = restart._loss_checks(arm)
     if native and arm["first_batch_loss_rows"] is not None:
-        ranks = {row.get("rank") for row in arm["first_batch_loss_rows"]}
-        checks.append(None if ranks != set(range(4)) else True)
+        rows = arm["first_batch_loss_rows"]
+        ranks = {row.get("rank") for row in rows}
+        if ranks != set(range(4)):
+            keys = [restart._trajectory_key(row) for row in rows]
+            delivered = {restart._trajectory_key(row) for row in arm.get("first_batch_replies") or []}
+            if sealed and len(set(keys)) == len(keys) and set(keys) <= delivered:
+                return {"status": "missing_evidence", "detail": "Collect first-batch actual loss on all four actor ranks."}
+            checks.append(None)
     if False in checks:
         return {"status": "failed_check", "detail": "Compare first replies and actual loss inputs for repeat or mismatched consumption."}
     if None in checks:
@@ -368,7 +375,10 @@ def join_run_evidence(result, receipt_path):
                     native = receipt["schema"] == restart.JOB_SCHEMA
                     arm = receipt.get("arm" if native else arm_name)
                     scope_key = "native_release_sha256" if native else "release_scope_sha256"
-                    batch = _first_batch(arm, job, capture[scope_key], native=native)
+                    batch = _first_batch(arm, job, capture[scope_key], native=native,
+                                         sealed=receipt.get("first_actor_step") == 1)
+                    if receipt.get("first_actor_step") is not None:
+                        batch["actor_step"] = receipt["first_actor_step"]
                 except ValueError as exc:
                     batch = {"status": "invalid_receipt", "detail": str(exc)}
     if batch["status"] in ("failed_check", "missing_evidence", "invalid_receipt"):
@@ -384,4 +394,38 @@ def join_run_evidence(result, receipt_path):
             first = boundary
     result["grpo_run_evidence"] = {"first_abnormal": first, "publication_release": release,
                                    "first_batch_actual_loss": batch, "slurm_parent": bill}
+    return result
+
+
+def observe_launcher_exit(path, result):
+    """Keep a post-publication launcher failure separate from verified loss and release."""
+    run = path.parent if path.name == "update-capture" else path
+    terminal = run / "exit.tsv"
+    if not (terminal.exists() or terminal.is_symlink()):
+        return result
+    sources = result["source_sha256"]
+    job, code = _read_launcher_exit(terminal, sources)
+    if job != result["run_id"]:
+        raise ContractError("launcher exit receipt belongs to a different job")
+    if code == 0:
+        return result
+    phase_path = run / "driver-phase"
+    phase = None
+    if phase_path.exists() or phase_path.is_symlink():
+        phase = _read_launcher_record(phase_path, sources).strip()
+        if phase not in _DRIVER_LOG:
+            raise ContractError("driver-phase: unrecognized launcher phase")
+    log = _DRIVER_LOG.get(phase, "driver.log")
+    summary = result["grpo_run_evidence"]
+    stage = ("launcher_after_publication" if summary["publication_release"] == "verified"
+             else "launcher_with_unverified_publication")
+    boundary = {"stage": stage, "kind": "failed_check"}
+    summary["launcher_exit"] = {"job_id": job, "code": code, "phase": phase, "log": log}
+    if summary["first_abnormal"] is None:
+        summary["first_abnormal"] = boundary
+    result["check_status"] = "blocked"
+    if result["observed_boundary"] is None:
+        result.update(observed_boundary=boundary,
+                      next_action={"kind": "inspect_failed_check",
+                                   "detail": f"Inspect {log} for the nonzero launcher exit."})
     return result

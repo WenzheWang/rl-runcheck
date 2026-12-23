@@ -29,7 +29,7 @@ def _native_events(root):
                 yield parse_json(line, f"{path.name}:{number}")
 
 
-def _collect_arm(root, job, gates):
+def _collect_arm(root, job, gates, actor_step=None):
     entries = {replica: [] for replica in restart.REPLICAS}
     replies, reply_times, actor_events = [], [], []
     next_entry = {}
@@ -78,22 +78,33 @@ def _collect_arm(root, job, gates):
         host = gates[reply["replica"]]["host"]
         last_reply[host] = max(timestamp, last_reply.get(host, timestamp))
     delivered = Counter(restart._trajectory_key(row) for row in replies)
-    if any(next_entry.get(host, 0) <= timestamp for host, timestamp in last_reply.items()):
+    if actor_step is None and any(next_entry.get(host, 0) <= timestamp for host, timestamp in last_reply.items()):
         raise ContractError("first-update loss window is missing a next-policy entry on a rollout host")
     loss = []
     for event in actor_events:
         host, timestamp = event["host"], event["ns"]
         if host not in last_reply:
             raise ContractError("actor loss event was recorded on an unrecognized host")
-        if not last_reply[host] <= timestamp < next_entry[host]:
-            continue
+        if actor_step is None:
+            if not last_reply[host] <= timestamp < next_entry[host]:
+                continue
+        else:
+            claimed_step = event.get("actor_step")
+            if event.get("job_id") != job or type(claimed_step) is not int or claimed_step < 1:
+                raise ContractError("actor loss event is missing explicit parent or update identity")
+            if claimed_step != actor_step:
+                continue
+            if event.get("publication_id") != gates[0]["update_id"] or timestamp < last_reply[host]:
+                raise ContractError("first actor loss disagrees with the released publication or reply order")
+            if host in next_entry and timestamp >= next_entry[host]:
+                raise ContractError("first actor loss was observed after the next policy entered")
         if event["event"] == "loss_inputs_unavailable":
             raise ContractError("native actor reported unavailable first-update loss inputs")
         rank = event["rank"]
         if type(rank) is not int or rank not in range(4) or event["world"] != 4 or event["finite"] is not True:
             raise ContractError("native loss must be finite and recorded on the four actor ranks")
         loss.extend({"trajectory": row["trajectory"], "tokens": row["tokens"], "rank": rank}
-                    for row in event["rows"] if restart._trajectory_key(row) in delivered)
+                    for row in event["rows"] if actor_step is not None or restart._trajectory_key(row) in delivered)
     consumed = Counter(restart._trajectory_key(row) for row in loss)
     first = []
     for replica, events in entries.items():
@@ -122,7 +133,9 @@ def _new_receipt(job, arm=None):
     return {"schema": restart.JOB_SCHEMA, "job_id": job, "arm": arm, "accounting": None}
 
 
-def collect(run, job):
+def collect(run, job, *, actor_step=None):
+    if actor_step is not None and (type(actor_step) is not int or actor_step != 1):
+        raise ContractError("only the synchronous first actor step can be sealed")
     path = _scoped_directory(run, job)
     root = run / "update-capture"
     report = capture.inspect(run, job, 0)
@@ -131,13 +144,21 @@ def collect(run, job):
     gates = [load_json_with_sha256(root / f"restart-release-{replica}.json")[0] for replica in restart.REPLICAS]
     if canonical_hash(gates) != report["grpo_restart_capture"]["native_release_sha256"]:
         raise ContractError("release receipts changed while collecting actual loss")
-    arm = _collect_arm(root, job, gates)
-    receipt = _new_receipt(job, arm)
+    existing = None
     if path.exists() or path.is_symlink():
         existing = _read_receipt(path, job)
+        if actor_step is None and existing.get("first_actor_step") == 1:
+            if canonical_hash(existing["arm"]["gates"]) != canonical_hash(gates):
+                raise ContractError("sealed first actor step belongs to a different publication")
+            return path
+    arm = _collect_arm(root, job, gates, actor_step)
+    receipt = _new_receipt(job, arm)
+    if actor_step is not None:
+        receipt["first_actor_step"] = actor_step
+    if existing is not None:
         if existing["arm"] is None:
-            return _save(path, {**existing, "arm": arm})
-        if existing["arm"] != arm:
+            return _save(path, {**receipt, "accounting": existing["accounting"]})
+        if existing["arm"] != arm or existing.get("first_actor_step") != actor_step:
             raise ContractError("this job already has a different sealed loss receipt")
         return path
     return _save(path, receipt)
