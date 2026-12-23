@@ -121,7 +121,7 @@ jobs:
           - runner: ubuntu-24.04
             python-version: "3.12"
             artifact: linux-py3.12
-          - runner: macos-15
+          - runner: macos-26
             python-version: "3.12"
             artifact: macos
           - runner: windows-2025
