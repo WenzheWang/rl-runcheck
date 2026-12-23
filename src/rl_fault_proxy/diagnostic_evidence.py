@@ -244,15 +244,21 @@ def _admission_capture_evidence(path: Path, job_id: str | None, step: int | None
     return result
 
 
-def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None) -> dict:
+def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None,
+                     *, restart_receipt: Path | None = None) -> dict:
     """Discover one captured update using a single saved directory layout."""
     if grpo_restart_capture.layout_present(path):
-        return grpo_restart_capture.inspect(path, job_id, step)
+        result = grpo_restart_capture.inspect(path, job_id, step)
+        return grpo_restart_capture.join_run_evidence(result, restart_receipt)
     if not has_launcher_layout(path) and rollout_admission_capture.layout_present(path):
+        if restart_receipt is not None:
+            raise ContractError("--restart-receipt requires a native GRPO launcher directory")
         return _admission_capture_evidence(path, job_id, step)
     startup = grpo_restart_capture.launcher_before_publication(path, job_id, step)
     if startup is not None:
-        return _grpo_startup_evidence(startup)
+        return grpo_restart_capture.join_run_evidence(_grpo_startup_evidence(startup), restart_receipt)
+    if restart_receipt is not None:
+        raise ContractError("--restart-receipt requires a native GRPO launcher directory")
     capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)
     capture = inspect_capture(capture_dir, selected_job, selected_step=selected_step)
     update = next((row for row in capture["updates"] if row["step"] == selected_step), {})
@@ -1058,6 +1064,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     capture.add_argument("path", type=Path)
     capture.add_argument("--job-id")
     capture.add_argument("--step", type=int)
+    capture.add_argument("--restart-receipt", type=Path, help="native A800 GRPO restart receipt with loss and Slurm rows")
     worker = commands.add_parser("worker", help="check a registered stock worker receipt")
     worker.add_argument("receipt", type=Path)
     worker.add_argument("--profile", type=Path, help="explicit trusted admission profile JSON")
@@ -1103,7 +1110,7 @@ def diagnose(args: argparse.Namespace) -> dict:
     if args.adapter == "launcher":
         return launcher_evidence(args.capture_dir, args.job_id, args.step)
     if args.adapter == "capture":
-        return capture_evidence(args.path, args.job_id, args.step)
+        return capture_evidence(args.path, args.job_id, args.step, restart_receipt=args.restart_receipt)
     if args.adapter == "worker":
         return worker_evidence(args.receipt, profile=args.profile)
     if args.adapter == "bf16-reload":
@@ -1168,6 +1175,24 @@ def render_text(result: dict) -> str:
             lines.append("Missing: " + ", ".join(result["capture_missing"]))
         if result["capture_conflicts"]:
             lines.append("Conflicts: " + ", ".join(result["capture_conflicts"]))
+    if "grpo_run_evidence" in result:
+        run = result["grpo_run_evidence"]
+        first = run["first_abnormal"]
+        if first:
+            lines.append(f"First observed abnormal boundary: {first['stage']}")
+        lines.append(f"Publication release: {run['publication_release']}")
+        batch = run["first_batch_actual_loss"]
+        if batch["status"] == "verified_exactly_once":
+            lines.append(f"First batch: {batch['matched_exactly_once']}/{batch['reply_count']} trajectories "
+                         "entered actual actor loss exactly once.")
+        else:
+            lines.append(f"First batch actual loss: {batch['status']}")
+        bill = run["slurm_parent"]
+        if bill["status"] == "verified":
+            lines.append(f"Slurm parent {bill['job_id']}: {bill['card_seconds']:,} card-seconds "
+                         f"({bill['card_hours']:.4f} card-hours)")
+        else:
+            lines.append(f"Slurm parent {bill['job_id']}: {bill['status']}. {bill['detail']}")
     if result["adapter"] == "publication_roster":
         roster = result["publication_roster"]
         lines.insert(0, f"Publication readbacks for update {result['update']}: "

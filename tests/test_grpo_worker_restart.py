@@ -41,17 +41,30 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                 args = ["diagnose", "--exit-policy", "ci", "capture", str(root.parent),
                         "--job-id", expected_job, "--step", "0"]
 
-                def run():
+                def run(*extra):
                     out = io.StringIO()
                     with contextlib.redirect_stdout(out):
-                        code = main(args)
+                        code = main([*args, *extra])
                     return code, json.loads(out.getvalue())
 
                 code, report = run()
                 self.assertEqual(code, 0, report)
                 self.assertEqual(report["check_status"], "worker_observed")
                 self.assertEqual(report["run_id"], expected_job)
+                self.assertEqual(report["grpo_run_evidence"]["first_batch_actual_loss"]["status"], "not_provided")
+                receipt_args = ("--restart-receipt", str(FIXTURE))
+                code, report = run(*receipt_args)
+                self.assertEqual(code, 0, report)
+                joined = report["grpo_run_evidence"]
+                self.assertEqual(joined["publication_release"], "verified")
+                self.assertEqual(joined["first_batch_actual_loss"]["status"], "verified_exactly_once")
+                self.assertEqual(joined["first_batch_actual_loss"]["matched_exactly_once"], 32)
+                self.assertEqual(joined["slurm_parent"]["job_id"], expected_job)
+                self.assertEqual(joined["slurm_parent"]["card_seconds"], 1528 if arm == "healthy" else 1616)
+                if arm == "healthy":
+                    self.assertIsNone(joined["first_abnormal"])
                 if arm == "recovery":
+                    self.assertEqual(joined["first_abnormal"]["stage"], "late_worker_rejection")
                     history = report["grpo_restart_capture"]["historical_stale_rejection"]
                     self.assertEqual(history["late_missing_ranks"], [1])
                     self.assertEqual(history["injected_tp_rank"], 1)
@@ -63,6 +76,52 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                     code, report = run()
                     self.assertEqual(code, 10, report)
                     self.assertIsNone(report["grpo_restart_capture"]["historical_stale_rejection"])
+                    save("restart-release-1", gates[1])
+                    modified = root.parent / "alternate-receipt.json"
+                    for scenario in ("pending_bill", "partial_bill", "duplicate_loss", "wrong_update", "wrong_worker"):
+                        with self.subTest(scenario=scenario):
+                            receipt = copy.deepcopy(archive)
+                            accounting = receipt["accounting"]
+                            row = next(row for row in accounting["rows"] if row["job_id"] == "1024915+1")
+                            expected_exit = 0
+                            if scenario == "pending_bill":
+                                row.update(state="RUNNING", elapsed_seconds=17)
+                            elif scenario == "partial_bill":
+                                accounting["rows"].remove(row)
+                            elif scenario == "duplicate_loss":
+                                losses = receipt["recovery"]["first_batch_loss_rows"]
+                                losses.append(losses[0])
+                                expected_exit = 10
+                            elif scenario == "wrong_update":
+                                receipt["recovery"]["gates"][1]["update_id"] = "1024915:1"
+                                expected_exit = 10
+                            else:
+                                receipt["recovery"]["gates"][1]["verified_workers"]["1"]["start_tick"] += 1
+                                expected_exit = 10
+                            modified.write_text(json.dumps(receipt), encoding="utf-8")
+                            code, report = run("--restart-receipt", str(modified))
+                            self.assertEqual(code, expected_exit, report)
+                            joined = report["grpo_run_evidence"]
+                            self.assertEqual(joined["publication_release"], "verified")
+                            self.assertEqual(joined["first_abnormal"]["stage"], "late_worker_rejection")
+                            if expected_exit == 0:
+                                self.assertEqual(joined["first_batch_actual_loss"]["matched_exactly_once"], 32)
+                                self.assertEqual(joined["slurm_parent"]["status"], "deferred")
+                                self.assertIsNone(joined["slurm_parent"]["card_seconds"])
+                            else:
+                                status = "failed_check" if scenario == "duplicate_loss" else "invalid_receipt"
+                                self.assertEqual(joined["first_batch_actual_loss"]["status"], status)
+                                self.assertEqual(joined["slurm_parent"]["card_seconds"], 1616)
+                    broken = copy.deepcopy(gates[1])
+                    del broken["verified_workers"]["1"]
+                    save("restart-release-1", broken)
+                    code, report = run(*receipt_args)
+                    self.assertEqual(code, 20, report)
+                    joined = report["grpo_run_evidence"]
+                    self.assertIn("release-1: TP rank 1 readback", report["capture_missing"])
+                    self.assertEqual(joined["publication_release"], "unverified")
+                    self.assertEqual(joined["first_batch_actual_loss"]["status"], "unverified_release")
+                    self.assertEqual(joined["slurm_parent"]["card_seconds"], 1616)
                     save("restart-release-1", gates[1])
                 (root / "restart-release-0.json").unlink()
                 code, report = run()
@@ -76,6 +135,29 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                 (root / "restart-release-1.json").unlink()
                 code, report = run()
                 self.assertEqual(code, 20, report)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            job = Path(temporary) / "job-1024906"
+            job.mkdir()
+            (job / "driver-phase").write_text("train\n", encoding="utf-8")
+            (job / "exit.tsv").write_text(
+                "job_id\t1024906\nhead_srun\t1\nworker_srun\t137\nexit_code\t1\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["diagnose", "--exit-policy", "ci", "capture", str(job), *receipt_args])
+            report = json.loads(out.getvalue())
+            joined = report["grpo_run_evidence"]
+            self.assertEqual(code, 10, report)
+            self.assertEqual(joined["first_abnormal"]["stage"], "launcher_before_publication")
+            self.assertEqual(joined["publication_release"], "not_reached")
+            self.assertEqual(joined["first_batch_actual_loss"]["status"], "not_reached")
+            self.assertEqual(joined["slurm_parent"]["card_seconds"], 976)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["diagnose", "--format", "text", "--exit-policy", "ci", "capture", str(job), *receipt_args])
+            self.assertEqual(code, 10)
+            self.assertIn("First observed abnormal boundary: launcher_before_publication", out.getvalue())
+            self.assertIn("Slurm parent 1024906: 976 card-seconds", out.getvalue())
 
     def run_receipt(self, path, *, ci=True, text=False):
         args = ["diagnose"]

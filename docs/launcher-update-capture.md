@@ -76,8 +76,8 @@ rl-runcheck diagnose --exit-policy ci capture ./job-1024915 --job-id 1024915 --s
 | Zero launcher exit with no publication receipt | Exit 20. Collect the publication and TP readback records. |
 | One or more native publication markers | Inspect publication and rank readbacks using the rules below. |
 
-The launcher phase records entry into a phase. The report does not infer a traceback,
-root cause, or live scheduler state from these files. Check `sacct` or `squeue` separately.
+The launcher phase records entry into a phase. Use the named log to investigate a
+nonzero exit and use `sacct` or `squeue` for live scheduler state.
 
 The report checks the two replica publication scopes, each TP rank's native readback,
 the release markers, and, for a recovery arm, the held windows and late receipt
@@ -85,8 +85,31 @@ rejection. A recovered run shows both the verified current release and the
 previous rejection's replica, TP rank, update, and next safe check.
 `capture_missing` identifies absent native receipts.
 CI exits 0 for a verified release, 10 for a conflicting scope or observed bad
-check, and 20 for missing evidence. For actor loss joins and allocation time,
-use the [paired receipt replay](../examples/publication-roster/README.md#two-node-grpo-rollout-worker-restart).
+check, and 20 for missing publication evidence.
+
+Pass the matching [A800 worker restart receipt](../examples/publication-roster/README.md#two-node-grpo-rollout-worker-restart)
+when it is available.
+
+```sh
+rl-runcheck diagnose --format text --exit-policy ci capture ./job-1024915 \
+  --restart-receipt ./restart-summary.json
+```
+
+Use the saved directory and receipt from the same capture. If you replay a
+redacted archive, both inputs must use the same redacted identities. The CLI
+matches each replica's release gate and worker identities before comparing the
+first delivered trajectories with actual actor loss rows. The recovery archive
+reports the first rejected stale receipt, the verified release, and 32 of 32
+trajectories consumed exactly once. A conflicting supplied loss receipt returns
+10. A supplied receipt without enough loss evidence returns 20. The report
+retains the publication verdict in both cases.
+
+The Slurm bill sums allocated cards times elapsed seconds for both components of
+the selected parent. The recovery job `1024915` used 1,616 card-seconds.
+Missing or nonterminal components leave the bill deferred and the diagnosis
+usable. A conflicting bill is reported separately. Rerun with the settled
+receipt to fill in cost. The paired receipt replay remains available for the
+total across the full experiment.
 
 ### Diagnose a saved rollout admission probe
 
