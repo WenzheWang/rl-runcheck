@@ -93,10 +93,12 @@ tokens while paused, checks the reply to the first admitted request against the 
 whether the actor loss inputs contain one unambiguous match. The caller retains the
 original rank and trajectory events for independent recomputation.
 
-For the two-node A800 case, `diagnose capture --restart-receipt` joins the
-saved release gates to first-batch actor loss evidence from the same arm. It
-reports Slurm parent allocation separately so a pending bill cannot hide a
-verified release, rejected stale receipt, or confirmed consumption.
+For the two-node A800 case, the launcher records the first replies and actual
+actor loss inputs in one job receipt bound to the two verified release gates.
+The dependent Slurm job adds the parent's terminal component rows. `diagnose
+capture JOB_DIR` reads the receipt offline. It reports the settlement separately
+so a pending bill cannot hide a verified release, rejected stale receipt, or
+confirmed consumption.
 
 The [native apply omission case](../examples/publication-roster/README.md#native-apply-omission)
 checks a sampled rank-1 write in the same launcher. It distinguishes stale active bytes

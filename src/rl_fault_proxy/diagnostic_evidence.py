@@ -249,14 +249,16 @@ def capture_evidence(path: Path, job_id: str | None = None, step: int | None = N
     """Discover one captured update using a single saved directory layout."""
     if grpo_restart_capture.layout_present(path):
         result = grpo_restart_capture.inspect(path, job_id, step)
-        return grpo_restart_capture.join_run_evidence(result, restart_receipt)
+        return grpo_restart_capture.join_run_evidence(
+            result, restart_receipt or grpo_restart_capture.discover_job_receipt(path))
     if not has_launcher_layout(path) and rollout_admission_capture.layout_present(path):
         if restart_receipt is not None:
             raise ContractError("--restart-receipt requires a native GRPO launcher directory")
         return _admission_capture_evidence(path, job_id, step)
     startup = grpo_restart_capture.launcher_before_publication(path, job_id, step)
     if startup is not None:
-        return grpo_restart_capture.join_run_evidence(_grpo_startup_evidence(startup), restart_receipt)
+        return grpo_restart_capture.join_run_evidence(
+            _grpo_startup_evidence(startup), restart_receipt or grpo_restart_capture.discover_job_receipt(path))
     if restart_receipt is not None:
         raise ContractError("--restart-receipt requires a native GRPO launcher directory")
     capture_dir, selected_job, selected_step = discover_capture(path, job_id, step)

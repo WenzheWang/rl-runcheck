@@ -9,6 +9,8 @@ from .grpo_apply_omission import _count
 
 
 SCHEMA = "rollout-grpo-worker-restart-summary/v1"
+JOB_SCHEMA = "rollout-grpo-worker-restart-job/v1"
+JOB_RECEIPT = "grpo-job-receipt.json"
 REPLICAS = (0, 1)
 RANK_KEYS = {"0", "1"}
 GATE_FIELDS = {
@@ -376,6 +378,18 @@ def _receipt_header(receipt):
     if (receipt["schema"] != SCHEMA or topology["device"] != "a800" or
             tuple(_count(topology[key], key) for key in fields[1:]) != (4, 2, 2, 2)):
         raise ContractError("expected four A800 GPUs in two single-node TP2 replicas")
+
+
+def job_receipt_header(receipt, job):
+    object_keys(receipt, {"schema", "job_id", "arm", "accounting"}, set(), "GRPO job receipt")
+    if receipt["schema"] != JOB_SCHEMA or receipt["job_id"] != job:
+        raise ContractError("GRPO job receipt does not belong to the selected Slurm parent")
+    arm = receipt["arm"]
+    if arm is not None:
+        object_keys(arm, {"job_id", "gates", "first_requests", "first_policy_batch",
+                          "first_batch_replies", "first_batch_loss_rows"}, set(), "GRPO job arm")
+        if arm["job_id"] != job:
+            raise ContractError("GRPO loss rows do not belong to the selected Slurm parent")
 
 
 def inspect(receipt):

@@ -8,6 +8,8 @@ import tempfile
 import unittest
 
 from rl_fault_proxy.cli import main
+from rl_fault_proxy.grpo_job_receipt import collect, settle
+from rl_fault_proxy.grpo_worker_restart import JOB_RECEIPT, JOB_SCHEMA
 
 
 FIXTURE = Path(__file__).resolve().parents[1] / "examples/publication-roster/a800-grpo-worker-restart.json"
@@ -18,8 +20,8 @@ class GrpoWorkerRestartTests(unittest.TestCase):
         archive = json.loads(FIXTURE.read_text(encoding="utf-8"))
         for arm, expected_job in (("healthy", "1024913"), ("recovery", "1024915")):
             with self.subTest(arm=arm), tempfile.TemporaryDirectory() as temporary:
-                root = Path(temporary) / "update-capture"
-                root.mkdir()
+                root = Path(temporary) / f"job-{expected_job}" / "update-capture"
+                root.mkdir(parents=True)
                 gates = [{**gate, "released_ns": 123} for gate in archive[arm]["gates"]]
 
                 def save(name, value):
@@ -61,6 +63,78 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                 self.assertEqual(joined["first_batch_actual_loss"]["matched_exactly_once"], 32)
                 self.assertEqual(joined["slurm_parent"]["job_id"], expected_job)
                 self.assertEqual(joined["slurm_parent"]["card_seconds"], 1528 if arm == "healthy" else 1616)
+                automatic = root.parent / JOB_RECEIPT
+                fields = ("job_id", "gates", "first_requests", "first_policy_batch",
+                          "first_batch_replies", "first_batch_loss_rows")
+                components = [row for row in archive["accounting"]["rows"]
+                              if row["job_id"].startswith(f"{expected_job}+")]
+                single = {"schema": JOB_SCHEMA, "job_id": expected_job,
+                          "arm": {field: archive[arm][field] for field in fields},
+                          "accounting": {"rows": components}}
+                single["arm"]["gates"] = gates
+                first_requests = archive[arm]["first_requests"]
+                events = []
+                for offset, reply in enumerate(archive[arm]["first_batch_replies"]):
+                    replica = reply["replica"]
+                    gate = gates[replica]
+                    entry_ns = 124 if reply["request"] == first_requests[replica]["request"] else 200 + offset
+                    scope = {"host": gate["host"], "pid": gate["server_pid"], "replica": replica, "step": 0}
+                    events.append({"event": "normal_entry", "request": reply["request"], "ns": entry_ns, **scope})
+                    events.append({"event": "normal_reply", **reply, "ns": entry_ns + 1, **scope})
+                for rank in range(4):
+                    losses = [{key: row[key] for key in ("trajectory", "tokens")}
+                              for row in archive[arm]["first_batch_loss_rows"] if row["rank"] == rank]
+                    events.append({"event": "actual_policy_loss", "rank": rank, "world": 4,
+                                   "finite": True, "rows": losses, "host": gates[rank // 2]["host"], "ns": 300})
+                for gate in gates:
+                    events.append({"event": "normal_entry", "step": 1, "replica": gate["replica"],
+                                   "host": gate["host"], "ns": 400})
+                events.append({"event": "loss_inputs_unavailable", "host": gates[0]["host"], "ns": 500})
+                observer = root / "coordinator-native-case.jsonl"
+                events[0]["job_id"] = expected_job
+                observer.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "mixes events"):
+                    collect(root.parent, expected_job)
+                del events[0]["job_id"]
+                observer.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+                self.assertEqual(collect(root.parent, expected_job), automatic)
+                code, report = run()
+                self.assertEqual(code, 0, report)
+                self.assertEqual(report["grpo_run_evidence"]["first_batch_actual_loss"]["matched_exactly_once"], 32)
+                self.assertEqual(report["grpo_run_evidence"]["slurm_parent"]["status"], "deferred")
+                automatic.write_text(json.dumps(single), encoding="utf-8")
+                code, report = run()
+                self.assertEqual(code, 0, report)
+                self.assertEqual(report["grpo_run_evidence"], joined)
+                for scenario in ("foreign_job", "wrong_update", "wrong_release_time", "missing_loss_rank", "pending_bill"):
+                    invalid = copy.deepcopy(single)
+                    if scenario == "foreign_job":
+                        invalid["job_id"] = "999"
+                    elif scenario == "wrong_update":
+                        invalid["arm"]["gates"][0]["update_id"] = f"{expected_job}:1"
+                    elif scenario == "wrong_release_time":
+                        invalid["arm"]["gates"][0]["released_ns"] += 1
+                    elif scenario == "missing_loss_rank":
+                        for row in invalid["arm"]["first_batch_loss_rows"]:
+                            if row["rank"] == 3:
+                                row["rank"] = 2
+                    else:
+                        invalid["accounting"]["rows"][1]["state"] = "RUNNING"
+                    automatic.write_text(json.dumps(invalid), encoding="utf-8")
+                    code, report = run()
+                    self.assertEqual(code, {"pending_bill": 0, "missing_loss_rank": 20}.get(scenario, 10), report)
+                    state = report["grpo_run_evidence"]
+                    self.assertEqual(state["publication_release"], "verified")
+                    self.assertEqual(state["first_abnormal"], joined["first_abnormal"])
+                    if scenario == "pending_bill":
+                        self.assertEqual(state["first_batch_actual_loss"]["matched_exactly_once"], 32)
+                        self.assertEqual(state["slurm_parent"]["status"], "deferred")
+                        self.assertIsNone(state["slurm_parent"]["card_seconds"])
+                    elif scenario == "missing_loss_rank":
+                        self.assertEqual(state["first_batch_actual_loss"]["status"], "missing_evidence")
+                    else:
+                        self.assertEqual(state["first_batch_actual_loss"]["status"], "invalid_receipt")
+                automatic.write_text(json.dumps(single), encoding="utf-8")
                 if arm == "healthy":
                     self.assertIsNone(joined["first_abnormal"])
                 if arm == "recovery":
@@ -122,6 +196,9 @@ class GrpoWorkerRestartTests(unittest.TestCase):
                     self.assertEqual(joined["publication_release"], "unverified")
                     self.assertEqual(joined["first_batch_actual_loss"]["status"], "unverified_release")
                     self.assertEqual(joined["slurm_parent"]["card_seconds"], 1616)
+                    code, auto_report = run()
+                    self.assertEqual(code, 20, auto_report)
+                    self.assertEqual(auto_report["grpo_run_evidence"], joined)
                     save("restart-release-1", gates[1])
                 (root / "restart-release-0.json").unlink()
                 code, report = run()
@@ -142,9 +219,13 @@ class GrpoWorkerRestartTests(unittest.TestCase):
             (job / "driver-phase").write_text("train\n", encoding="utf-8")
             (job / "exit.tsv").write_text(
                 "job_id\t1024906\nhead_srun\t1\nworker_srun\t137\nexit_code\t1\n", encoding="utf-8")
+            sacct = Path(temporary) / "sacct.psv"
+            sacct.write_text("1024906+0|FAILED|1:0|244|gres/gpu=2\n1024906+1|FAILED|1:0|244|gres/gpu=2\n",
+                             encoding="utf-8")
+            settle(job, "1024906", sacct)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                code = main(["diagnose", "--exit-policy", "ci", "capture", str(job), *receipt_args])
+                code = main(["diagnose", "--exit-policy", "ci", "capture", str(job)])
             report = json.loads(out.getvalue())
             joined = report["grpo_run_evidence"]
             self.assertEqual(code, 10, report)
@@ -158,6 +239,14 @@ class GrpoWorkerRestartTests(unittest.TestCase):
             self.assertEqual(code, 10)
             self.assertIn("First observed abnormal boundary: launcher_before_publication", out.getvalue())
             self.assertIn("Slurm parent 1024906: 976 card-seconds", out.getvalue())
+            (job / "driver-phase").write_text("placement\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["diagnose", "--exit-policy", "ci", "capture", str(job)])
+            self.assertEqual(code, 10)
+            placed = json.loads(out.getvalue())
+            self.assertEqual(placed["grpo_startup_capture"]["driver_phase"], "placement")
+            self.assertIn("placement.log", placed["next_action"]["detail"])
 
     def run_receipt(self, path, *, ci=True, text=False):
         args = ["diagnose"]

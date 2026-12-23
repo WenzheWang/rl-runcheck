@@ -48,7 +48,7 @@ Use the development wheel on a saved native GRPO `job-JOB_ID` directory. The sam
 rl-runcheck diagnose --format text --exit-policy ci capture ./job-42
 ```
 
-A recorded launcher failure returns 10 and identifies the log to inspect. Incomplete publication evidence returns 20. If you have the matching A800 GRPO restart receipt, append `--restart-receipt ./restart-summary.json` to check whether the first batch entered actual loss exactly once and to recompute this Slurm parent's card time. An unsettled bill leaves the verified diagnosis intact. [Native GRPO directory and verdicts](docs/launcher-update-capture.md#diagnose-native-grpo-restart-publication)
+A recorded launcher failure returns 10 and identifies the log to inspect. Incomplete publication evidence returns 20. When the A800 launcher saves a matching `grpo-job-receipt.json`, the same command checks first-batch actual loss and this Slurm parent's card time. An unsettled bill leaves the verified diagnosis intact. [Native GRPO directory and verdicts](docs/launcher-update-capture.md#diagnose-native-grpo-restart-publication)
 
 ### Raw rollout admission archive
 
