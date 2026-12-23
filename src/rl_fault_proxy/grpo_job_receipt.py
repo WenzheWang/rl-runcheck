@@ -14,27 +14,70 @@ from .allocation_cost import _device_count, _elapsed_seconds
 from .contracts import ContractError, canonical_hash, load_json_with_sha256, parse_json
 
 
+_NATIVE_COORDINATES = {"job_id", "host", "ns"}
+_NATIVE_REQUEST = _NATIVE_COORDINATES | {"step", "replica", "request", "pid"}
+_NATIVE_ACTOR = _NATIVE_COORDINATES | {"actor_step", "publication_id"}
+_NATIVE_FIELDS = {
+    "normal_entry": _NATIVE_REQUEST,
+    "normal_reply": _NATIVE_REQUEST | {"trajectory", "tokens", "policy"},
+    "unscoped_entry": _NATIVE_REQUEST,
+    "actual_policy_loss": _NATIVE_ACTOR | {"rank", "world", "finite", "rows"},
+    "loss_inputs_unavailable": _NATIVE_ACTOR,
+}
+_NATIVE_INTS = {"ns", "step", "replica", "pid", "tokens", "policy", "actor_step", "rank", "world"}
+
+
+def _native_event_well_formed(event):
+    kind = event.get("event")
+    if not isinstance(kind, str):
+        return False
+    fields = _NATIVE_FIELDS.get(kind, set())
+    if not fields <= event.keys():
+        return False
+    scalar_types = {"rows": list, "finite": bool}
+    if any(type(event[key]) is not (int if key in _NATIVE_INTS else scalar_types.get(key, str))
+           for key in fields):
+        return False
+    if kind != "actual_policy_loss":
+        return True
+    return all(isinstance(row, dict) and isinstance(row.get("trajectory"), str)
+               and type(row.get("tokens")) is int for row in event["rows"])
+
+
 def _scoped_directory(run, job):
     if not job.isascii() or not job.isdecimal() or run.name != f"job-{job}" or run.is_symlink() or not run.is_dir():
         raise ContractError("expected the owned job-JOB_ID directory for this parent")
     return run / restart.JOB_RECEIPT
 
 
-def _native_events(root):
+def _native_events(root, issues=None):
     for path in sorted(root.glob("coordinator-native-*.jsonl")):
         if path.is_symlink() or not path.is_file():
             raise ContractError(f"{path.name}: expected a regular native event file")
-        with path.open(encoding="utf-8") as stream:
+        with path.open("rb") as stream:
             for number, line in enumerate(stream, 1):
-                yield parse_json(line, f"{path.name}:{number}")
+                if issues is not None and not line.endswith(b"\n"):
+                    issues.append({"file": path.name, "line": number, "kind": "truncated_tail"})
+                    continue
+                try:
+                    event = parse_json(line, f"{path.name}:{number}")
+                except ContractError:
+                    if issues is None:
+                        raise
+                    issues.append({"file": path.name, "line": number, "kind": "invalid_line"})
+                    continue
+                if issues is not None and not _native_event_well_formed(event):
+                    issues.append({"file": path.name, "line": number, "kind": "invalid_line"})
+                    continue
+                yield event
 
 
-def _collect_arm(root, job, gates, actor_step=None):
+def _collect_arm(root, job, gates, actor_step=None, issues=None):
     entries = {replica: [] for replica in restart.REPLICAS}
     replies, reply_times, actor_events = [], [], []
     next_entry = {}
     stamped = set()
-    for event in _native_events(root):
+    for event in _native_events(root, issues):
         kind = event.get("event")
         if kind in ("normal_entry", "normal_reply", "unscoped_entry", "actual_policy_loss", "loss_inputs_unavailable"):
             if event.get("job_id", job) != job:
@@ -73,7 +116,7 @@ def _collect_arm(root, job, gates, actor_step=None):
     last_reply = {}
     for reply, timestamp in zip(replies, reply_times, strict=True):
         entered = entry_times.get((reply["replica"], reply["request"]))
-        if entered is None or timestamp < entered:
+        if (entered is None and not issues) or (entered is not None and timestamp < entered):
             raise ContractError("native reply did not follow a matching request entry")
         host = gates[reply["replica"]]["host"]
         last_reply[host] = max(timestamp, last_reply.get(host, timestamp))
@@ -83,7 +126,7 @@ def _collect_arm(root, job, gates, actor_step=None):
     loss = []
     for event in actor_events:
         host, timestamp = event["host"], event["ns"]
-        if host not in last_reply:
+        if host not in last_reply and (not issues or host not in {gate["host"] for gate in gates}):
             raise ContractError("actor loss event was recorded on an unrecognized host")
         if actor_step is None:
             if not last_reply[host] <= timestamp < next_entry[host]:
@@ -94,7 +137,7 @@ def _collect_arm(root, job, gates, actor_step=None):
                 raise ContractError("actor loss event is missing explicit parent or update identity")
             if claimed_step != actor_step:
                 continue
-            if event.get("publication_id") != gates[0]["update_id"] or timestamp < last_reply[host]:
+            if event.get("publication_id") != gates[0]["update_id"] or timestamp < last_reply.get(host, 0):
                 raise ContractError("first actor loss disagrees with the released publication or reply order")
             if host in next_entry and timestamp >= next_entry[host]:
                 raise ContractError("first actor loss was observed after the next policy entered")
@@ -108,10 +151,14 @@ def _collect_arm(root, job, gates, actor_step=None):
     consumed = Counter(restart._trajectory_key(row) for row in loss)
     first = []
     for replica, events in entries.items():
+        if issues and not events:
+            continue
         if not events:
             raise ContractError(f"replica {replica}: missing first request entry")
         entry = min(events, key=lambda row: row["ns"])
         matches = [row for row in replies if (row["replica"], row["request"]) == (replica, entry["request"])]
+        if issues and len(matches) != 1:
+            continue
         if len(matches) != 1:
             raise ContractError(f"replica {replica}: first request has no unique reply")
         reply = matches[0]
@@ -154,17 +201,21 @@ def collect(run, job, *, actor_step=None, unsealed=False):
                 raise ContractError("saved first actor step belongs to a different publication")
             if actor_step is None or not existing.get("first_loss_unsealed"):
                 return path
-    arm = _collect_arm(root, job, gates, actor_step)
+    issues = [] if unsealed else None
+    arm = _collect_arm(root, job, gates, actor_step, issues)
     receipt = _new_receipt(job, arm)
     if actor_step is not None:
         receipt["first_actor_step"] = actor_step
     if unsealed:
         receipt["first_loss_unsealed"] = True
+    if issues:
+        receipt["native_event_issues"] = issues
     if existing is not None:
         if existing["arm"] is None:
             return _save(path, {**receipt, "accounting": existing["accounting"]})
         if (existing["arm"] != arm or existing.get("first_actor_step") != actor_step
-                or existing.get("first_loss_unsealed", False) != unsealed):
+                or existing.get("first_loss_unsealed", False) != unsealed
+                or existing.get("native_event_issues", []) != (issues or [])):
             raise ContractError("this job already has a different loss receipt")
         return path
     return _save(path, receipt)

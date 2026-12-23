@@ -104,6 +104,9 @@ the verified publication and lists observed and missing actor ranks. An explicit
 unsealed snapshot includes the row count for each observed rank and keeps the
 whole batch unverified even when every rank has written a micro-batch. A policy
 mismatch or repeated consumption remains visible alongside that coverage.
+Post-exit collection also records malformed JSONL lines and incomplete tails
+while retaining other validated events. When the launcher leaves no exit
+receipt, settled components from the same Slurm parent can confirm termination.
 The dependent Slurm job adds the parent's terminal component rows. `diagnose
 capture JOB_DIR` reads the receipt offline. It reports the settlement separately
 so a pending bill cannot hide a verified release, rejected stale receipt, or

@@ -21,7 +21,7 @@ text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#172b3
 <text x="46" y="448" class="em">Owned abort · pause error → abort submission → scheduler terminal → recovered update</text>
 <text x="46" y="474" class="em">GRPO launcher TP1 · restore → sampled readbacks → first reply → actual loss inputs</text>
 <text x="46" y="494" class="mini">A800 BF16 GRPO · two TP2 replicas · verify all ranks → release → first replies in actor loss</text>
-<text x="46" y="514" class="mini">A800 first loss · retain per-rank rows after exit → report unsealed loss, known errors and verified release</text>
+<text x="46" y="514" class="mini">A800 first loss · retain valid rank rows after a hard exit → report unsealed loss, stream issues and Slurm termination</text>
 <text x="46" y="534" class="mini">Ascend BF16 rollout · two vs four TP2 replicas · verify every rank → reopen → first replies and card-hours</text>
 <g id="grpo-tp2-admission" transform="translate(0 44)">
 <text x="46" y="513" class="lane">ASCEND TP2 GRPO · ARCHIVED DIAGNOSIS AND SEQUENCE REPLAY</text>

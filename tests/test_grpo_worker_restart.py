@@ -15,6 +15,7 @@ from rl_fault_proxy.grpo_worker_restart import JOB_RECEIPT, JOB_SCHEMA
 FIXTURE = Path(__file__).resolve().parents[1] / "examples/publication-roster/a800-grpo-worker-restart.json"
 INTERRUPTION = FIXTURE.with_name("a800-first-loss-interruption.json")
 ALL_RANKS_UNSEALED = FIXTURE.with_name("a800-all-ranks-unsealed-loss.json")
+HARD_EXIT = FIXTURE.with_name("a800-hard-exit-unsealed-loss.json")
 
 
 def stage_interruption(temporary, receipt):
@@ -42,6 +43,7 @@ class GrpoWorkerRestartTests(unittest.TestCase):
     def test_all_ranks_unsealed_first_loss(self):
         receipt = json.loads(INTERRUPTION.read_text(encoding="utf-8"))["receipt"]
         receipt["first_loss_unsealed"] = True
+        receipt["accounting"] = None
         arm = receipt["arm"]
         rows = arm["first_batch_loss_rows"]
         seen = {row["trajectory"] for row in rows}
@@ -124,7 +126,7 @@ class GrpoWorkerRestartTests(unittest.TestCase):
         archive = json.loads(ALL_RANKS_UNSEALED.read_text(encoding="utf-8"))
         receipt = archive["receipt"]
         with tempfile.TemporaryDirectory() as temporary:
-            run = stage_interruption(temporary, receipt)
+            run = stage_interruption(temporary, {**receipt, "accounting": None})
             code, report = diagnose_interruption(run)
             self.assertEqual(code, 20, report)
             loss = report["grpo_run_evidence"]["first_batch_actual_loss"]
@@ -133,6 +135,7 @@ class GrpoWorkerRestartTests(unittest.TestCase):
             self.assertEqual(loss["observed_matching_trajectories"], 16)
             self.assertEqual(loss["missing_loss_ranks"], [])
             self.assertNotIn("matched_exactly_once", loss)
+            (run / JOB_RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
             (run / "driver-phase").write_text(archive["phase"] + "\n", encoding="utf-8")
             job, exit_code = receipt["job_id"], archive["launcher_exit"]
             (run / "exit.tsv").write_text(f"job_id\t{job}\nhead_srun\t{exit_code}\nworker_srun\t137\n"
@@ -144,6 +147,120 @@ class GrpoWorkerRestartTests(unittest.TestCase):
             self.assertEqual(summary["first_batch_actual_loss"], loss)
             self.assertEqual(summary["first_abnormal"]["stage"], "launcher_after_publication")
             self.assertEqual(summary["slurm_parent"]["status"], "verified")
+
+    def test_unsealed_native_stream_after_hard_exit(self):
+        receipt = json.loads(ALL_RANKS_UNSEALED.read_text(encoding="utf-8"))["receipt"]
+        job, arm = receipt["job_id"], receipt["arm"]
+        gates = arm["gates"]
+        for scenario, expected in (("missing_exit", 20), ("truncated_tail", 20),
+                                   ("invalid_middle", 10), ("invalid_middle_shape", 10),
+                                   ("invalid_middle_nested", 10), ("tail_and_wrong_policy", 10),
+                                   ("tail_and_orphan_wrong_policy", 10)):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
+                run = stage_interruption(temporary, receipt)
+                (run / JOB_RECEIPT).unlink()
+                root = run / "update-capture"
+                events = []
+                for offset, observed in enumerate(arm["first_batch_replies"]):
+                    reply = dict(observed)
+                    gate = gates[reply["replica"]]
+                    timestamp = gate["released_ns"] + 1 + offset * 2
+                    scope = {"job_id": job, "step": 0, "replica": reply["replica"],
+                             "host": gate["host"], "pid": gate["server_pid"]}
+                    if scenario != "tail_and_orphan_wrong_policy" or offset != 0:
+                        events.append({"event": "normal_entry", "request": reply["request"], "ns": timestamp, **scope})
+                    if scenario in ("tail_and_wrong_policy", "tail_and_orphan_wrong_policy") and offset == 0:
+                        reply["policy"] = 1
+                    events.append({"event": "normal_reply", "ns": timestamp + 1, **reply, **scope})
+                (root / "coordinator-native-replies.jsonl").write_text(
+                    "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+                loss_events = []
+                for rank in range(4):
+                    gate = gates[rank // 2]
+                    rows = [{key: row[key] for key in ("trajectory", "tokens")}
+                            for row in arm["first_batch_loss_rows"] if row["rank"] == rank]
+                    loss_events.append(json.dumps({"event": "actual_policy_loss", "job_id": job,
+                                                   "actor_step": 1, "publication_id": gate["update_id"],
+                                                   "rank": rank, "host": gate["host"], "world": 4, "finite": True,
+                                                   "ns": gate["released_ns"] + 1000, "rows": rows}).encode() + b"\n")
+                issue = None
+                damaged = {
+                    "invalid_middle": b'{"event": corrupt}\n',
+                    "invalid_middle_shape": b'{"event":"actual_policy_loss"}\n',
+                    "invalid_middle_nested": json.dumps({**json.loads(loss_events[0]), "rows": None}).encode() + b"\n",
+                }
+                if scenario in damaged:
+                    loss_events.insert(1, damaged[scenario])
+                    issue = {"file": "coordinator-native-loss.jsonl", "line": 2, "kind": "invalid_line"}
+                elif scenario in ("truncated_tail", "tail_and_wrong_policy", "tail_and_orphan_wrong_policy"):
+                    loss_events.append(b'{"event":"actual_policy_loss","payload":"\xf0\x9f')
+                    issue = {"file": "coordinator-native-loss.jsonl", "line": 5, "kind": "truncated_tail"}
+                (root / "coordinator-native-loss.jsonl").write_bytes(b"".join(loss_events))
+                archived = collect(run, job, actor_step=1, unsealed=True)
+                code, report = diagnose_interruption(run)
+                self.assertEqual(code, expected, report)
+                evidence = report["grpo_run_evidence"]
+                loss = evidence["first_batch_actual_loss"]
+                self.assertEqual(evidence["publication_release"], "verified")
+                self.assertEqual(evidence["slurm_parent"]["status"], "deferred")
+                self.assertEqual(loss["status"], "missing_evidence" if expected == 20 else "failed_check")
+                self.assertEqual(loss["observed_matching_trajectories"], 16)
+                self.assertEqual(loss["observed_loss_rows_by_rank"], {str(rank): 4 for rank in range(4)})
+                self.assertEqual(loss.get("native_event_issues", []), [issue] if issue else [])
+                if scenario in ("tail_and_wrong_policy", "tail_and_orphan_wrong_policy"):
+                    self.assertIn("policy_mismatch_replicas", loss)
+                original = json.loads(archived.read_text())
+                self.assertEqual(collect(run, job, actor_step=1, unsealed=True), archived)
+                billing = Path(temporary) / "sacct.psv"
+                billing.write_text("".join(f"{job}+{part}|FAILED|0:9|240|gres/gpu=2\n"
+                                           for part in (0, 1)), encoding="utf-8")
+                settle(run, job, billing)
+                code, report = diagnose_interruption(run)
+                self.assertEqual(code, 10, report)
+                evidence = report["grpo_run_evidence"]
+                self.assertEqual(evidence["first_batch_actual_loss"], loss)
+                self.assertEqual(evidence["slurm_parent"]["card_seconds"], 960)
+                self.assertEqual(len(evidence["scheduler_termination"]), 2)
+                settled = json.loads(archived.read_text())
+                self.assertEqual({**settled, "accounting": None}, original)
+                self.assertFalse((run / "exit.tsv").exists())
+                if scenario == "missing_exit":
+                    components = settled["accounting"]["rows"]
+                    foreign = {**components[0], "job_id": "999+0"}
+                    for row in components:
+                        row.update(state="COMPLETED", exit_code="0:0")
+                    settled["accounting"]["rows"].append(foreign)
+                    archived.write_text(json.dumps(settled), encoding="utf-8")
+                    code, report = diagnose_interruption(run)
+                    self.assertEqual(code, 20, report)
+                    self.assertNotIn("scheduler_termination", report["grpo_run_evidence"])
+
+    def test_hard_exit_archive(self):
+        archive = json.loads(HARD_EXIT.read_text(encoding="utf-8"))
+        result = archive["receipt"]
+        with tempfile.TemporaryDirectory() as temporary:
+            run = stage_interruption(temporary, {**result, "accounting": None})
+            code, report = diagnose_interruption(run)
+            self.assertEqual(code, 20, report)
+            previous = report["grpo_run_evidence"]
+            loss = previous["first_batch_actual_loss"]
+            self.assertEqual(loss["status"], "missing_evidence")
+            self.assertEqual(loss["observed_matching_trajectories"], 16)
+            self.assertEqual(loss["observed_loss_rows_by_rank"], {str(i): 4 for i in range(4)})
+            self.assertEqual(previous["publication_release"], "verified")
+            self.assertEqual(previous["slurm_parent"]["status"], "deferred")
+
+            (run / JOB_RECEIPT).write_text(json.dumps(result), encoding="utf-8")
+            code, report = diagnose_interruption(run)
+            self.assertEqual(code, 10, report)
+            settled = report["grpo_run_evidence"]
+            self.assertEqual(settled["first_batch_actual_loss"], loss)
+            self.assertEqual(settled["publication_release"], previous["publication_release"])
+            self.assertEqual(settled["slurm_parent"]["status"], "verified")
+            self.assertEqual(settled["first_abnormal"]["stage"], "scheduler_termination")
+            self.assertTrue(any(item["exit_code"].endswith(":9") for item in settled["scheduler_termination"]))
+            self.assertNotIn("launcher_exit", settled)
+            self.assertFalse((run / "exit.tsv").exists())
 
     def test_native_directory_capture(self):
         archive = json.loads(FIXTURE.read_text(encoding="utf-8"))

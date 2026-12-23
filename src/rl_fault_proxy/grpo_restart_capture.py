@@ -298,7 +298,7 @@ def _release_identity(gates):
                            for gate in gates])
 
 
-def _first_batch(arm, job, scope_digest, *, native=False, step_bound=False, unsealed=False):
+def _first_batch(arm, job, scope_digest, *, native=False, step_bound=False, unsealed=False, stream_issues=()):
     if arm is None:
         return {"status": "missing_evidence", "detail": "Collect the first-batch receipt for this arm."}
     if not isinstance(arm, dict) or arm.get("job_id") != job:
@@ -317,7 +317,7 @@ def _first_batch(arm, job, scope_digest, *, native=False, step_bound=False, unse
         observed = {row["rank"] for row in rows if type(row.get("rank")) is int and row["rank"] in range(4)}
         coverage = {"observed_loss_ranks": sorted(observed), "missing_loss_ranks": sorted(set(range(4)) - observed)}
         partial_loss = step_bound and (unsealed or bool(coverage["missing_loss_ranks"]))
-    checks, measured, _ = restart._loss_checks(arm, partial_loss=partial_loss)
+    checks, measured, _ = restart._loss_checks(arm, partial_loss=partial_loss, incomplete_stream=bool(stream_issues))
     missing = coverage.get("missing_loss_ranks", [])
     if missing:
         checks.append(None)
@@ -338,9 +338,14 @@ def _first_batch(arm, job, scope_digest, *, native=False, step_bound=False, unse
     if mismatched:
         checks.append(False)
         coverage["policy_mismatch_replicas"] = mismatched
+    if stream_issues:
+        coverage["native_event_issues"] = stream_issues
+        checks.extend(False if issue["kind"] == "invalid_line" else None for issue in stream_issues)
     missing_detail = f" Collect actual loss on actor ranks {', '.join(map(str, missing))}." if missing else ""
     if False in checks:
         detail = ("Check the first reply policy against the released publication." if mismatched else
+                  "Inspect the invalid native event records listed in the report." if any(
+                      issue["kind"] == "invalid_line" for issue in stream_issues) else
                   "Compare first replies and actual loss inputs for repeat or mismatched consumption.")
         return {"status": "failed_check", "detail": detail + missing_detail, **coverage}
     if None in checks:
@@ -366,6 +371,7 @@ def join_run_evidence(result, receipt_path):
     batch = {"status": "not_reached" if failed_start else "unverified_release"}
     bill = {"job_id": job, "status": "deferred", "card_seconds": None, "card_hours": None,
             "detail": "Provide a settled restart receipt for this Slurm parent."}
+    scheduler_failure = []
     if released:
         batch = {"status": "not_provided", "detail": "Provide the matching restart receipt to check actual loss inputs."}
     if receipt_path is not None:
@@ -390,6 +396,13 @@ def join_run_evidence(result, receipt_path):
             if not scope_conflict:
                 try:
                     bill = restart.parent_bill(receipt.get("accounting"), job)
+                    if bill["status"] == "verified" and receipt.get("first_loss_unsealed") is True:
+                        component_ids = {f"{job}+0", f"{job}+1"}
+                        scheduler_failure = [
+                            {key: row[key] for key in ("job_id", "state", "exit_code")}
+                            for row in receipt["accounting"]["rows"]
+                            if row["job_id"] in component_ids and row["state"] != "COMPLETED"
+                        ]
                 except ValueError as exc:
                     bill.update(status="unverified", detail=str(exc))
             else:
@@ -401,7 +414,8 @@ def join_run_evidence(result, receipt_path):
                     scope_key = "native_release_sha256" if native else "release_scope_sha256"
                     batch = _first_batch(arm, job, capture[scope_key], native=native,
                                          step_bound=receipt.get("first_actor_step") == 1,
-                                         unsealed=native and receipt.get("first_loss_unsealed") is True)
+                                         unsealed=native and receipt.get("first_loss_unsealed") is True,
+                                         stream_issues=receipt.get("native_event_issues", ()) if native else ())
                     if receipt.get("first_actor_step") is not None:
                         batch["actor_step"] = receipt["first_actor_step"]
                 except ValueError as exc:
@@ -419,6 +433,8 @@ def join_run_evidence(result, receipt_path):
             first = boundary
     result["grpo_run_evidence"] = {"first_abnormal": first, "publication_release": release,
                                    "first_batch_actual_loss": batch, "slurm_parent": bill}
+    if scheduler_failure:
+        result["grpo_run_evidence"]["scheduler_termination"] = scheduler_failure
     return result
 
 
@@ -427,6 +443,16 @@ def observe_launcher_exit(path, result):
     run = path.parent if path.name == "update-capture" else path
     terminal = run / "exit.tsv"
     if not (terminal.exists() or terminal.is_symlink()):
+        summary = result["grpo_run_evidence"]
+        if summary.get("scheduler_termination"):
+            boundary = {"stage": "scheduler_termination", "kind": "failed_check"}
+            if summary["first_abnormal"] is None:
+                summary["first_abnormal"] = boundary
+            result["check_status"] = "blocked"
+            if result["observed_boundary"] is None or result["observed_boundary"]["kind"] == "missing_evidence":
+                result.update(observed_boundary=boundary,
+                              next_action={"kind": "inspect_failed_check",
+                                           "detail": "Inspect the failed Slurm components and the retained loss snapshot."})
         return result
     sources = result["source_sha256"]
     job, code = _read_launcher_exit(terminal, sources)

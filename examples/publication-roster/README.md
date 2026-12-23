@@ -203,6 +203,28 @@ loss completion, policy mismatch and repeated consumption. Missing completion
 alone exits 20, including when every rank is represented. A confirmed policy
 mismatch or duplicate trajectory exits 10 even if other rows remain incomplete.
 
+### Batch shell hard exit
+
+The [redacted hard-exit archive](a800-hard-exit-unsealed-loss.json) pairs the
+same healthy run with another four-A800 run using the same effective GRPO
+configuration. The launcher stopped its own Slurm batch shell with SIGKILL
+after all four actor ranks recorded their first micro-batch. Slurm recorded
+signal 9 on both allocation components. The batch shell left no `exit.tsv`.
+
+The dependent job archived the directory before adding the bill. RunCheck
+verified the initial release and matched 16 of the 32 initial-policy replies
+to actual loss inputs, four per rank. All four ranks had partial evidence,
+and the first loss never sealed. The healthy run sealed all 32 inputs and
+published the next policy. The interrupted run had no next publication and
+recorded zero subsequent engine entries, replies, or reply tokens.
+
+Before the Slurm rows were added, diagnosis exited 20 for missing evidence.
+After settlement it exited 10 for the confirmed scheduler termination, with
+the same release and partial-loss observations. The settled allocation was
+1,004 A800 card-seconds. The source, sdist, and installed wheel regressions
+check this archive and exercise missing exit records, JSONL tails and damaged
+interior records with controlled inputs.
+
 ## Ascend TP2 replica comparison
 
 ```sh
