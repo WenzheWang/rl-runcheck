@@ -135,7 +135,7 @@ def _new_receipt(job, arm=None):
 
 def collect(run, job, *, actor_step=None):
     if actor_step is not None and (type(actor_step) is not int or actor_step != 1):
-        raise ContractError("only the synchronous first actor step can be sealed")
+        raise ContractError("only the synchronous first actor step can be captured explicitly")
     path = _scoped_directory(run, job)
     root = run / "update-capture"
     report = capture.inspect(run, job, 0)
@@ -224,10 +224,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job_dir", type=Path)
     parser.add_argument("--job-id", required=True)
-    parser.add_argument("--sacct", type=Path, help="settle the receipt with an archived parent allocation export")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--sacct", type=Path, help="settle the receipt with an archived parent allocation export")
+    action.add_argument("--first-actor-step", type=int, choices=(1,),
+                        help="capture update-bound loss rows even when the next policy was never released")
     args = parser.parse_args()
     try:
-        path = settle(args.job_dir, args.job_id, args.sacct) if args.sacct else collect(args.job_dir, args.job_id)
+        path = (settle(args.job_dir, args.job_id, args.sacct) if args.sacct else
+                collect(args.job_dir, args.job_id, actor_step=args.first_actor_step))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"GRPO capture receipt: {exc}", file=sys.stderr)
         return 2

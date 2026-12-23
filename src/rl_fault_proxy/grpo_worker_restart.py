@@ -226,7 +226,7 @@ def _trajectory_key(row):
     return (_digest(row.get("trajectory"), "trajectory fingerprint"), _count(row.get("tokens"), "tokens"))
 
 
-def _loss_checks(arm):
+def _loss_checks(arm, *, partial_loss=False):
     fields = {"replica", "policy", "first_tokens", "loss_matches", "request", "trajectory"}
     requests = _indexed(arm.get("first_requests"), fields, "first requests")
     batch = _object(arm.get("first_policy_batch"), BATCH_FIELDS, "first policy batch")
@@ -258,18 +258,26 @@ def _loss_checks(arm):
                 "distinct_trajectories": len({fingerprint for fingerprint, _ in keys}),
                 "matched_exactly_once": sum(count == consumed[key] == 1 for key, count in delivered.items()),
             }
-            checks.append(consumed.keys() == delivered.keys())
+            if partial_loss:
+                checks.append(all(count == 1 and key in delivered for key, count in consumed.items()))
+            else:
+                checks.append(consumed.keys() == delivered.keys())
     for key in sorted(BATCH_FIELDS):
         claimed = _count(batch.get(key), key)
-        checks.append(_same(claimed, 32))
-        checks.append(_same(measured.get(key) if measured is not None else None, 32))
+        observed = measured.get(key) if measured is not None else None
+        if partial_loss and key == "matched_exactly_once":
+            checks.append(_same(claimed, observed))
+        else:
+            checks.extend((_same(claimed, 32), _same(observed, 32)))
     first_requests = []
     for replica in REPLICAS:
         row = requests.get(replica, {})
         policy = _count(row.get("policy"), "first reply policy")
         tokens = _count(row.get("first_tokens"), "first_tokens")
         matches_loss = _count(row.get("loss_matches"), "actual loss matches")
-        checks.extend((_same(policy, 0), None if tokens is None else tokens > 0, _same(matches_loss, 1)))
+        checks.extend((_same(policy, 0), None if tokens is None else tokens > 0))
+        if not partial_loss:
+            checks.append(_same(matches_loss, 1))
         first_requests.append({"replica": replica, "policy": policy, "tokens": tokens,
                                "actual_loss_matches": matches_loss})
         request = _digest(row.get("request"), "first request fingerprint")
@@ -280,6 +288,8 @@ def _loss_checks(arm):
             if len(matches) == 1:
                 checks.extend((_same(matches[0].get("replica"), replica),
                                _same(_trajectory_key(matches[0]), (trajectory, tokens))))
+                if partial_loss:
+                    checks.append(_same(matches_loss, consumed[(trajectory, tokens)]))
         else:
             checks.append(None)
     return checks, measured, first_requests

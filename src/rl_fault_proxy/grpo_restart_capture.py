@@ -34,7 +34,7 @@ def discover_job_receipt(path: Path) -> Path | None:
 
 
 _DRIVER_LOG = {"bootstrap": "node-0.log", "placement": "placement.log", "config": "driver.log",
-               "train": "train.log", "first-loss-sealed": "train.log", "verify": "driver.log",
+               "train": "train.log", "first-loss-sealed": "train.log", "first-loss-before-seal": "train.log", "verify": "driver.log",
                "complete": "driver.log"}
 _EXIT_FIELDS = {"job_id", "head_srun", "worker_srun", "exit_code"}
 
@@ -298,7 +298,7 @@ def _release_identity(gates):
                            for gate in gates])
 
 
-def _first_batch(arm, job, scope_digest, *, native=False, sealed=False):
+def _first_batch(arm, job, scope_digest, *, native=False, step_bound=False):
     if arm is None:
         return {"status": "missing_evidence", "detail": "Collect the first-batch receipt for this arm."}
     if not isinstance(arm, dict) or arm.get("job_id") != job:
@@ -310,20 +310,36 @@ def _first_batch(arm, job, scope_digest, *, native=False, sealed=False):
     digest = canonical_hash if native else _release_identity
     if digest([gates[replica] for replica in restart.REPLICAS]) != scope_digest:
         raise ContractError("archived release gates differ from this directory's update or worker readbacks")
-    checks, measured, _ = restart._loss_checks(arm)
-    if native and arm["first_batch_loss_rows"] is not None:
-        rows = arm["first_batch_loss_rows"]
-        ranks = {row.get("rank") for row in rows}
-        if ranks != set(range(4)):
-            keys = [restart._trajectory_key(row) for row in rows]
-            delivered = {restart._trajectory_key(row) for row in arm.get("first_batch_replies") or []}
-            if sealed and len(set(keys)) == len(keys) and set(keys) <= delivered:
-                return {"status": "missing_evidence", "detail": "Collect first-batch actual loss on all four actor ranks."}
-            checks.append(None)
+    coverage = {}
+    partial_loss = False
+    if native and (step_bound or arm["first_batch_loss_rows"] is not None):
+        rows = restart._batch_rows(arm, "first_batch_loss_rows", {"trajectory", "tokens", "rank"}) or []
+        observed = {row["rank"] for row in rows if type(row.get("rank")) is int and row["rank"] in range(4)}
+        coverage = {"observed_loss_ranks": sorted(observed), "missing_loss_ranks": sorted(set(range(4)) - observed)}
+        partial_loss = step_bound and bool(coverage["missing_loss_ranks"])
+    checks, measured, _ = restart._loss_checks(arm, partial_loss=partial_loss)
+    missing = coverage.get("missing_loss_ranks", [])
+    if missing:
+        checks.append(None)
+    if partial_loss and measured is not None:
+        coverage["observed_matching_trajectories"] = measured["matched_exactly_once"]
+    mismatched = sorted({
+        row["replica"]
+        for row in (arm.get("first_requests") or []) + (arm.get("first_batch_replies") or [])
+        if isinstance(row, dict) and type(row.get("replica")) is int and row["replica"] in restart.REPLICAS
+        and type(row.get("policy")) is int and row["policy"] != 0
+    })
+    if mismatched:
+        checks.append(False)
+        coverage["policy_mismatch_replicas"] = mismatched
+    missing_detail = f" Collect actual loss on actor ranks {', '.join(map(str, missing))}." if missing else ""
     if False in checks:
-        return {"status": "failed_check", "detail": "Compare first replies and actual loss inputs for repeat or mismatched consumption."}
+        detail = ("Check the first reply policy against the released publication." if mismatched else
+                  "Compare first replies and actual loss inputs for repeat or mismatched consumption.")
+        return {"status": "failed_check", "detail": detail + missing_detail, **coverage}
     if None in checks:
-        return {"status": "missing_evidence", "detail": "Collect both first replies and their actual actor loss rows."}
+        return {"status": "missing_evidence", "detail": missing_detail.strip() or
+                "Collect both first replies and their actual actor loss rows.", **coverage}
     return {"status": "verified_exactly_once", **measured}
 
 
@@ -376,7 +392,7 @@ def join_run_evidence(result, receipt_path):
                     arm = receipt.get("arm" if native else arm_name)
                     scope_key = "native_release_sha256" if native else "release_scope_sha256"
                     batch = _first_batch(arm, job, capture[scope_key], native=native,
-                                         sealed=receipt.get("first_actor_step") == 1)
+                                         step_bound=receipt.get("first_actor_step") == 1)
                     if receipt.get("first_actor_step") is not None:
                         batch["actor_step"] = receipt["first_actor_step"]
                 except ValueError as exc:

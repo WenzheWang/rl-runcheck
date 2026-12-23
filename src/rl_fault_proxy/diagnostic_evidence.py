@@ -1193,6 +1193,13 @@ def render_text(result: dict) -> str:
                          "entered actual actor loss exactly once.")
         else:
             lines.append(f"First batch actual loss: {batch['status']}")
+            if "policy_mismatch_replicas" in batch:
+                lines.append(f"First reply policy mismatch on replicas {batch['policy_mismatch_replicas']}.")
+            if "missing_loss_ranks" in batch and batch["missing_loss_ranks"]:
+                lines.append(f"Actor loss ranks observed: {batch['observed_loss_ranks']}. "
+                             f"Missing: {batch['missing_loss_ranks']}.")
+            if "observed_matching_trajectories" in batch:
+                lines.append(f"Observed loss rows match {batch['observed_matching_trajectories']} distinct trajectories.")
         bill = run["slurm_parent"]
         if bill["status"] == "verified":
             lines.append(f"Slurm parent {bill['job_id']}: {bill['card_seconds']:,} card-seconds "

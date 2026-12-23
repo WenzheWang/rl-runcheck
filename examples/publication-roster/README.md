@@ -154,6 +154,34 @@ manifest digest. Recomputing the manifest or individual tensor digests requires
 the original captures. This
 case covers one sampled projection, one fault placement, and three GRPO updates.
 
+## First loss interruption before sealing
+
+The [redacted directory receipt](a800-first-loss-interruption.json) comes from
+synchronous BF16 GRPO with Qwen3-0.6B on two A800 nodes and four GPUs. One TP2
+rollout replica ran on each node. Both controls used the same effective training
+configuration after replacing the job directory and Slurm job ID.
+
+| Observation | Healthy job 1033115 | Interrupted job 1033251 |
+| --- | --- | --- |
+| Initial release and first-policy replies | Both TP2 replicas verified, 32 replies | Both TP2 replicas verified, 32 replies |
+| Loss rows for actor ranks 0–3 | 8, 8, 8, 8 | 4, 4, 4, 0 |
+| Loss verdict | 32 trajectories entered loss exactly once | 12 observed matches, rank 3 missing, full batch unverified |
+| Next policy | Published and served requests | Never published, with 0 later entries, 0 replies and 0 reply tokens |
+
+The fault stopped rank 3 before its first policy loss call. Each peer had
+recorded its first micro-batch loss by the time of the interruption. This
+establishes which loss inputs were observed. It does not establish that the
+actor update or optimizer step completed. No subsequent request entered the
+recorded engine path, so the interrupted run performed no next-policy generation
+or delivery. The exception and partial loss evidence remain visible before and
+after the Slurm allocation settles.
+
+The archive replaces runtime and content identities while preserving the
+fingerprint matches and rank coverage. The installed-wheel verifier reconstructs
+the directory and checks exit 10, verified release, the partial loss evidence
+and the settled allocation. See [how to collect a stopped job](../../docs/launcher-update-capture.md#diagnose-native-grpo-restart-publication)
+for the original directory workflow.
+
 ## Ascend TP2 replica comparison
 
 ```sh

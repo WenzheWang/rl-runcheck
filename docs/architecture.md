@@ -96,8 +96,13 @@ original rank and trajectory events for independent recomputation.
 For the two-node A800 case, the launcher records the first replies and actual
 actor loss inputs in one job receipt bound to the two verified release gates.
 The synchronous A800 hook records parent, actor update, publication and rank at
-actual loss and seals the receipt before the next publication. A later launcher
-exit remains visible with the completed first-step evidence.
+actual loss and seals the receipt before the next publication. The directory
+diagnostic keeps a later launcher exit visible alongside completed loss evidence.
+For an [interruption before sealing](../examples/publication-roster/README.md#first-loss-interruption-before-sealing),
+the collector can archive the existing update-bound rows. The report preserves
+the verified publication and lists observed and missing actor ranks while
+withholding the whole-batch exactly-once verdict. A verified policy mismatch and
+a missing rank can both appear in the same report.
 The dependent Slurm job adds the parent's terminal component rows. `diagnose
 capture JOB_DIR` reads the receipt offline. It reports the settlement separately
 so a pending bill cannot hide a verified release, rejected stale receipt, or

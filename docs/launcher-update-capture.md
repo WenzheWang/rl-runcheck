@@ -95,6 +95,14 @@ publishes the next policy. The actual loss observer stamps each record with the
 Slurm parent, actor step, publication ID and distributed rank. An exit after capture
 keeps verified loss and publication alongside the nonzero launcher exit.
 
+If the synchronous first actor update ends before capture, collect the update-bound
+loss rows from the stopped job with `--first-actor-step 1`. The report keeps the
+verified publication, identifies the ranks with observed loss rows and lists the
+missing ranks. Observed rows can match some trajectories while the whole batch
+remains unverified. A known policy mismatch and a missing rank appear together
+in the report. A known mismatch or nonzero launcher exit returns 10. Missing
+loss evidence alone returns 20.
+
 The directory collector still supports older receipts from the final initial-policy
 reply through the first next-policy entry. A missing boundary in those archives
 leaves loss evidence incomplete. A dependent `afterany`
@@ -103,6 +111,9 @@ job updates the same receipt once both Slurm allocation components are available
 ```sh
 # For older capture streams, after the trainer and observer have written their records
 python -m rl_fault_proxy.grpo_job_receipt "$RUN_DIR" --job-id "$JOB_ID"
+
+# For a stopped job with explicit first-actor-step events and no sealed receipt
+python -m rl_fault_proxy.grpo_job_receipt "$RUN_DIR" --job-id "$JOB_ID" --first-actor-step 1
 
 # In the dependent job, after the allocation ends
 sacct -X -n -P -j "$JOB_ID" -o JobID,State,ExitCode,ElapsedRaw,AllocTRES > "$SACCT_EXPORT"
