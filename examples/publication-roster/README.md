@@ -182,6 +182,27 @@ the directory and checks exit 10, verified release, the partial loss evidence
 and the settled allocation. See [how to collect a stopped job](../../docs/launcher-update-capture.md#diagnose-native-grpo-restart-publication)
 for the original directory workflow.
 
+### All four ranks observed before sealing
+
+The [all-rank snapshot](a800-all-ranks-unsealed-loss.json) covers a separate
+interruption under the same four-card GRPO recipe as healthy job 1033115.
+The effective configuration matched after replacing the job directory and
+Slurm job ID. In job 1033879, each actor rank recorded four rows in its first
+micro-batch. RunCheck matched 16 of the 32 initial-policy replies to observed
+loss inputs. The fault stopped the actors before their second loss call.
+The initial release remained verified. The next policy was never published,
+and the run recorded zero subsequent request entries, replies and reply tokens.
+
+The dependent Slurm job 1033881 automatically saved the unsealed snapshot
+before settling the bill. Diagnosis exited 10 because the launcher stopped.
+It retained the partial loss verdict and all sixteen row matches before and
+after settlement. The offline wheel replays the redacted archive.
+
+The CPU regression also uses the earlier redacted interruption to test missing
+loss completion, policy mismatch and repeated consumption. Missing completion
+alone exits 20, including when every rank is represented. A confirmed policy
+mismatch or duplicate trajectory exits 10 even if other rows remain incomplete.
+
 ## Ascend TP2 replica comparison
 
 ```sh

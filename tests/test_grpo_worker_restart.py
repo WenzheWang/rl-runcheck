@@ -14,32 +14,100 @@ from rl_fault_proxy.grpo_worker_restart import JOB_RECEIPT, JOB_SCHEMA
 
 FIXTURE = Path(__file__).resolve().parents[1] / "examples/publication-roster/a800-grpo-worker-restart.json"
 INTERRUPTION = FIXTURE.with_name("a800-first-loss-interruption.json")
+ALL_RANKS_UNSEALED = FIXTURE.with_name("a800-all-ranks-unsealed-loss.json")
+
+
+def stage_interruption(temporary, receipt):
+    run = Path(temporary) / f"job-{receipt['job_id']}"
+    capture = run / "update-capture"
+    capture.mkdir(parents=True)
+    gate_scope = ("job_id", "replica", "step", "host", "update_id", "parameter", "full_bf16_digest")
+    for gate in receipt["arm"]["gates"]:
+        replica = gate["replica"]
+        (capture / f"restart-release-{replica}.json").write_text(json.dumps(gate), encoding="utf-8")
+        marker = {key: gate[key] for key in gate_scope}
+        (capture / f"gate-0-healthy-verified-{replica}.json").write_text(json.dumps(marker), encoding="utf-8")
+    (run / JOB_RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
+    return run
+
+
+def diagnose_interruption(run):
+    stdout = io.StringIO()
+    with contextlib.redirect_stdout(stdout):
+        status = main(["diagnose", "--exit-policy", "ci", "capture", str(run)])
+    return status, json.loads(stdout.getvalue())
 
 
 class GrpoWorkerRestartTests(unittest.TestCase):
+    def test_all_ranks_unsealed_first_loss(self):
+        receipt = json.loads(INTERRUPTION.read_text(encoding="utf-8"))["receipt"]
+        receipt["first_loss_unsealed"] = True
+        arm = receipt["arm"]
+        rows = arm["first_batch_loss_rows"]
+        seen = {row["trajectory"] for row in rows}
+        unseen = [row for row in arm["first_batch_replies"] if row["trajectory"] not in seen]
+        rows.extend({"trajectory": row["trajectory"], "tokens": row["tokens"], "rank": 3} for row in unseen[:4])
+        arm["first_policy_batch"]["matched_exactly_once"] = 16
+        consumed = {row["trajectory"] for row in rows}
+        for first in arm["first_requests"]:
+            first["loss_matches"] = int(first["trajectory"] in consumed)
+        for scenario, expected in (("partial", 20), ("wrong_policy", 10), ("duplicate", 10),
+                                   ("duplicate_with_unknown_request", 10),
+                                   ("all_rows_unsealed", 20), ("all_rows_sealed", 0)):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
+                candidate = copy.deepcopy(receipt)
+                candidate_arm = candidate["arm"]
+                if scenario == "wrong_policy":
+                    candidate_arm["first_batch_replies"][-1]["policy"] = 1
+                elif scenario in ("duplicate", "duplicate_with_unknown_request"):
+                    candidate_arm["first_batch_loss_rows"].append(candidate_arm["first_batch_loss_rows"][0])
+                    if scenario == "duplicate_with_unknown_request":
+                        first_ids = {row["request"] for row in candidate_arm["first_requests"]}
+                        reply = next(row for row in candidate_arm["first_batch_replies"] if row["request"] not in first_ids)
+                        reply["request"] = None
+                elif scenario.startswith("all_rows"):
+                    candidate_arm["first_batch_loss_rows"].extend(
+                        {"trajectory": row["trajectory"], "tokens": row["tokens"], "rank": offset % 4}
+                        for offset, row in enumerate(unseen[4:])
+                    )
+                    candidate_arm["first_policy_batch"]["matched_exactly_once"] = 32
+                    for first in candidate_arm["first_requests"]:
+                        first["loss_matches"] = 1
+                    if scenario == "all_rows_sealed":
+                        candidate.pop("first_loss_unsealed")
+                run = stage_interruption(temporary, candidate)
+                status, report = diagnose_interruption(run)
+                summary = report["grpo_run_evidence"]
+                loss = summary["first_batch_actual_loss"]
+                self.assertEqual(status, expected, report)
+                self.assertEqual(summary["publication_release"], "verified")
+                if scenario == "all_rows_sealed":
+                    self.assertEqual(loss["status"], "verified_exactly_once")
+                    self.assertEqual(loss["matched_exactly_once"], 32)
+                    continue
+                self.assertEqual(loss["status"], "missing_evidence" if expected == 20 else "failed_check")
+                self.assertEqual(loss["observed_loss_ranks"], [0, 1, 2, 3])
+                self.assertEqual(loss["missing_loss_ranks"], [])
+                self.assertTrue(loss["first_loss_unsealed"])
+                self.assertNotIn("matched_exactly_once", loss)
+                if scenario == "partial":
+                    self.assertEqual(loss["observed_matching_trajectories"], 16)
+                    self.assertEqual(loss["observed_loss_rows_by_rank"], {str(rank): 4 for rank in range(4)})
+                elif scenario == "wrong_policy":
+                    self.assertEqual(loss["policy_mismatch_replicas"], [candidate_arm["first_batch_replies"][-1]["replica"]])
+
     def test_first_loss_interruption_archive(self):
         archive = json.loads(INTERRUPTION.read_text(encoding="utf-8"))
         receipt = archive["receipt"]
         job = receipt["job_id"]
         with tempfile.TemporaryDirectory() as temporary:
-            run = Path(temporary) / f"job-{job}"
-            capture = run / "update-capture"
-            capture.mkdir(parents=True)
-            gate_scope = ("job_id", "replica", "step", "host", "update_id", "parameter", "full_bf16_digest")
-            for gate in receipt["arm"]["gates"]:
-                replica = gate["replica"]
-                (capture / f"restart-release-{replica}.json").write_text(json.dumps(gate), encoding="utf-8")
-                marker = {key: gate[key] for key in gate_scope}
-                (capture / f"gate-0-healthy-verified-{replica}.json").write_text(json.dumps(marker), encoding="utf-8")
-            (run / JOB_RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
+            run = stage_interruption(temporary, receipt)
             (run / "driver-phase").write_text(archive["phase"] + "\n", encoding="utf-8")
             exit_code = archive["launcher_exit"]
             (run / "exit.tsv").write_text(f"job_id\t{job}\nhead_srun\t{exit_code}\nworker_srun\t137\n"
                                          f"exit_code\t{exit_code}\n", encoding="utf-8")
-            stdout = io.StringIO()
-            with contextlib.redirect_stdout(stdout):
-                status = main(["diagnose", "--exit-policy", "ci", "capture", str(run)])
-            result = json.loads(stdout.getvalue())["grpo_run_evidence"]
+            status, report = diagnose_interruption(run)
+            result = report["grpo_run_evidence"]
             self.assertEqual(status, 10, result)
             self.assertEqual(result["publication_release"], "verified")
             self.assertEqual(result["first_abnormal"]["stage"], "launcher_after_publication")
@@ -51,6 +119,31 @@ class GrpoWorkerRestartTests(unittest.TestCase):
             self.assertEqual(loss["observed_matching_trajectories"], sum(archive["rank_loss_rows"].values()))
             self.assertNotIn("matched_exactly_once", loss)
             self.assertEqual(result["slurm_parent"]["status"], "verified")
+
+    def test_all_ranks_unsealed_archive(self):
+        archive = json.loads(ALL_RANKS_UNSEALED.read_text(encoding="utf-8"))
+        receipt = archive["receipt"]
+        with tempfile.TemporaryDirectory() as temporary:
+            run = stage_interruption(temporary, receipt)
+            code, report = diagnose_interruption(run)
+            self.assertEqual(code, 20, report)
+            loss = report["grpo_run_evidence"]["first_batch_actual_loss"]
+            self.assertEqual(loss["status"], "missing_evidence")
+            self.assertEqual(loss["observed_loss_rows_by_rank"], {"0": 4, "1": 4, "2": 4, "3": 4})
+            self.assertEqual(loss["observed_matching_trajectories"], 16)
+            self.assertEqual(loss["missing_loss_ranks"], [])
+            self.assertNotIn("matched_exactly_once", loss)
+            (run / "driver-phase").write_text(archive["phase"] + "\n", encoding="utf-8")
+            job, exit_code = receipt["job_id"], archive["launcher_exit"]
+            (run / "exit.tsv").write_text(f"job_id\t{job}\nhead_srun\t{exit_code}\nworker_srun\t137\n"
+                                         f"exit_code\t{exit_code}\n", encoding="utf-8")
+            code, report = diagnose_interruption(run)
+            summary = report["grpo_run_evidence"]
+            self.assertEqual(code, 10, report)
+            self.assertEqual(summary["publication_release"], "verified")
+            self.assertEqual(summary["first_batch_actual_loss"], loss)
+            self.assertEqual(summary["first_abnormal"]["stage"], "launcher_after_publication")
+            self.assertEqual(summary["slurm_parent"]["status"], "verified")
 
     def test_native_directory_capture(self):
         archive = json.loads(FIXTURE.read_text(encoding="utf-8"))

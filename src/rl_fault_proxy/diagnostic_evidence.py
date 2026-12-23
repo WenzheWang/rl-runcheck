@@ -1193,6 +1193,10 @@ def render_text(result: dict) -> str:
                          "entered actual actor loss exactly once.")
         else:
             lines.append(f"First batch actual loss: {batch['status']}")
+            if batch.get("first_loss_unsealed"):
+                ranks = batch["observed_loss_rows_by_rank"]
+                counts = ", ".join(f"rank {rank}: {count}" for rank, count in ranks.items())
+                lines.append(f"First actor loss was not sealed. Observed loss rows: {counts or 'none'}.")
             if "policy_mismatch_replicas" in batch:
                 lines.append(f"First reply policy mismatch on replicas {batch['policy_mismatch_replicas']}.")
             if "missing_loss_ranks" in batch and batch["missing_loss_ranks"]:
