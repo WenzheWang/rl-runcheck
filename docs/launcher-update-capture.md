@@ -71,7 +71,7 @@ rl-runcheck diagnose --exit-policy ci capture ./job-1024915 --job-id 1024915 --s
 
 | Available evidence | Result with `--exit-policy ci` |
 | --- | --- |
-| Driver phase and matching nonzero launcher exit | Exit 10. Report the recorded phase and launcher code, and point to `train.log` or `driver.log`. |
+| Launcher phase and matching nonzero exit | Exit 10. Report the recorded phase and launcher code, and identify the relevant node, placement, driver or training log. |
 | Driver phase with no exit or publication receipt | Exit 20. Check the scheduler and wait for publication or collect the launcher exit record. |
 | Zero launcher exit with no publication receipt | Exit 20. Collect the publication and TP readback records. |
 | One or more native publication markers | Inspect publication and rank readbacks using the rules below. |
@@ -87,15 +87,39 @@ previous rejection's replica, TP rank, update, and next safe check.
 CI exits 0 for a verified release, 10 for a conflicting scope or observed bad
 check, and 20 for missing publication evidence.
 
-Pass the matching [A800 worker restart receipt](../examples/publication-roster/README.md#two-node-grpo-rollout-worker-restart)
-when it is available.
+A launcher that saves a single-job `grpo-job-receipt.json` beside `driver-phase` supports
+the full check through `capture JOB_DIR`. The launcher collects this receipt from the saved
+release gates, actual rollout replies and loss inputs after training. In this synchronous
+recipe, each host's first-update loss window starts after its final initial-policy reply
+and ends at its first next-policy entry. A missing boundary leaves the capture incomplete.
+A dependent `afterany`
+job updates the same receipt once both Slurm allocation components are available.
+
+```sh
+# In the launcher, after the trainer and its observer have written their records
+python -m rl_fault_proxy.grpo_job_receipt "$RUN_DIR" --job-id "$JOB_ID"
+
+# In the dependent job, after the allocation ends
+sacct -X -n -P -j "$JOB_ID" -o JobID,State,ExitCode,ElapsedRaw,AllocTRES > "$SACCT_EXPORT"
+python -m rl_fault_proxy.grpo_job_receipt "$RUN_DIR" --job-id "$JOB_ID" --sacct "$SACCT_EXPORT"
+rl-runcheck diagnose --format text --exit-policy ci capture "$RUN_DIR"
+```
+
+Run the collector and settlement in order, with one writer per job directory. A
+startup failure can still have a settled bill through the dependent job. An empty
+or incomplete Slurm export leaves the bill deferred. Repeat settlement when both
+terminal component rows are available. `capture` reads the saved snapshot offline.
+
+For older directories pass the matching
+[A800 worker restart receipt](../examples/publication-roster/README.md#two-node-grpo-rollout-worker-restart).
 
 ```sh
 rl-runcheck diagnose --format text --exit-policy ci capture ./job-1024915 \
   --restart-receipt ./restart-summary.json
 ```
 
-Use the saved directory and receipt from the same capture. If you replay a
+Use the saved directory and receipt from the same capture. A receipt from another
+parent or a different release cannot confirm loss for this job. If you replay a
 redacted archive, both inputs must use the same redacted identities. The CLI
 matches each replica's release gate and worker identities before comparing the
 first delivered trajectories with actual actor loss rows. The recovery archive

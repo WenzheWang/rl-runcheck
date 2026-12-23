@@ -27,7 +27,14 @@ def layout_present(path: Path) -> bool:
     )
 
 
-_DRIVER_LOG = {"config": "driver.log", "train": "train.log", "verify": "driver.log", "complete": "driver.log"}
+def discover_job_receipt(path: Path) -> Path | None:
+    run = path.parent if path.name == "update-capture" else path
+    receipt = run / restart.JOB_RECEIPT
+    return receipt if receipt.exists() or receipt.is_symlink() else None
+
+
+_DRIVER_LOG = {"bootstrap": "node-0.log", "placement": "placement.log", "config": "driver.log",
+               "train": "train.log", "verify": "driver.log", "complete": "driver.log"}
 _EXIT_FIELDS = {"job_id", "head_srun", "worker_srun", "exit_code"}
 
 
@@ -281,6 +288,7 @@ def _report(sources, job, status, stage, missing, conflicts, historical, release
                                      "replicas": replicas,
                                      "historical_stale_rejection": historical,
                                      "release_scope_sha256": scope_digest,
+                                     "native_release_sha256": canonical_hash(releases) if scope_digest else None,
                                      "scope": "publication and restart readbacks only"}}
 
 
@@ -289,18 +297,22 @@ def _release_identity(gates):
                            for gate in gates])
 
 
-def _first_batch(receipt, arm_name, job, scope_digest):
-    arm = receipt.get(arm_name)
+def _first_batch(arm, job, scope_digest, *, native=False):
     if arm is None:
         return {"status": "missing_evidence", "detail": "Collect the first-batch receipt for this arm."}
     if not isinstance(arm, dict) or arm.get("job_id") != job:
         raise ContractError("first-batch receipt belongs to another parent")
-    gates = restart._indexed(arm.get("gates"), restart.GATE_FIELDS, "archived release gates")
+    fields = restart.GATE_FIELDS | {"released_ns"} if native else restart.GATE_FIELDS
+    gates = restart._indexed(arm.get("gates"), fields, "archived release gates")
     if gates.keys() != set(restart.REPLICAS):
         return {"status": "missing_evidence", "detail": "Collect both archived publication release gates."}
-    if _release_identity([gates[replica] for replica in restart.REPLICAS]) != scope_digest:
+    digest = canonical_hash if native else _release_identity
+    if digest([gates[replica] for replica in restart.REPLICAS]) != scope_digest:
         raise ContractError("archived release gates differ from this directory's update or worker readbacks")
     checks, measured, _ = restart._loss_checks(arm)
+    if native and arm["first_batch_loss_rows"] is not None:
+        ranks = {row.get("rank") for row in arm["first_batch_loss_rows"]}
+        checks.append(None if ranks != set(range(4)) else True)
     if False in checks:
         return {"status": "failed_check", "detail": "Compare first replies and actual loss inputs for repeat or mismatched consumption."}
     if None in checks:
@@ -332,7 +344,10 @@ def join_run_evidence(result, receipt_path):
                 raise ContractError("restart receipt: expected a regular file")
             receipt, digest = load_json_with_sha256(receipt_path)
             result["source_sha256"]["restart_receipt"] = digest
-            restart._receipt_header(receipt)
+            if isinstance(receipt, dict) and receipt.get("schema") == restart.JOB_SCHEMA:
+                restart.job_receipt_header(receipt, job)
+            else:
+                restart._receipt_header(receipt)
         except (OSError, ValueError) as exc:
             bill.update(status="unverified", detail=str(exc))
             if released:
@@ -350,7 +365,10 @@ def join_run_evidence(result, receipt_path):
                 bill.update(status="unverified", detail="Resolve the conflicting job identities first.")
             if released:
                 try:
-                    batch = _first_batch(receipt, arm_name, job, capture["release_scope_sha256"])
+                    native = receipt["schema"] == restart.JOB_SCHEMA
+                    arm = receipt.get("arm" if native else arm_name)
+                    scope_key = "native_release_sha256" if native else "release_scope_sha256"
+                    batch = _first_batch(arm, job, capture[scope_key], native=native)
                 except ValueError as exc:
                     batch = {"status": "invalid_receipt", "detail": str(exc)}
     if batch["status"] in ("failed_check", "missing_evidence", "invalid_receipt"):
