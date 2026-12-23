@@ -726,14 +726,19 @@ def main() -> None:
             restart_test = ROOT / "tests/test_grpo_worker_restart.py"
             restart_test_name = "GrpoWorkerRestartTests.test_native_directory_capture"
             interruption_test = "GrpoWorkerRestartTests.test_first_loss_interruption_archive"
-            native_directory = _run([venv_python, "-I", restart_test, restart_test_name, interruption_test, "-v"],
+            all_ranks_test = "GrpoWorkerRestartTests.test_all_ranks_unsealed_first_loss"
+            all_ranks_archive = "GrpoWorkerRestartTests.test_all_ranks_unsealed_archive"
+            native_directory = _run([venv_python, "-I", restart_test, restart_test_name, interruption_test,
+                                     all_ranks_test, all_ranks_archive, "-v"],
                                     cwd=work, env=child_env)
             (logs / "native-restart-directory.stderr.txt").write_text(native_directory.stderr, encoding="utf-8")
-            if (native_directory.returncode != 0 or "Ran 2 tests in " not in native_directory.stderr
+            if (native_directory.returncode != 0 or "Ran 4 tests in " not in native_directory.stderr
                     or not native_directory.stderr.rstrip().endswith("\nOK")):
                 raise RuntimeError("installed GRPO restart directory test did not pass without skips")
             summary["grpo_restart_directory_test"] = restart_test_name
             summary["grpo_first_loss_interruption_test"] = interruption_test
+            summary["grpo_all_ranks_partial_loss_test"] = all_ranks_test
+            summary["grpo_all_ranks_partial_loss_archive"] = all_ranks_archive
 
             for label, executable in (("runcheck", runcheck), ("historical_alias", historical)):
                 help_result = _run([executable, "--help"], cwd=work, env=child_env)

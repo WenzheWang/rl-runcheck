@@ -100,9 +100,10 @@ actual loss and seals the receipt before the next publication. The directory
 diagnostic keeps a later launcher exit visible alongside completed loss evidence.
 For an [interruption before sealing](../examples/publication-roster/README.md#first-loss-interruption-before-sealing),
 the collector can archive the existing update-bound rows. The report preserves
-the verified publication and lists observed and missing actor ranks while
-withholding the whole-batch exactly-once verdict. A verified policy mismatch and
-a missing rank can both appear in the same report.
+the verified publication and lists observed and missing actor ranks. An explicit
+unsealed snapshot includes the row count for each observed rank and keeps the
+whole batch unverified even when every rank has written a micro-batch. A policy
+mismatch or repeated consumption remains visible alongside that coverage.
 The dependent Slurm job adds the parent's terminal component rows. `diagnose
 capture JOB_DIR` reads the receipt offline. It reports the settlement separately
 so a pending bill cannot hide a verified release, rejected stale receipt, or

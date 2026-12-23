@@ -96,12 +96,12 @@ Slurm parent, actor step, publication ID and distributed rank. An exit after cap
 keeps verified loss and publication alongside the nonzero launcher exit.
 
 If the synchronous first actor update ends before capture, collect the update-bound
-loss rows from the stopped job with `--first-actor-step 1`. The report keeps the
-verified publication, identifies the ranks with observed loss rows and lists the
-missing ranks. Observed rows can match some trajectories while the whole batch
-remains unverified. A known policy mismatch and a missing rank appear together
-in the report. A known mismatch or nonzero launcher exit returns 10. Missing
-loss evidence alone returns 20.
+loss rows from the stopped job with `--first-actor-step 1`. This marks a newly
+saved snapshot as unsealed. The report keeps the verified publication and shows
+the observed loss rows for each rank and any missing ranks. The whole batch
+remains unverified even when all ranks contributed rows. A confirmed policy
+mismatch or repeated consumption still fails the check. A confirmed failure or
+nonzero launcher exit returns 10. Missing loss evidence alone returns 20.
 
 The directory collector still supports older receipts from the final initial-policy
 reply through the first next-policy entry. A missing boundary in those archives
@@ -121,8 +121,10 @@ python -m rl_fault_proxy.grpo_job_receipt "$RUN_DIR" --job-id "$JOB_ID" --sacct 
 rl-runcheck diagnose --format text --exit-policy ci capture "$RUN_DIR"
 ```
 
-Run the collector and settlement in order, with one writer per job directory. A
-startup failure can still have a settled bill through the dependent job. An empty
+Use one writer per job directory. A dependent Slurm job can collect an unsealed
+snapshot after the trainer exits, then settle the allocation once the terminal
+components are available. The collector preserves an existing sealed first-step
+receipt. The dependent job can also settle the bill for a startup failure. An empty
 or incomplete Slurm export leaves the bill deferred. Repeat settlement when both
 terminal component rows are available. `capture` reads the saved snapshot offline.
 

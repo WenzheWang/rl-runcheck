@@ -133,9 +133,11 @@ def _new_receipt(job, arm=None):
     return {"schema": restart.JOB_SCHEMA, "job_id": job, "arm": arm, "accounting": None}
 
 
-def collect(run, job, *, actor_step=None):
+def collect(run, job, *, actor_step=None, unsealed=False):
     if actor_step is not None and (type(actor_step) is not int or actor_step != 1):
         raise ContractError("only the synchronous first actor step can be captured explicitly")
+    if unsealed and actor_step is None:
+        raise ContractError("an unsealed loss snapshot requires an explicit actor step")
     path = _scoped_directory(run, job)
     root = run / "update-capture"
     report = capture.inspect(run, job, 0)
@@ -147,19 +149,23 @@ def collect(run, job, *, actor_step=None):
     existing = None
     if path.exists() or path.is_symlink():
         existing = _read_receipt(path, job)
-        if actor_step is None and existing.get("first_actor_step") == 1:
+        if existing.get("first_actor_step") == 1 and (actor_step is None or unsealed):
             if canonical_hash(existing["arm"]["gates"]) != canonical_hash(gates):
-                raise ContractError("sealed first actor step belongs to a different publication")
-            return path
+                raise ContractError("saved first actor step belongs to a different publication")
+            if actor_step is None or not existing.get("first_loss_unsealed"):
+                return path
     arm = _collect_arm(root, job, gates, actor_step)
     receipt = _new_receipt(job, arm)
     if actor_step is not None:
         receipt["first_actor_step"] = actor_step
+    if unsealed:
+        receipt["first_loss_unsealed"] = True
     if existing is not None:
         if existing["arm"] is None:
             return _save(path, {**receipt, "accounting": existing["accounting"]})
-        if existing["arm"] != arm or existing.get("first_actor_step") != actor_step:
-            raise ContractError("this job already has a different sealed loss receipt")
+        if (existing["arm"] != arm or existing.get("first_actor_step") != actor_step
+                or existing.get("first_loss_unsealed", False) != unsealed):
+            raise ContractError("this job already has a different loss receipt")
         return path
     return _save(path, receipt)
 
@@ -231,7 +237,8 @@ def main():
     args = parser.parse_args()
     try:
         path = (settle(args.job_dir, args.job_id, args.sacct) if args.sacct else
-                collect(args.job_dir, args.job_id, actor_step=args.first_actor_step))
+                collect(args.job_dir, args.job_id, actor_step=args.first_actor_step,
+                        unsealed=args.first_actor_step is not None))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"GRPO capture receipt: {exc}", file=sys.stderr)
         return 2
