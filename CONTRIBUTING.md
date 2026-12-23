@@ -4,7 +4,15 @@ Keep the core on Python ≥3.10 and its standard library. Use optional adapters 
 
 When changing how checks reach a verdict, first write an example the current check would misclassify, then add a test. Cover missing evidence, configuration mismatches, inactive conditions, invalid state mappings, skipped operators, gaps in LoRA coverage of full-parameter training, and anomalies already observed under an insufficient budget. Claims of passing actual training require evidence from a real run on the corresponding revision.
 
-Run the tests with `PYTHONPATH=src python3 -m unittest discover -s tests -v`. CPU tests cover contracts and workflows. Training numerics, NPU performance, and distributed correctness each require receipts from real hardware.
+From the repository root, run the CPU tests with Python 3.10 or later. Use an
+absolute source path so subprocesses can import RunCheck when they change directories.
+
+```sh
+PYTHONPATH="$PWD/src" python3 -m unittest discover -s tests -v
+```
+
+CPU tests cover contracts and workflows. Training numerics, NPU performance, and
+distributed correctness each require receipts from real hardware.
 
 Run full validation with `python3 scripts/validate_cpu.py --out artifacts/check-001`. Add `--package` in an isolated environment that already has the build dependencies. The script saves test counts, stdout and stderr, source fingerprints, synthetic cases, and results for positive and negative checks. Use a new output directory for each run.
 
