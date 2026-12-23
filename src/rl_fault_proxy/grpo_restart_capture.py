@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 import re
 
-from .contracts import ContractError, load_json_with_sha256
+from .contracts import ContractError, canonical_hash, load_json_with_sha256
 from . import grpo_worker_restart as restart
 from .launcher_inspection import has_numbered_updates
 
@@ -270,6 +270,7 @@ def _report(sources, job, status, stage, missing, conflicts, historical, release
             workers = gate.get("verified_workers")
             ranks = sorted(int(rank) for rank in restart.RANK_KEYS if isinstance(workers, dict) and workers.get(rank))
             replicas.append({"replica": replica, "update_id": gate.get("update_id"), "tp_ranks": ranks})
+    scope_digest = _release_identity(releases) if status == "worker_observed" else None
     return {"schema_version": 1, "adapter": "grpo_restart_capture", "source_sha256": sources,
             "run_id": job, "job_state": "unknown", "check_status": status,
             "last_verified_stage": "publication_release" if status == "worker_observed" else None,
@@ -279,4 +280,90 @@ def _report(sources, job, status, stage, missing, conflicts, historical, release
             "grpo_restart_capture": {"step": 0, "arm": next((gate.get("arm") for gate in releases or [] if gate), None),
                                      "replicas": replicas,
                                      "historical_stale_rejection": historical,
+                                     "release_scope_sha256": scope_digest,
                                      "scope": "publication and restart readbacks only"}}
+
+
+def _release_identity(gates):
+    return canonical_hash([{key: value for key, value in gate.items() if key != "released_ns"}
+                           for gate in gates])
+
+
+def _first_batch(receipt, arm_name, job, scope_digest):
+    arm = receipt.get(arm_name)
+    if arm is None:
+        return {"status": "missing_evidence", "detail": "Collect the first-batch receipt for this arm."}
+    if not isinstance(arm, dict) or arm.get("job_id") != job:
+        raise ContractError("first-batch receipt belongs to another parent")
+    gates = restart._indexed(arm.get("gates"), restart.GATE_FIELDS, "archived release gates")
+    if gates.keys() != set(restart.REPLICAS):
+        return {"status": "missing_evidence", "detail": "Collect both archived publication release gates."}
+    if _release_identity([gates[replica] for replica in restart.REPLICAS]) != scope_digest:
+        raise ContractError("archived release gates differ from this directory's update or worker readbacks")
+    checks, measured, _ = restart._loss_checks(arm)
+    if False in checks:
+        return {"status": "failed_check", "detail": "Compare first replies and actual loss inputs for repeat or mismatched consumption."}
+    if None in checks:
+        return {"status": "missing_evidence", "detail": "Collect both first replies and their actual actor loss rows."}
+    return {"status": "verified_exactly_once", **measured}
+
+
+def join_run_evidence(result, receipt_path):
+    """Join independent observations without using a bill as release or loss evidence."""
+    capture = result.get("grpo_restart_capture", {})
+    history = capture.get("historical_stale_rejection")
+    boundary = result["observed_boundary"]
+    first = ({"stage": "late_worker_rejection", "kind": "failed_check", **history} if history is not None else
+             boundary if boundary and boundary["kind"] == "failed_check" else None)
+    startup = result.get("grpo_startup_capture")
+    failed_start = bool(startup and startup["launcher_exit_code"])
+    released = result["check_status"] == "worker_observed"
+    release = "verified" if released else "not_reached" if failed_start else "unverified"
+    job = result["run_id"]
+    batch = {"status": "not_reached" if failed_start else "unverified_release"}
+    bill = {"job_id": job, "status": "deferred", "card_seconds": None, "card_hours": None,
+            "detail": "Provide a settled restart receipt for this Slurm parent."}
+    if released:
+        batch = {"status": "not_provided", "detail": "Provide the matching restart receipt to check actual loss inputs."}
+    if receipt_path is not None:
+        receipt = None
+        try:
+            if receipt_path.is_symlink() or not receipt_path.is_file():
+                raise ContractError("restart receipt: expected a regular file")
+            receipt, digest = load_json_with_sha256(receipt_path)
+            result["source_sha256"]["restart_receipt"] = digest
+            restart._receipt_header(receipt)
+        except (OSError, ValueError) as exc:
+            bill.update(status="unverified", detail=str(exc))
+            if released:
+                batch = {"status": "invalid_receipt", "detail": str(exc)}
+            receipt = None
+        if receipt is not None:
+            arm_name = "healthy" if capture.get("arm") == "healthy" else "recovery"
+            scope_conflict = boundary and boundary["stage"] == "scope_conflict"
+            if not scope_conflict:
+                try:
+                    bill = restart.parent_bill(receipt.get("accounting"), job)
+                except ValueError as exc:
+                    bill.update(status="unverified", detail=str(exc))
+            else:
+                bill.update(status="unverified", detail="Resolve the conflicting job identities first.")
+            if released:
+                try:
+                    batch = _first_batch(receipt, arm_name, job, capture["release_scope_sha256"])
+                except ValueError as exc:
+                    batch = {"status": "invalid_receipt", "detail": str(exc)}
+    if batch["status"] in ("failed_check", "missing_evidence", "invalid_receipt"):
+        invalid = batch["status"] == "invalid_receipt"
+        failed = batch["status"] != "missing_evidence"
+        boundary = {"stage": "restart_receipt_binding" if invalid else "first_batch_actual_loss",
+                    "kind": "failed_check" if failed else "missing_evidence"}
+        result["observed_boundary"] = boundary
+        result["check_status"] = "blocked" if failed else "awaiting_evidence"
+        result["next_action"] = {"kind": "inspect_failed_check" if failed else "collect_stage_evidence",
+                                 "detail": batch["detail"]}
+        if failed and not invalid and first is None:
+            first = boundary
+    result["grpo_run_evidence"] = {"first_abnormal": first, "publication_release": release,
+                                   "first_batch_actual_loss": batch, "slurm_parent": bill}
+    return result

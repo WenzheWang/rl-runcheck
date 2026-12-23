@@ -3,6 +3,7 @@
 from collections import Counter
 import re
 
+from .allocation_cost import _TERMINAL
 from .contracts import ContractError, nonempty, number, object_keys
 from .grpo_apply_omission import _count
 
@@ -282,9 +283,46 @@ def _loss_checks(arm):
     return checks, measured, first_requests
 
 
-def _accounting_checks(accounting, jobs):
+def _accounting_rows(accounting):
     fields = {"job_id", "state", "exit_code", "elapsed_seconds", "gpu_count"}
-    rows = _indexed(accounting.get("rows"), fields, "allocation rows", key="job_id")
+    return _indexed(accounting.get("rows"), fields, "allocation rows", key="job_id")
+
+
+def _parent_components(rows, job, expected_cards):
+    expected = {f"{job}+0", f"{job}+1"} if expected_cards == 4 else {job}
+    components = {row_id: row for row_id, row in rows.items() if row_id.split("+", 1)[0] == job}
+    return components, expected
+
+
+def parent_bill(accounting, job):
+    """Recompute the selected two-node A800 parent's settled allocation."""
+    accounting = _object(accounting, {"rows", "card_seconds_by_job", "total_card_seconds"}, "accounting")
+    components, expected = _parent_components(_accounting_rows(accounting), job, 4)
+    report = {"job_id": job, "status": "deferred", "card_seconds": None, "card_hours": None}
+    if components.keys() - expected:
+        raise ContractError("expected the two heterogeneous allocation components for the selected parent")
+    if components.keys() != expected:
+        return {**report, "detail": "Collect both Slurm allocation components for this parent."}
+    total = 0
+    for row in components.values():
+        state = _text(row.get("state"), "Slurm state")
+        code = _text(row.get("exit_code"), "Slurm exit code")
+        elapsed = _count(row.get("elapsed_seconds"), "elapsed_seconds")
+        cards = _count(row.get("gpu_count"), "gpu_count")
+        if state not in _TERMINAL or None in (code, elapsed, cards):
+            return {**report, "detail": "Wait for both Slurm components to settle with elapsed time and GPU counts."}
+        if not re.fullmatch(r"[0-9]+:[0-9]+", code) or (state == "COMPLETED") != (code == "0:0") or cards != 2:
+            raise ContractError("Slurm terminal state, exit code or allocated GPU count is inconsistent")
+        total += elapsed * cards
+    claims = accounting.get("card_seconds_by_job")
+    if claims is not None and (not isinstance(claims, dict) or
+                               (job in claims and _count(claims[job], "claimed card seconds") != total)):
+        raise ContractError("Slurm parent total disagrees with its components")
+    return {**report, "status": "verified", "card_seconds": total, "card_hours": total / 3600}
+
+
+def _accounting_checks(accounting, jobs):
+    rows = _accounting_rows(accounting)
     job_ids = set(jobs) - {None}
     checks = [False] if len(job_ids) != len([job for job in jobs if job is not None]) or any(
         (None not in jobs and row_id.split("+", 1)[0] not in job_ids) or not re.fullmatch(r"[0-9]+(?:\+[0-9]+)?", row_id)
@@ -299,12 +337,12 @@ def _accounting_checks(accounting, jobs):
         checks.append(False)
     measured = {}
     for job, expected_cards, expected_state in zip(jobs, (2, 4, 4, 4), ("COMPLETED", "FAILED", "COMPLETED", "COMPLETED")):
-        components = [row for row_id, row in rows.items() if row_id.split("+", 1)[0] == job]
+        by_component, expected_components = _parent_components(rows, job, expected_cards)
+        components = list(by_component.values())
         if not components:
             checks.append(None)
             continue
-        observed_components = {row["job_id"] for row in components}
-        expected_components = {f"{job}+0", f"{job}+1"} if expected_cards == 4 else {job}
+        observed_components = set(by_component)
         complete = observed_components == expected_components
         checks.append(False if observed_components - expected_components else True if complete else None)
         cards = [_count(row.get("gpu_count"), "gpu_count") for row in components]
@@ -326,8 +364,7 @@ def _accounting_checks(accounting, jobs):
     return checks, measured, total
 
 
-def inspect(receipt):
-    """Return the first confirmed disagreement or evidence gap and checked measurements."""
+def _receipt_header(receipt):
     observation_fields = {"healthy", "recovery", "preflight_job", "failed_attempt_job", "accounting"}
     object_keys(receipt, {"schema", "capture_inputs_manifest_sha256", "topology"}, observation_fields, "worker restart summary")
     _digest(receipt["capture_inputs_manifest_sha256"], "capture_inputs_manifest_sha256")
@@ -339,6 +376,11 @@ def inspect(receipt):
     if (receipt["schema"] != SCHEMA or topology["device"] != "a800" or
             tuple(_count(topology[key], key) for key in fields[1:]) != (4, 2, 2, 2)):
         raise ContractError("expected four A800 GPUs in two single-node TP2 replicas")
+
+
+def inspect(receipt):
+    """Return the first confirmed disagreement or evidence gap and checked measurements."""
+    _receipt_header(receipt)
     arm_fields = {"job_id", "gates", "first_requests", "first_policy_batch", "effective_config_sha256",
                   "first_batch_replies", "first_batch_loss_rows"}
     healthy = _object(receipt.get("healthy"), arm_fields, "healthy arm")
