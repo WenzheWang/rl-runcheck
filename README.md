@@ -2,40 +2,40 @@
 
 **Find the first discrepancy in an RL rollout update from saved evidence.** RunCheck compares the parameter the actor intended to publish, the payload sent, the worker's active weight, and the policy that served the first requests. The offline CLI reports what it checked, what is missing, and what to inspect next. Python 3.10 or later is sufficient for offline replay.
 
-[Download v0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
+[Public v0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
 
-## Replay a recorded fault with the released wheel
+## Replay a recorded fault with the RC3 candidate
 
-Download the wheel, source archive, and `SHA256SUMS` from v0.2.0rc2 into an empty directory. On Linux or macOS, run:
+Place the RC3 candidate wheel, source archive, and `SHA256SUMS` in an empty directory. Run these commands on Linux or macOS.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.2.0rc2-py3-none-any.whl
-tar -xzf rl_fault_proxy-0.2.0rc2.tar.gz
-.venv/bin/python -I rl_fault_proxy-0.2.0rc2/examples/bf16-rollout-reload/check.py \
-  rl_fault_proxy-0.2.0rc2/examples/bf16-rollout-reload/public-receipt.json
+.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.2.0rc3-py3-none-any.whl
+tar -xzf rl_fault_proxy-0.2.0rc3.tar.gz
+.venv/bin/rl-runcheck diagnose --format text bf16-reload \
+  rl_fault_proxy-0.2.0rc3/examples/bf16-rollout-reload/public-receipt.json --case fault
 ```
 
-The replay returns exit code 0 and reports `aligned_weight`, `stale_publication`, and `aligned_weight` for the healthy, faulty, and repaired arms. The recorded fault starts at publication. The sender transmitted the previous BF16 parameter, and republishing the intended parameter restored agreement on all five fixed-token scores. [Windows commands](docs/quickstart.md#run-an-installed-wheel) · [Case and interpretation](examples/bf16-rollout-reload/README.md)
+The report identifies the stale payload at publication. The default report mode exits 0 after writing the result. For automation, use `--exit-policy ci` before `bf16-reload`. The [quickstart](docs/quickstart.md#replay-through-the-current-cli) shows the healthy, fault, repaired, and missing-evidence outcomes, and includes [Windows installation commands](docs/quickstart.md#run-an-installed-wheel).
 
 ![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
-## Replay through the development CLI
+## Compare the fault with its controls
 
-On the current development build, diagnose the fault directly from the public receipt:
+After extracting the RC3 source archive, you can also run the fault from the archive directory.
 
 ```sh
 rl-runcheck diagnose --format text bf16-reload examples/bf16-rollout-reload/public-receipt.json --case fault
 ```
 
-The report stops at publication because the sent digest differs from the actor's intent. The [development wheel tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case.
+The report stops at publication because the sent digest differs from the actor's intent. The [RC3 tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case.
 
-The development wheel also replays a [two-replica receiver decision](examples/rollout-receiver/README.md) and traces a [sampled tensor through NCCL publication](examples/nccl-publication/README.md).
+The RC3 candidate also replays a [two-replica receiver decision](examples/rollout-receiver/README.md) and traces a [sampled tensor through NCCL publication](examples/nccl-publication/README.md).
 
 To see how the same approach applies to faults reported upstream, [replay two AutoRLBench faults offline](docs/cases.md#replay-a-fault-from-upstream). One receiver acknowledges both weight buckets and loads only one. In the other case, vLLM registers a PiSSA adapter and the rollout request still uses the base model.
 
-The development build also replays a [two-rank Ascend NPU IPC capture](examples/ascend-tp2-weight-update/README.md). RunCheck distinguishes an old shard sent to TP1, a correct shard omitted by TP1, and an old first-request version with both rank weights correct.
+The candidate also replays a [two-rank Ascend NPU IPC capture](examples/ascend-tp2-weight-update/README.md). RunCheck distinguishes an old shard sent to TP1, a correct shard omitted by TP1, and an old first-request version with both rank weights correct.
 
 On three Ascend 950DT devices, a [controlled HCCL rollout gate](examples/ascend-optimizer-gate/README.md) consumes a real optimizer update. The caller holds rollout if a TP rank still uses the old shard or omits its readback.
 
@@ -45,17 +45,17 @@ A [native MXFP8 case](examples/ascend-mxfp8-scale/README.md) shows how a stale s
 
 ### Standard capture directory
 
-Use the [released RC2 wheel](docs/quickstart.md#run-an-installed-wheel) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
+Use the [RC3 candidate wheel](docs/quickstart.md#run-an-installed-wheel) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
 
 ```sh
 rl-runcheck diagnose --format text capture ./run-output --step 1
 ```
 
-Read the selected update, verdict, and next action together. RC2 exits with 0 when it produces a report, including when the report identifies a fault or missing evidence. [Standard directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory)
+Read the selected update, verdict, and next action together. The default report mode exits 0 when it produces a report, including when the report identifies a fault or missing evidence. [Standard directory layout](docs/launcher-update-capture.md#diagnose-a-saved-directory)
 
 ### Native GRPO launcher directory
 
-Use the development wheel on a saved native GRPO `job-JOB_ID` directory. The same command reads the launcher phase and exit record before the first publication receipts arrive, then checks the full TP readbacks when the receipts are available.
+Use the RC3 candidate on a saved native GRPO `job-JOB_ID` directory. The same command reads the launcher phase and exit record before the first publication receipts arrive, then checks the full TP readbacks when the receipts are available.
 
 ```sh
 rl-runcheck diagnose --format text --exit-policy ci capture ./job-42
@@ -65,13 +65,13 @@ A recorded launcher failure returns 10 and identifies the log to inspect. Incomp
 
 ### Raw rollout admission archive
 
-Use the [current development wheel](docs/quickstart.md#replay-through-the-current-cli) for the supported single-server verl and vLLM admission probe archive. Its `run-JOB_ID` directory contains `guard/events/*.jsonl` and `checkpoint.sha256`. Pass the archive's job ID and use step 2 for this probe.
+Use the [RC3 candidate wheel](docs/quickstart.md#replay-through-the-current-cli) for the supported single-server verl and vLLM admission probe archive. Its `run-JOB_ID` directory contains `guard/events/*.jsonl` and `checkpoint.sha256`. Pass the archive's job ID and use step 2 for this probe.
 
 ```sh
 rl-runcheck diagnose --format text --exit-policy ci capture ./run-42 --job-id 42 --step 2
 ```
 
-The report identifies the observed boundary and what to inspect or collect next. For CI, the development wheel returns 10 for a confirmed fault and 20 when required evidence is missing. [Admission archive layout](docs/launcher-update-capture.md#diagnose-a-saved-rollout-admission-probe) · [CI exit codes](docs/quickstart.md#use-the-verdict-in-ci)
+The report identifies the observed boundary and what to inspect or collect next. For CI, the RC3 candidate returns 10 for a confirmed fault and 20 when required evidence is missing. [Admission archive layout](docs/launcher-update-capture.md#diagnose-a-saved-rollout-admission-probe) · [CI exit codes](docs/quickstart.md#use-the-verdict-in-ci)
 
 ## Pick the next check
 

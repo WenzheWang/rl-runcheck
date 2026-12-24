@@ -40,7 +40,7 @@ The report sets `accounting` to `"deferred"` independently of the exit code. The
 
 ### Diagnose a saved directory
 
-Use the `0.2.0rc2` CLI on a capture root containing `update-00000000/`-style directories, or on an attempt directory with one direct `update-capture/` child. RunCheck reads job identity from `plan.json`. It asks for a step when several are present and rejects mixed job identities. It leaves the directory untouched.
+The RC2 and RC3 CLI accepts a capture root containing `update-00000000/`-style directories or an attempt directory with one direct `update-capture/` child. RunCheck reads job identity from `plan.json`. It asks for a step when several are present and rejects mixed job identities. It leaves the directory untouched.
 
 ```sh
 rl-runcheck diagnose --format text capture ./run-output
@@ -49,7 +49,7 @@ rl-runcheck diagnose --format text capture ./run-output --step 20
 
 Use `--job-id` to require a particular whole-job ID. If no plan has arrived, supply both the job ID and step to request a pending result. For a partial update, the report lists missing files. With JSON output, `capture_missing` lists those files and `observed_update.step` identifies the selected update. Exit status 0 means a report was produced, including when it reports a fault or missing evidence. Exit status 2 means the directory or selection could not be resolved.
 
-The current development build also accepts `diagnose --exit-policy ci capture …`. [CI exit codes](quickstart.md#use-the-verdict-in-ci)
+The RC3 candidate also accepts `diagnose --exit-policy ci capture …`. [CI exit codes](quickstart.md#use-the-verdict-in-ci)
 
 Directory discovery checks every available plan for job identity. A single-step diagnosis reads
 the selected update's tensor receipts and trajectories. When the loaded worker bytes disagree
@@ -60,7 +60,7 @@ bytes used to compute the verdict. Use `inspect-launcher-capture` to review all 
 ### Diagnose native GRPO restart publication
 
 Point `capture` at the saved trainer job directory or its `update-capture` child.
-The development wheel reads native release files and phase markers directly. Before
+The RC3 candidate reads native release files and phase markers directly. Before
 the first publication markers or numbered updates arrive, it can also inspect a
 launcher directory named `job-JOB_ID` with a `driver-phase` file and an optional
 `exit.tsv` containing that job ID.
