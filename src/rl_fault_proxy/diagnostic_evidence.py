@@ -1183,6 +1183,8 @@ def render_text(result: dict) -> str:
         exit_record = run.get("launcher_exit")
         if exit_record:
             lines.append(f"Launcher exit: {exit_record['code']} at {exit_record['phase'] or 'unknown phase'}")
+        for component in run.get("scheduler_termination", ()):
+            lines.append(f"Slurm termination: {component['job_id']} {component['state']} ({component['exit_code']}).")
         first = run["first_abnormal"]
         if first:
             lines.append(f"First observed abnormal boundary: {first['stage']}")
@@ -1204,6 +1206,8 @@ def render_text(result: dict) -> str:
                              f"Missing: {batch['missing_loss_ranks']}.")
             if "observed_matching_trajectories" in batch:
                 lines.append(f"Observed loss rows match {batch['observed_matching_trajectories']} distinct trajectories.")
+            for issue in batch.get("native_event_issues", ()):
+                lines.append(f"Native event {issue['file']}:{issue['line']}: {issue['kind']}")
         bill = run["slurm_parent"]
         if bill["status"] == "verified":
             lines.append(f"Slurm parent {bill['job_id']}: {bill['card_seconds']:,} card-seconds "

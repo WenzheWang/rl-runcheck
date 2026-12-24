@@ -128,6 +128,14 @@ receipt. The dependent job can also settle the bill for a startup failure. An em
 or incomplete Slurm export leaves the bill deferred. Repeat settlement when both
 terminal component rows are available. `capture` reads the saved snapshot offline.
 
+After a hard exit, the allocation dependency can collect the unsealed snapshot
+even when the launcher could not write `exit.tsv`. An unterminated JSONL tail
+records missing evidence. A malformed newline-terminated record identifies a
+failed capture check by filename and line. Collection retains
+the other validated events, the sampled release readbacks and the observed rank
+loss rows. The report keeps those observations when the terminal Slurm records
+arrive and identify a failed component of the same parent allocation.
+
 For older directories pass the matching
 [A800 worker restart receipt](../examples/publication-roster/README.md#two-node-grpo-rollout-worker-restart).
 

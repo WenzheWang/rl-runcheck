@@ -226,7 +226,7 @@ def _trajectory_key(row):
     return (_digest(row.get("trajectory"), "trajectory fingerprint"), _count(row.get("tokens"), "tokens"))
 
 
-def _loss_checks(arm, *, partial_loss=False):
+def _loss_checks(arm, *, partial_loss=False, incomplete_stream=False):
     fields = {"replica", "policy", "first_tokens", "loss_matches", "request", "trajectory"}
     requests = _indexed(arm.get("first_requests"), fields, "first requests")
     batch = _object(arm.get("first_policy_batch"), BATCH_FIELDS, "first policy batch")
@@ -245,14 +245,14 @@ def _loss_checks(arm, *, partial_loss=False):
         checks.extend(_same(policy, 0) for policy in policies)
         checks.extend(None if rank is None else rank in range(4) for rank in ranks)
         checks.extend(None if tokens is None else tokens > 0 for _, tokens in keys + loss_keys)
-        checks.append(len(replies) == 32)
+        checks.append(None if incomplete_stream and len(replies) < 32 else len(replies) == 32)
         for observed in (request_ids, [fingerprint for fingerprint, _ in keys]):
             known = [value for value in observed if value is not None]
             checks.append(False if len(known) != len(set(known)) else None if None in observed else True)
         if partial_loss:
             known_losses = [key for key in loss_keys if None not in key]
             checks.append(len(known_losses) == len(set(known_losses)))
-            if all(None not in key for key in keys):
+            if (not incomplete_stream or len(replies) == 32) and all(None not in key for key in keys):
                 checks.append(set(known_losses).issubset(keys))
         complete = all(None not in key for key in keys + loss_keys)
         if complete and None not in request_ids:
@@ -268,7 +268,7 @@ def _loss_checks(arm, *, partial_loss=False):
     for key in sorted(BATCH_FIELDS):
         claimed = _count(batch.get(key), key)
         observed = measured.get(key) if measured is not None else None
-        if partial_loss and key == "matched_exactly_once":
+        if incomplete_stream or (partial_loss and key == "matched_exactly_once"):
             checks.append(_same(claimed, observed))
         else:
             checks.extend((_same(claimed, 32), _same(observed, 32)))
@@ -394,7 +394,8 @@ def _receipt_header(receipt):
 
 
 def job_receipt_header(receipt, job):
-    object_keys(receipt, {"schema", "job_id", "arm", "accounting"}, {"first_actor_step", "first_loss_unsealed"},
+    object_keys(receipt, {"schema", "job_id", "arm", "accounting"},
+                {"first_actor_step", "first_loss_unsealed", "native_event_issues"},
                 "GRPO job receipt")
     if receipt["schema"] != JOB_SCHEMA or receipt["job_id"] != job:
         raise ContractError("GRPO job receipt does not belong to the selected Slurm parent")
@@ -404,6 +405,18 @@ def job_receipt_header(receipt, job):
         raise ContractError("step-bound GRPO job receipt requires a first actor step and an observed arm")
     if "first_loss_unsealed" in receipt and (receipt["first_loss_unsealed"] is not True or "first_actor_step" not in receipt):
         raise ContractError("an unsealed loss snapshot requires explicit first actor step evidence")
+    if "native_event_issues" in receipt:
+        issues = receipt["native_event_issues"]
+        if receipt.get("first_loss_unsealed") is not True or not isinstance(issues, list) or not issues:
+            raise ContractError("native event issues require an unsealed loss snapshot")
+        for issue in issues:
+            fields = {"file", "line", "kind"}
+            object_keys(issue, fields, set(), "native event issue")
+            name = _text(issue["file"], "native event filename")
+            if (not name or re.fullmatch(r"coordinator-native-[A-Za-z0-9_.-]+\.jsonl", name) is None
+                    or not _count(issue["line"], "native event line")
+                    or issue["kind"] not in ("truncated_tail", "invalid_line")):
+                raise ContractError("invalid native event issue")
     if arm is not None:
         object_keys(arm, {"job_id", "gates", "first_requests", "first_policy_batch",
                           "first_batch_replies", "first_batch_loss_rows"}, set(), "GRPO job arm")
