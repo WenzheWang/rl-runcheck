@@ -1,15 +1,19 @@
 # Quickstart
 
-Use the RunCheck v0.2.0rc3 candidate bundle and its matching checksum file. This tutorial installs the wheel, replays a recorded BF16 fault and repair, and shows how to inspect your own saved rollout update. Use Python 3.10 or later. [Release history](releases.md) lists which CLI each preview provides.
+Use the [public RunCheck v0.2.0rc3 preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc3) and its matching checksum file. This tutorial installs the wheel, replays a recorded BF16 fault and repair, and shows how to inspect your own saved rollout update. Use Python 3.10 or later. [Release history](releases.md) lists which CLI each preview provides.
 
 ## Run an installed wheel
 
-Place the RC3 wheel, source archive, and `SHA256SUMS` from the same bundle in an empty directory.
+Download the RC3 wheel, source archive, and `SHA256SUMS` from the release page into an empty directory.
 
 ### Linux or macOS
 
 ```sh
-shasum -a 256 -c SHA256SUMS
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum -c SHA256SUMS
+else
+  shasum -a 256 -c SHA256SUMS
+fi
 python3 -m venv .venv
 .venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.2.0rc3-py3-none-any.whl
 .venv/bin/rl-runcheck diagnose capture --help
@@ -23,7 +27,7 @@ Get-Content SHA256SUMS | ForEach-Object {
     $actual = (Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash
     if ($actual -ine $expected) { throw "SHA-256 mismatch for $name" }
 }
-py -3.12 -m venv .venv
+py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\rl_fault_proxy-0.2.0rc3-py3-none-any.whl
 .\.venv\Scripts\rl-runcheck.exe diagnose capture --help
 ```
@@ -58,9 +62,32 @@ rl-runcheck diagnose --exit-policy ci bf16-reload examples/bf16-rollout-reload/p
 
 Healthy and repaired return `worker_observed` with matching actor, payload, and worker digests. The report identifies the source as `archived_receipt` and the score check covers presence and finiteness for each fixed token. The fault returns `blocked` at `publication` with exit code 10. To test a missing observation, copy the receipt, remove `sent_sha256` from the record labeled `fault`, and repeat the fault command with the copy. The synthetic variant returns `awaiting_evidence` at `publication` with exit code 20 and names the digest to collect. The original three-arm replay compares the fault and repair scores against the healthy control.
 
+## Replay the AutoRLBench CUDA IPC bucket fault
+
+Use the installed RC3 wheel and its matching source archive. From the download directory, extract the archive if needed:
+
+```sh
+tar -xzf rl_fault_proxy-0.2.0rc3.tar.gz
+```
+
+On Linux or macOS:
+
+```sh
+.venv/bin/python -I rl_fault_proxy-0.2.0rc3/examples/autorlbench-bucket-sync/check.py \
+  rl_fault_proxy-0.2.0rc3/examples/autorlbench-bucket-sync/receipt.json
+```
+
+On Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -I .\rl_fault_proxy-0.2.0rc3\examples\autorlbench-bucket-sync\check.py .\rl_fault_proxy-0.2.0rc3\examples\autorlbench-bucket-sync\receipt.json
+```
+
+All three runs acknowledged two buckets. The healthy and repaired workers applied both; the faulty worker applied only the second, leaving `first.weight` unchanged. Expect `first_boundary: "worker"` only in the fault arm. The checker exits 0 when the three-arm comparison is verified, including the expected fault. This command replays recorded CUDA IPC evidence on CPU. [Case and GPU reproduction](../examples/autorlbench-bucket-sync/README.md)
+
 ## Use the verdict in CI
 
-Pass `--exit-policy ci` before the input type. The command still prints its full report when it exits with 10 or 20. This policy applies to all `diagnose` input types in the RC3 candidate.
+Pass `--exit-policy ci` before the input type. The command still prints its full report when it exits with 10 or 20. This policy applies to all `diagnose` input types in RC3.
 
 | Exit | Meaning |
 | --- | --- |

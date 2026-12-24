@@ -4,7 +4,7 @@ Start with the [BF16 publication replay](quickstart.md#replay-the-bf16-fault-and
 
 ## Replay a fault from upstream
 
-Both cases reproduce a defect from a pinned AutoRLBench task on one A800. Use the [development wheel and matching source](quickstart.md#replay-through-the-current-cli) to replay the recorded evidence offline. Each walk-through lists the expected diagnosis and how to reproduce the corresponding device observation.
+Both cases reproduce a defect from a pinned AutoRLBench task on one A800. Use the [public RC3 wheel and matching source](quickstart.md#run-an-installed-wheel) to replay the recorded evidence offline. Each walk-through lists the expected diagnosis and how to reproduce the corresponding device observation.
 
 | Walk-through and upstream task | What the recorded evidence establishes | Device cost to reproduce the controls |
 | --- | --- | ---: |
