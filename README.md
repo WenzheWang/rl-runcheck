@@ -2,14 +2,18 @@
 
 **Find the first discrepancy in an RL rollout update from saved evidence.** RunCheck compares the parameter the actor intended to publish, the payload sent, the worker's active weight, and the policy that served the first requests. The offline CLI reports what it checked, what is missing, and what to inspect next. Python 3.10 or later is sufficient for offline replay.
 
-[Public v0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
+[Public v0.2.0rc3 preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc3) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
 
-## Replay a recorded fault with the RC3 candidate
+## Replay a recorded fault with the RC3 preview
 
-Place the RC3 candidate wheel, source archive, and `SHA256SUMS` in an empty directory. Run these commands on Linux or macOS.
+Download the [RC3 wheel, source archive, and checksum list](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc3) into an empty directory. Run these commands on Linux or macOS.
 
 ```sh
-shasum -a 256 -c SHA256SUMS
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum -c SHA256SUMS
+else
+  shasum -a 256 -c SHA256SUMS
+fi
 python3 -m venv .venv
 .venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.2.0rc3-py3-none-any.whl
 tar -xzf rl_fault_proxy-0.2.0rc3.tar.gz
@@ -21,21 +25,13 @@ The report identifies the stale payload at publication. The default report mode 
 
 ![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
-## Compare the fault with its controls
+## Replay other recorded faults
 
-After extracting the RC3 source archive, you can also run the fault from the archive directory.
+RC3 also replays a [two-replica receiver decision](examples/rollout-receiver/README.md) and traces a [sampled tensor through NCCL publication](examples/nccl-publication/README.md).
 
-```sh
-rl-runcheck diagnose --format text bf16-reload examples/bf16-rollout-reload/public-receipt.json --case fault
-```
+To see how the same approach applies to faults reported upstream, [start with the AutoRLBench CUDA IPC bucket case](docs/quickstart.md#replay-the-autorlbench-cuda-ipc-bucket-fault). One receiver acknowledges both weight buckets and loads only one. In the other case, vLLM registers a PiSSA adapter and the rollout request still uses the base model.
 
-The report stops at publication because the sent digest differs from the actor's intent. The [RC3 tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case.
-
-The RC3 candidate also replays a [two-replica receiver decision](examples/rollout-receiver/README.md) and traces a [sampled tensor through NCCL publication](examples/nccl-publication/README.md).
-
-To see how the same approach applies to faults reported upstream, [replay two AutoRLBench faults offline](docs/cases.md#replay-a-fault-from-upstream). One receiver acknowledges both weight buckets and loads only one. In the other case, vLLM registers a PiSSA adapter and the rollout request still uses the base model.
-
-The candidate also replays a [two-rank Ascend NPU IPC capture](examples/ascend-tp2-weight-update/README.md). RunCheck distinguishes an old shard sent to TP1, a correct shard omitted by TP1, and an old first-request version with both rank weights correct.
+RC3 also replays a [two-rank Ascend NPU IPC capture](examples/ascend-tp2-weight-update/README.md). RunCheck distinguishes an old shard sent to TP1, a correct shard omitted by TP1, and an old first-request version with both rank weights correct.
 
 On three Ascend 950DT devices, a [controlled HCCL rollout gate](examples/ascend-optimizer-gate/README.md) consumes a real optimizer update. The caller holds rollout if a TP rank still uses the old shard or omits its readback.
 
@@ -45,7 +41,7 @@ A [native MXFP8 case](examples/ascend-mxfp8-scale/README.md) shows how a stale s
 
 ### Standard capture directory
 
-Use the [RC3 candidate wheel](docs/quickstart.md#run-an-installed-wheel) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
+Use the [RC3 wheel](docs/quickstart.md#run-an-installed-wheel) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
 
 ```sh
 rl-runcheck diagnose --format text capture ./run-output --step 1
@@ -55,7 +51,7 @@ Read the selected update, verdict, and next action together. The default report 
 
 ### Native GRPO launcher directory
 
-Use the RC3 candidate on a saved native GRPO `job-JOB_ID` directory. The same command reads the launcher phase and exit record before the first publication receipts arrive, then checks the full TP readbacks when the receipts are available.
+Use RC3 on a saved native GRPO `job-JOB_ID` directory. The same command reads the launcher phase and exit record before the first publication receipts arrive, then checks the full TP readbacks when the receipts are available.
 
 ```sh
 rl-runcheck diagnose --format text --exit-policy ci capture ./job-42
@@ -65,13 +61,13 @@ A recorded launcher failure returns 10 and identifies the log to inspect. Incomp
 
 ### Raw rollout admission archive
 
-Use the [RC3 candidate wheel](docs/quickstart.md#replay-through-the-current-cli) for the supported single-server verl and vLLM admission probe archive. Its `run-JOB_ID` directory contains `guard/events/*.jsonl` and `checkpoint.sha256`. Pass the archive's job ID and use step 2 for this probe.
+Use the [RC3 wheel](docs/quickstart.md#replay-through-the-current-cli) for the supported single-server verl and vLLM admission probe archive. Its `run-JOB_ID` directory contains `guard/events/*.jsonl` and `checkpoint.sha256`. Pass the archive's job ID and use step 2 for this probe.
 
 ```sh
 rl-runcheck diagnose --format text --exit-policy ci capture ./run-42 --job-id 42 --step 2
 ```
 
-The report identifies the observed boundary and what to inspect or collect next. For CI, the RC3 candidate returns 10 for a confirmed fault and 20 when required evidence is missing. [Admission archive layout](docs/launcher-update-capture.md#diagnose-a-saved-rollout-admission-probe) · [CI exit codes](docs/quickstart.md#use-the-verdict-in-ci)
+The report identifies the observed boundary and what to inspect or collect next. For CI, RC3 returns 10 for a confirmed fault and 20 when required evidence is missing. [Admission archive layout](docs/launcher-update-capture.md#diagnose-a-saved-rollout-admission-probe) · [CI exit codes](docs/quickstart.md#use-the-verdict-in-ci)
 
 ## Pick the next check
 
