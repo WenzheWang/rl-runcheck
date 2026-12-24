@@ -2,7 +2,10 @@
 
 Use the [preview release history](docs/releases.md) to find the matching commit, CLI, and artifacts for each published version.
 
-## Unreleased
+## 0.2.0rc3 (candidate)
+
+- Diagnose an archived native GRPO job directory through publication, the first actual actor loss and Slurm parent accounting. Preserve observed per-rank loss when the first batch did not seal.
+- Use the versioned offline installation and BF16 replay in the README. The source test command works when its subprocesses change directories. Optional Hugging Face trials give an environment hint when PyTorch or Transformers is missing.
 
 - Replay the first GRPO or PPO update after restoring an A800 checkpoint. The diagnostic checks sample consumption, worker loss inputs and token denominators, and sampled optimizer state.
 - Replay two consecutive native Kimi K3 TP2 IPC updates against independent cold loads, with KDA readback on both Ascend ranks and policy-version spans and logprobs from the first requests.
