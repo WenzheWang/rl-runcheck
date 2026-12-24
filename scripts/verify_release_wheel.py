@@ -974,6 +974,13 @@ def main() -> None:
                 target.write_text(json.dumps(archive), encoding="utf-8")
                 cases.append((f"ascend_tp2_scale_{label}", ["publication-roster", target],
                               label, True, code, status, stage))
+            for label, code, status, stage in (
+                ("healthy", 0, "worker_observed", None),
+                ("fault", 10, "blocked", "first_request"),
+                ("missing", 20, "awaiting_evidence", "encoder_cache_reset"),
+            ):
+                path = ROOT / "examples/vllm-mm-reload" / label
+                cases.append((f"mm_reload_{label}", ["capture", path], label, True, code, status, stage))
             for name, arguments, case, ci_policy, expected_exit, expected_status, expected_boundary in cases:
                 command: list[Path | str] = [runcheck, "diagnose"]
                 if ci_policy:

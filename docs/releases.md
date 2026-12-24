@@ -11,6 +11,54 @@
 
 The distribution name in these wheels is `rl-fault-proxy`, and the Python import is `rl_fault_proxy`. RC2 adds the `rl-runcheck` console command. Use the wheel filename for the specific release when installing offline.
 
+## Verify a candidate before publishing
+
+The CPU workflow keeps all six checks. The proposed merge ruleset requires five jobs after the
+maintainer switches branch protection separately.
+
+- `verify-source-py310`
+- `build-and-verify-py312`
+- `verify-release-wheel (ubuntu-24.04, 3.10, linux-py3.10)`
+- `verify-release-wheel (ubuntu-24.04, 3.12, linux-py3.12)`
+- `verify-release-wheel (windows-2025, 3.12, windows)`
+
+The hosted `verify-release-wheel (macos-26, 3.12, macos)` job continues to run. Before creating
+release tags or uploading release assets, require the five successful checks and a passing
+macOS 26 ARM64 offline receipt for the same commit and wheel. Investigate a hosted test failure
+before releasing. A cancellation before runner assignment can use the local replay below.
+The five-check merge policy takes effect only after the branch ruleset is changed.
+
+Select the full release commit and its push run on `main`. Verify the run's repository, event,
+branch, commit and five job results. Download `canonical-release-wheel` from that run and use the
+wheel bytes and `wheel-build.json` shipped together. If the hosted macOS job passed, download that
+run's `release-wheel-evidence-macos` into your evidence directory. An earlier PR run can qualify a
+workflow change, but its test merge commit cannot qualify a subsequent main release.
+
+To produce the same evidence locally, use CPython 3.12 on a native macOS 26 ARM64 Mac. Use an
+unchanged checkout of the build commit and keep the download and output outside the checkout.
+Set `RUN_ID`, `COMMIT`, `BUNDLE` and `EVIDENCE` to the selected run, full commit and absolute
+paths, then run these commands from that checkout.
+
+```sh
+gh run download "$RUN_ID" -R WenzheWang/rl-runcheck -n canonical-release-wheel -D "$BUNDLE"
+python3.12 scripts/macos_release_gate.py record --bundle "$BUNDLE" --out "$EVIDENCE"
+```
+
+With either hosted or local evidence, run the release gate before publishing. It verifies
+the canonical wheel's hash again and checks the build commit, required replay input hashes, receipt,
+validation summary, platform, offline install and required outcomes. Run this check from the
+same source checkout. A failed gate stops release preparation.
+
+```sh
+python3 scripts/macos_release_gate.py check --commit "$COMMIT" --bundle "$BUNDLE" --evidence "$EVIDENCE"
+```
+
+Retain `wheel-build.json`, `macos-release-receipt.json` and `validation-summary.json` with the
+release record, along with the CI run and validator identity. Attach only the verified wheel
+and matching source archive when publication is authorized. The gate checks consistency of
+the supplied files. Use artifacts from the selected GitHub run and locally generated evidence
+from a trusted operator. A local pass does not update GitHub's hosted status.
+
 ## Reproduce an older result
 
 1. Open the release link for the recorded version and download its wheel, source archive, and checksum list.
