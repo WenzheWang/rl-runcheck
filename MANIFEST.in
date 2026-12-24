@@ -32,6 +32,7 @@ include examples/long-context-tail/README.md examples/long-context-tail/check.py
 include examples/long-context-tail/capture_cptp.py
 include examples/bf16-rollout-reload/README.md examples/bf16-rollout-reload/capture.py
 include examples/bf16-rollout-reload/check.py examples/bf16-rollout-reload/public-receipt.json
+recursive-include examples/vllm-mm-reload *.json *.md
 include examples/autorlbench-bucket-sync/README.md examples/autorlbench-bucket-sync/capture.py
 include examples/autorlbench-bucket-sync/check.py examples/autorlbench-bucket-sync/receipt.json
 include examples/vllm-request-adapter/README.md examples/vllm-request-adapter/*.json examples/vllm-request-adapter/capture_pissa.py

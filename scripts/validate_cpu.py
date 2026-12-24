@@ -21,6 +21,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BF16_CASE = ROOT / "examples/bf16-rollout-reload"
+MM_RELOAD_CASE = ROOT / "examples/vllm-mm-reload"
 ASCEND_TP2_CASE = ROOT / "examples/ascend-tp2-weight-update"
 KIMI_KDA_CASE = ROOT / "examples/kimi-k3-kda"
 DIFFUSION_CASE = ROOT / "examples/diffusion-lora-reload"
@@ -53,6 +54,7 @@ def source_identity():
                     ROOT / "examples/checkpoint-publication/receipt.json", ROOT / "examples/checkpoint-publication/pack.py",
                     BF16_CASE / "README.md", BF16_CASE / "capture.py",
                     BF16_CASE / "check.py", BF16_CASE / "public-receipt.json",
+                    MM_RELOAD_CASE / "README.md", *MM_RELOAD_CASE.glob("*/vllm-mm-reload.json"),
                     ASCEND_TP2_CASE / "README.md", *ASCEND_TP2_CASE.glob("*.json"),
                     *(KIMI_KDA_CASE / name for name in ("provenance.json", "repaired.json", "stale.json")),
                     *(KIMI_KDA_CASE / name for name in ("capture_tp2_ipc.py", "runcheck_kimi_worker.py",
@@ -359,6 +361,16 @@ def main():
                  "GrpoWorkerRestartTests.test_unsealed_native_stream_after_hard_exit",
                  "GrpoWorkerRestartTests.test_hard_exit_archive", "-v"],
                 child_env=installed_env, workdir=workdir)
+            with tarfile.open(archive) as contents:
+                for case, expected in (("healthy", 0), ("fault", 10), ("missing", 20)):
+                    relative = f"examples/vllm-mm-reload/{case}/vllm-mm-reload.json"
+                    member = next(item for item in contents.getmembers() if item.name.partition("/")[2] == relative)
+                    receipt = replay_root / relative
+                    receipt.parent.mkdir(parents=True, exist_ok=True)
+                    receipt.write_bytes(contents.extractfile(member).read())
+                    run(f"sdist-mm-reload-{case}-installed-wheel",
+                        [target / "bin/rl-runcheck", "diagnose", "--exit-policy", "ci", "capture", receipt.parent],
+                        expected=expected, child_env=installed_env, workdir=workdir)
             failed_parent = workdir / "failed-parent.psv"
             failed_parent.write_text("JobIDRaw|State|ElapsedRaw|AllocTRES\n42|FAILED|17|gres/gpu=1\n",
                                      encoding="utf-8")

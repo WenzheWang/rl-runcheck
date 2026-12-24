@@ -19,7 +19,7 @@ from . import ascend_replica_scale
 from . import (
     grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate, grpo_restart_capture, grpo_worker_restart,
 )
-from . import coordinator_recovery, publication_roster, rollout_admission_capture
+from . import coordinator_recovery, publication_roster, rollout_admission_capture, vllm_mm_reload
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -244,9 +244,46 @@ def _admission_capture_evidence(path: Path, job_id: str | None, step: int | None
     return result
 
 
+def _mm_reload_evidence(path: Path, job_id: str | None) -> dict:
+    report = vllm_mm_reload.inspect(path, job_id)
+    stage = report["failed_stage"]
+    missing = report["missing"]
+    summary = report["summary"]
+    if stage is not None:
+        status, action, kind = "blocked", "inspect_failed_check", "failed_check"
+        if summary["first_request_error"] == "encoder_cache_miss":
+            detail = ("Inspect scheduler and worker encoder-cache invalidation across reload. "
+                      "Repeat the same image request with an explicit encoder-cache reset and compare the result.")
+        elif stage == "first_request":
+            detail = "Read the earliest native error for the first request after reload."
+        else:
+            detail = f"Inspect the native exception at {stage} before retrying the request."
+    elif missing:
+        status, action, kind = "awaiting_evidence", "collect_stage_evidence", "missing_evidence"
+        stage = missing[0]
+        detail = "Collect the missing phase observations from the same reload and repeated request."
+    else:
+        status, action, kind = "worker_observed", "none", None
+        detail = "The repeated request returned after reload. The report describes the recorded API calls and response."
+    result = _result("vllm_mm_reload", report["source_sha256"], status, action, detail,
+                     run_id=report["run_id"], last_verified_stage=report["last_verified_stage"],
+                     boundary={"stage": stage, "kind": kind} if kind else None)
+    result["vllm_mm_reload"] = summary
+    if missing:
+        result["capture_missing"] = missing
+    return result
+
+
 def capture_evidence(path: Path, job_id: str | None = None, step: int | None = None,
                      *, restart_receipt: Path | None = None) -> dict:
     """Discover one captured update using a single saved directory layout."""
+    if (path / vllm_mm_reload.FILENAME).exists():
+        if step is not None or restart_receipt is not None:
+            raise ContractError("multimodal reload capture is a single attempt without a GRPO step or restart receipt")
+        if (has_launcher_layout(path) or grpo_restart_capture.layout_present(path)
+                or rollout_admission_capture.layout_present(path)):
+            raise ContractError("multiple capture layouts in the same directory")
+        return _mm_reload_evidence(path, job_id)
     if grpo_restart_capture.layout_present(path):
         result = grpo_restart_capture.inspect(path, job_id, step)
         joined = grpo_restart_capture.join_run_evidence(
@@ -1063,7 +1100,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     launcher.add_argument("capture_dir", type=Path)
     launcher.add_argument("--job-id", required=True)
     launcher.add_argument("--step", type=int, required=True)
-    capture = commands.add_parser("capture", help="discover one launcher update or rollout admission capture")
+    capture = commands.add_parser("capture", help="inspect a saved launcher, rollout admission or multimodal reload")
     capture.add_argument("path", type=Path)
     capture.add_argument("--job-id")
     capture.add_argument("--step", type=int)
@@ -1146,6 +1183,20 @@ def diagnose(args: argparse.Namespace) -> dict:
 def render_text(result: dict) -> str:
     lines = [f"Status: {result['check_status']}",
              f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
+    if result["adapter"] == "vllm_mm_reload":
+        capture = result["vllm_mm_reload"]
+        lines.insert(0, f"vLLM multimodal checkpoint reload, run {result['run_id']}")
+        for key, label in (
+                ("weight_reload", "Weight reload RPC"), ("prefix_cache_reset", "Prefix-cache reset"),
+                ("encoder_cache_reset", "Explicit encoder-cache reset"), ("first_request", "First repeated request")):
+            lines.append(f"{label}: {capture[key] or 'unobserved'}")
+        if capture["first_request_error"]:
+            lines.append(f"First request error: {capture['first_request_error']}")
+        count = capture["first_request_returned_tokens"]
+        if count is not None:
+            lines.append(f"First request returned tokens: {count}")
+        if result.get("capture_missing"):
+            lines.append("Missing evidence: " + ", ".join(result["capture_missing"]))
     if result["adapter"] == "ascend_grpo_tp2_admission":
         admission = result["tp2_admission"]
         lines.insert(0, f"Ascend GRPO TP2 update {admission['update']} ({result['case']})")
