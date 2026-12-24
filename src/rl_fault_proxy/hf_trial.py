@@ -10,6 +10,7 @@ import time
 import uuid
 
 from .checks import assess
+from .contracts import ContractError
 from .event_contracts import PROTOCOL, make_header
 from .event_writer import EventWriter
 from .online_events import import_event_trace
@@ -51,9 +52,16 @@ def _optimizer_inventory(optimizer):
 
 def run_trial(model_path, out, *, device='cuda', keep_layers=None, steps=6, seed=17, fault_step=None):
     """Run a fresh, one-rank functional RL trial on an existing local snapshot."""
-    import torch
-    import transformers
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    try:
+        import torch
+        import transformers
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"torch", "transformers"}:
+            raise
+        raise ContractError(
+            f"run-hf-trial requires {exc.name}. Use an environment with CUDA/BF16 PyTorch and Transformers."
+        ) from exc
 
     source = Path(model_path).expanduser().resolve()
     if not source.is_dir() or not (source / 'config.json').is_file():

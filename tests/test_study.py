@@ -1,11 +1,17 @@
 """Study contract checks that need no model, CUDA device, or trial process."""
+from contextlib import redirect_stderr
 import copy
 import hashlib
+from io import StringIO
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import ModuleType
+from unittest.mock import patch
 
+from rl_fault_proxy.cli import main
 from rl_fault_proxy.contracts import ContractError
 from rl_fault_proxy.backends import MockBackend
 from rl_fault_proxy.checks import assess
@@ -23,6 +29,21 @@ class StudyContractTests(unittest.TestCase):
             'candidate': {'keep_layers': [0, 2]},
             'execution': {'device': 'cuda', 'steps': 6, 'seed': 17, 'fault_step': 4},
             'failure_origin': 'injected'}
+
+    def test_hf_trial_cli_explains_missing_top_level_dependencies(self):
+        for missing, modules in (
+            ("torch", {"torch": None}),
+            ("transformers", {"torch": ModuleType("torch"), "transformers": None}),
+        ):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as directory:
+                out = Path(directory) / "trial"
+                stderr = StringIO()
+                with patch.dict(sys.modules, modules), redirect_stderr(stderr):
+                    code = main(["run-hf-trial", "/nonexistent/model", "--out", str(out)])
+                self.assertEqual(code, 2)
+                self.assertIn(f"run-hf-trial requires {missing}", stderr.getvalue())
+                self.assertIn("CUDA/BF16 PyTorch and Transformers", stderr.getvalue())
+                self.assertFalse(out.exists())
 
     def test_exact_contract_and_boolean_rejection(self):
         self.assertIs(validate_study(self.spec), self.spec)

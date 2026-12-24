@@ -4,13 +4,24 @@
 
 [Download v0.2.0rc2](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc2) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
 
+## Replay a recorded fault with the released wheel
+
+Download the wheel, source archive, and `SHA256SUMS` from v0.2.0rc2 into an empty directory. On Linux or macOS, run:
+
+```sh
+shasum -a 256 -c SHA256SUMS
+python3 -m venv .venv
+.venv/bin/python -m pip install --no-index --no-deps ./rl_fault_proxy-0.2.0rc2-py3-none-any.whl
+tar -xzf rl_fault_proxy-0.2.0rc2.tar.gz
+.venv/bin/python -I rl_fault_proxy-0.2.0rc2/examples/bf16-rollout-reload/check.py \
+  rl_fault_proxy-0.2.0rc2/examples/bf16-rollout-reload/public-receipt.json
+```
+
+The replay returns exit code 0 and reports `aligned_weight`, `stale_publication`, and `aligned_weight` for the healthy, faulty, and repaired arms. The recorded fault starts at publication. The sender transmitted the previous BF16 parameter, and republishing the intended parameter restored agreement on all five fixed-token scores. [Windows commands](docs/quickstart.md#run-an-installed-wheel) · [Case and interpretation](examples/bf16-rollout-reload/README.md)
+
 ![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
-Replay a two-replica rollout receiver decision offline with the [receiver admission diagnostic](examples/rollout-receiver/README.md), or trace the sampled tensor through the [NCCL publication diagnostic](examples/nccl-publication/README.md).
-
-## See a fault and its repair
-
-In a controlled Qwen2.5-0.5B-Instruct experiment on one A800, the actor intended to publish a new BF16 parameter and the sender transmitted the previous value. The worker loaded that payload and acknowledged the update. RunCheck located the first mismatch at publication. After republishing the intended parameter, all five fixed-token rollout logprobs matched the healthy control again. [Case, inputs, and CUDA IPC reproduction](examples/bf16-rollout-reload/README.md)
+## Replay through the development CLI
 
 On the current development build, diagnose the fault directly from the public receipt:
 
@@ -18,7 +29,9 @@ On the current development build, diagnose the fault directly from the public re
 rl-runcheck diagnose --format text bf16-reload examples/bf16-rollout-reload/public-receipt.json --case fault
 ```
 
-The report stops at publication because the sent digest differs from the actor's intent. The [offline tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case. [Released RC2 replay](docs/quickstart.md#replay-the-bf16-fault-and-repair)
+The report stops at publication because the sent digest differs from the actor's intent. The [development wheel tutorial](docs/quickstart.md#replay-through-the-current-cli) runs the healthy and repaired controls and a synthetic missing-payload case.
+
+The development wheel also replays a [two-replica receiver decision](examples/rollout-receiver/README.md) and traces a [sampled tensor through NCCL publication](examples/nccl-publication/README.md).
 
 To see how the same approach applies to faults reported upstream, [replay two AutoRLBench faults offline](docs/cases.md#replay-a-fault-from-upstream). One receiver acknowledges both weight buckets and loads only one. In the other case, vLLM registers a PiSSA adapter and the rollout request still uses the base model.
 
