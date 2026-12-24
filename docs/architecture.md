@@ -8,6 +8,8 @@ The launcher collector publishes immutable records. `diagnose capture` selects a
 
 The [live admission benchmark](launcher-update-capture.md#measure-live-admission-overhead) verifies the samples that reached every trainer rank before comparing a gated run with the native update path. It reports whole-step timing alongside the weight-update interval.
 
+For an offline vLLM multimodal reload, `diagnose capture` reads a single-attempt receipt and reports the weight reload RPC, prefix-cache reset, explicit encoder-cache reset and first repeated request separately. The cache-miss case uses the earliest native exception to suggest the next check. [A800 fault, healthy control, and missing-evidence replay](../examples/vllm-mm-reload/README.md)
+
 For saved colocated vLLM admission probes, the same `diagnose capture` command accepts
 the dedicated `run-JOB_ID/guard/events` layout. The admission adapter pairs trainer
 and server pause edges and keeps the old request's cumulative generated tokens and

@@ -1,0 +1,31 @@
+{
+  "schema": "vllm-mm-reload-capture/v1",
+  "run_id": "a800-mm-fault",
+  "provenance": {
+    "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "vllm": "0.33.0",
+    "torch": "2.14.0+cu130",
+    "device": "NVIDIA A800 80GB PCIe",
+    "launcher_sha256": "118e046d58f6ffb67c21092bdf169d74d04cdd37545ce690377373aadd4910af",
+    "checkpoint_manifest_sha256": "d3fd4861c099820db27a1ce66547b8165bad4e90b39d930b617c206acccaf588",
+    "phase_log_sha256": "8b3e4b27e9d1d19f05e810b2082452a5341ac625309c6b7dca0d38ce441c0b57",
+    "runtime_log_sha256": "9cd7c38ed58aa4becffbeba8ac8be53f8bc7e2317d7457a5c5123bc8c1eea135"
+  },
+  "image_sha256": "e5cef38fd6065d51f4e3d7cbc91809003d3030cd63affb5bc3c84a0313819a46",
+  "prompt_sha256": "5aa6b337dddd96952eefe64bd507496b3341bf7b47055f851e40f23afe775464",
+  "before": {
+    "input_sha256": "dd3f30e659beabfd15716465db93fa1d1e13a6a6d9ef154ae19146c0882d98b5",
+    "output_sha256": "03b6bec44d17ca255fe7e19bc51468d051a1e4bcab38e818fd0416cc3f30ba60",
+    "output_tokens": 32,
+    "finish_reason": "length"
+  },
+  "stages": {
+    "weight_reload": "completed",
+    "prefix_cache_reset": "completed",
+    "encoder_cache_reset": "not_called",
+    "first_request": {
+      "state": "failed",
+      "error": "encoder_cache_miss"
+    }
+  }
+}
