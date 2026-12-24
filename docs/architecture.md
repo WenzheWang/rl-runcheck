@@ -6,6 +6,8 @@
 
 The launcher collector publishes immutable records. `diagnose capture` selects a job and update from those records and reuses the same checks as explicit launch inspection. The terminal audit adds Slurm accounting. [Capture and inspection flow](launcher-evidence-flow.svg) · [Directory and status contract](launcher-update-capture.md#diagnose-a-saved-directory)
 
+The [live admission benchmark](launcher-update-capture.md#measure-live-admission-overhead) verifies the samples that reached every trainer rank before comparing a gated run with the native update path. It reports whole-step timing alongside the weight-update interval.
+
 For saved colocated vLLM admission probes, the same `diagnose capture` command accepts
 the dedicated `run-JOB_ID/guard/events` layout. The admission adapter pairs trainer
 and server pause edges and keeps the old request's cumulative generated tokens and

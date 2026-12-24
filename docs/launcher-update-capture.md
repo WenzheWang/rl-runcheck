@@ -23,7 +23,7 @@ Point the CPU inspector at the attempt's update-capture directory and pass the d
 rl-fault-proxy inspect-launcher-capture CAPTURE_DIR --job-id TRAIN_PARENT_ID
 ```
 
-![The GPU capture hooks publish immutable receipts. The CPU inspector reads the available receipts while training runs. The terminal audit joins the saved receipts with the parent Slurm accounting export.](launcher-evidence-flow.svg)
+![The launcher publishes immutable receipts for CPU inspection and terminal audit. The optional gate benchmark checks the actual inputs at each trainer rank before comparing whole-step and weight-update timing.](launcher-evidence-flow.svg)
 
 The `launcher-capture-inspection/v1` JSON report includes `job_id`, status `counts`, and `updates` ordered by numeric `step`. Each update includes its status and reports `first_boundary` and `diagnosis` where available.
 
@@ -218,6 +218,19 @@ Before selective receipt reads, the installed development wheel produced these b
 | 100 | 117.05 ms | 204.92 ms |
 
 Inspection time grew with directory size despite selecting only the final step. CLI startup and output account for much of the observed time on the smallest directory.
+
+### Measure live admission overhead
+
+Run both modes from the same checkpoint on the same devices. Freeze the prompt and response tokens by request slot. Sort the received sample keys by slot before the existing length partitioner, then verify the samples, response mask and valid-token advantages that reach each trainer rank. The ungated control retains native weight loading, the KV wake and the prefix-cache reset. The gated arm additionally pauses admission, reads back the weights on each rank and waits for both rollout replicas.
+
+The four-A800 measurement used Qwen3-0.6B BF16 synchronous GRPO with two TP2 rollout replicas. Four cold starts ran in gate-on, gate-off, gate-off, gate-on order. Each order matched all 10 updates and all 320 prompt–response pairs at their actual trainer ranks. Timing uses steps 2–10 of each order and weights the two crossover blocks equally. Steps within a run are repeated observations. The sampled policy-weight digests match at the first publication of each block and differ at later publications.
+
+| Timer | Gate off | Gate on | Mean increase | On-first / off-first |
+| --- | ---: | ---: | ---: | ---: |
+| Full training step | 19.681 s | 19.894 s | 212.8 ms (1.08%) | 1.57% / 0.59% |
+| Weight update | 2.107 s | 2.227 s | 119.6 ms (5.67%) | 4.80% / 6.56% |
+
+All 18 steady-step pairs increased the weight-update time, by 58–227 ms. Generation timing accounted for much of the difference between the two orders in the full-step measurement. Reconstructing the last replica's release with wake times from the ungated run or from the gated run alone estimated 116–125 ms on the publication critical path, or 0.59%–0.63% of the estimated ungated replay step. The fixed-token sampler runs in both arms. Free sampling can change the step denominator, so use the absolute cost and both run orders when comparing recipes.
 
 ### Export a diagnostic record for one update
 

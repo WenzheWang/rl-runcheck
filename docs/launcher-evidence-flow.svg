@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="810" viewBox="0 0 750 810" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="928" viewBox="0 0 750 928" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">During training, GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. A read-only CPU scan inspects the numbered receipts. A separate terminal audit joins exact Slurm job accounting. Offline diagnostics also read checkpoint and rollout admission archives. Before the first native GRPO publication, the saved driver phase and matching exit record distinguish a recorded launcher failure from missing evidence. Slurm state needs a separate check.</desc>
+  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. Before first publication, the saved driver phase and matching exit record distinguish launcher failure from missing evidence. An optional crossover benchmark verifies actual loss inputs at each rank before comparing full-step and weight-update timing.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
-       receipts-to-audit and terminal-audit follow Audit a terminal receipt. -->
+       receipts-to-audit and terminal-audit follow Audit a terminal receipt.
+       live-admission-overhead follows Measure live admission overhead. -->
   <defs>
     <style>
       text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#182330}
@@ -19,7 +20,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="810" fill="#f8fafc"/>
+  <rect width="750" height="928" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -84,5 +85,11 @@
     <text x="42" y="710" class="command">diagnose capture JOB_DIR</text>
     <text x="42" y="734" class="body">Recorded phase + nonzero launcher exit → inspect the phase log</text>
     <text x="42" y="756" class="body">Receipts incomplete → collect evidence and check Slurm separately</text>
+  </g>
+  <g id="live-admission-overhead">
+    <rect x="24" y="804" width="702" height="102" rx="8" class="receipts"/>
+    <text x="42" y="832" class="heading">Optional live gate benchmark</text>
+    <text x="42" y="856" class="body">Same checkpoint and rollout tokens → verify actual loss inputs at each trainer rank</text>
+    <text x="42" y="880" class="body">Gate on/off, then off/on → compare the full step and weight update separately</text>
   </g>
 </svg>
