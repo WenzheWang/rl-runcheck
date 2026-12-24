@@ -60,13 +60,11 @@ jobs:
       - name: Run Python 3.12 CPU validation and build once
         id: verify
         run: python scripts/validate_cpu.py --package --out artifacts/ci
-      - name: Record canonical wheel SHA-256
+      - name: Bind canonical wheel to its build commit
         if: ${{ success() }}
         run: >-
-          python -c "from pathlib import Path; import hashlib;
-          wheels=list(Path('artifacts/ci/wheels').glob('*.whl'));
-          assert len(wheels)==1, wheels;
-          Path('artifacts/ci/wheels/wheel.sha256').write_text(hashlib.sha256(wheels[0].read_bytes()).hexdigest()+'  '+wheels[0].name+'\n', encoding='utf-8')"
+          python scripts/macos_release_gate.py build-manifest
+          --bundle artifacts/ci/wheels --validation artifacts/ci/validation-summary.json
       - name: Retain validation evidence
         if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
@@ -105,6 +103,7 @@ jobs:
           path: |
             artifacts/ci/wheels/*.whl
             artifacts/ci/wheels/wheel.sha256
+            artifacts/ci/wheels/wheel-build.json
           if-no-files-found: error
           retention-days: 14
 
@@ -140,14 +139,21 @@ jobs:
           name: canonical-release-wheel
           path: artifacts/release-wheel
       - name: Validate the downloaded wheel offline
+        if: matrix.artifact != 'macos'
         id: release
         run: >-
           python scripts/verify_release_wheel.py
           --wheel artifacts/release-wheel
           --sha256 artifacts/release-wheel/wheel.sha256
           --out artifacts/release-check
+      - name: Record macOS release evidence
+        if: matrix.artifact == 'macos'
+        id: macos_release
+        run: >-
+          python scripts/macos_release_gate.py record
+          --bundle artifacts/release-wheel --out artifacts/release-check
       - name: Retain release-wheel validation evidence
-        if: ${{ !cancelled() && (steps.release.outcome == 'success' || steps.release.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.release.outcome == 'success' || steps.release.outcome == 'failure' || steps.macos_release.outcome == 'success' || steps.macos_release.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: release-wheel-evidence-${{ matrix.artifact }}
