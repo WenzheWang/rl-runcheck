@@ -181,20 +181,64 @@ failed attempts and retries. A smaller readback set is a measurement of
 work performed. The paired release and allocation records support separate
 claims about time saved.
 
-#### Account for evaluator startup
+#### Optional evaluator startup check
 
-Run a synthetic evaluator check once in the startup path of the rollout server
-that will issue the diagnostic decision. Give the check a separate probe identity
-and keep the result outside the publication receipt. The armed path verifies that
-the warmup finished in the same process and attempt before the live decision.
-A new process needs its own startup check. A fresh worker readback and the
-normal release checks are still required before admitting generation.
+A launcher can run a synthetic evaluator check once in the rollout server
+process that will issue the diagnostic decision. Give the check a separate
+probe identity and keep the result outside the publication receipt. If startup
+warmup is enabled, verify that it finished in the same process and attempt
+before the live decision. Each attempt still needs current worker readbacks
+and the normal release checks before admitting generation.
 
-Include the warmup in the parent job's allocated GPU time. Compare both
-execution orders with the same checkpoint, trajectories, and held-out questions.
-Report startup work, time from fault evidence to release of both replicas,
-and billed GPU seconds separately. Compare per-question rewards as well as
-the mean, using repeated controls to identify questions that vary across runs.
+Four crossed pairs used one A800 node with four GPUs and two TP2 rollout
+replicas. Each run used Qwen3-0.6B BF16, the same initial checkpoint, 96 fixed
+training trajectories across three updates, and the same 16 held-out questions.
+A retired worker supplied the stale receipt in each arm. The fixed arm reread
+both ranks on the affected replica. The warm arm used startup warmup and reread
+only the affected rank. Deltas are warm minus fixed. Negative times are faster.
+
+| Pair order | Startup warmup (ms) | Fault-to-both-release delta (ms) | Whole-job delta (GPU-s) |
+| --- | ---: | ---: | ---: |
+| Fixed → warm | 211.71 | −85.51 | −40 |
+| Warm → fixed | 273.33 | −4.18 | +24 |
+| Warm → fixed | 214.38 | +37.89 | −12 |
+| Fixed → warm | 212.92 | +4.81 | +24 |
+
+The combined warm and targeted-reread path released earlier in two pairs and
+later in two. Whole-job GPU time also fell in two pairs and rose in two. One
+12 GPU-second saving matched the variation of a repeated fixed-policy control.
+Startup warmup remains optional. The four pairs compare two recovery paths,
+so they establish the behavior of the combined change on this workload.
+Reward changes were confined to two questions that also flipped during the
+fixed-policy repeat.
+
+To isolate startup warmup, keep the evaluator and rank-reread policy fixed.
+Compare cold and warm calls in both execution orders. Record the evaluator
+call separately from the two replica rendezvous. Measure each replica's wait
+at each rendezvous and time to wake. Use the last release as the joint finish
+and avoid adding overlapping wait intervals from the two replicas. Count
+startup, failed attempts, and retries in billed parent GPU time.
+
+#### Hold targeted reread fixed
+
+Two further crossed pairs used the same four-GPU layout, inputs, and receipt
+fault. Both arms ran the same evaluator and reread rank 1 on the affected
+replica. Only the startup check changed. Receipts recorded a first module load
+in the cold arm and a completed prewarm in the same diagnosing process in the
+warm arm.
+
+| Pair order | Startup warmup (ms) | Online Evaluate, cold / warm (ms) | Release delta (ms) | Whole-job delta (GPU-s) |
+| --- | ---: | ---: | ---: | ---: |
+| Cold → warm | 212.83 | 312.80 / 0.71 | −251.92 | +4 |
+| Warm → cold | 274.23 | 284.87 / 0.77 | −285.97 | +12 |
+
+The late-receipt and fresh-readback rendezvous contribute about 102–104 ms on
+the last-releasing replica in these four runs. In the cold arm the other
+replica spent 302–405 ms at the late-receipt rendezvous. In the warm arm the
+largest wait there was 101–117 ms. These waits include peer arrival skew and
+file polling. Some of that wait overlaps diagnosis in the other replica.
+The startup check shortened post-fault release in both pairs. The two billed
+GPU increases keep the check optional for this workload.
 
 ### Diagnose a saved rollout admission probe
 
