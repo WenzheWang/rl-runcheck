@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1154" viewBox="0 0 750 1154" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1265" viewBox="0 0 750 1265" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. The timing comparison includes startup and retries in billed GPU time.</desc>
+  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. In four crossed pairs the combined warm and targeted path released earlier twice and later twice. Whole-job GPU time also decreased twice and increased twice. With targeted reread fixed, prewarming shortened both post-fault release intervals and increased both whole-job GPU bills.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
@@ -22,7 +22,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="1154" fill="#f8fafc"/>
+  <rect width="750" height="1265" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -95,12 +95,12 @@
     <text x="42" y="880" class="body">Gate on/off, then off/on → compare the full step and weight update separately</text>
   </g>
   <g id="targeted-worker-readback">
-    <rect x="24" y="924" width="702" height="208" rx="8" class="receipts"/>
+    <rect x="24" y="924" width="702" height="319" rx="8" class="receipts"/>
     <text x="42" y="951" class="heading">Targeted worker recovery with paired timing</text>
     <rect x="42" y="965" width="666" height="42" rx="6" class="card"/>
-    <text x="55" y="983" class="body">Launcher startup warms the evaluator in the process that will diagnose the fault.</text>
-    <text x="55" y="999" class="body">The synthetic warmup has its own receipt.</text>
-    <path d="M288 1007 V1024" class="flow"/>
+    <text x="55" y="983" class="body">Optional startup warmup in the diagnosing rollout server</text>
+    <text x="55" y="999" class="body">Synthetic probe has its own receipt. Live recovery uses current evidence.</text>
+    <path d="M288 1007 V1024" class="flow" stroke-dasharray="3 3"/>
     <path d="M284 1019 L288 1026 L292 1019 Z" class="arrowhead"/>
     <rect x="42" y="1027" width="144" height="35" rx="6" class="card"/>
     <rect x="216" y="1027" width="144" height="35" rx="6" class="card"/>
@@ -112,7 +112,12 @@
     <text x="636" y="1049" class="step">Verify all and release</text>
     <path d="M186 1045 H213 M360 1045 H387 M534 1045 H561" class="flow"/>
     <path d="M207 1041 L214 1045 L207 1049 Z M381 1041 L388 1045 L381 1049 Z M555 1041 L562 1045 L555 1049 Z" class="arrowhead"/>
-    <text x="42" y="1088" class="body">Compare release time and per-question reward with fixed input and repeated controls.</text>
-    <text x="42" y="1109" class="body">Billed GPU time includes startup work and failed attempts.</text>
+    <text x="42" y="1086" class="body">Both replicas sync after the stale check and after fresh readback.</text>
+    <text x="42" y="1111" class="heading">Four crossed pairs on A800 · 4 GPUs · 2 TP2 replicas</text>
+    <text x="42" y="1136" class="body">Release delta, warm minus fixed (ms): −85.51, −4.18, +37.89, +4.81</text>
+    <text x="42" y="1157" class="body">Whole-job delta (GPU-s): −40, +24, −12, +24</text>
+    <text x="42" y="1178" class="body">Warmup (212–273 ms) was optional. Release and billed time varied by pair.</text>
+    <text x="42" y="1199" class="body">Billed time includes startup, failed attempts, and retries.</text>
+    <text x="42" y="1222" class="body">Fixed reread: warm released 252–286 ms earlier and used 4–12 more GPU-s.</text>
   </g>
 </svg>
