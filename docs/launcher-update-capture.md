@@ -240,6 +240,89 @@ file polling. Some of that wait overlaps diagnosis in the other replica.
 The startup check shortened post-fault release in both pairs. The two billed
 GPU increases keep the check optional for this workload.
 
+#### Compare same-host rendezvous notifications
+
+Two counterbalanced pairs on one four-GPU A800 node kept the two TP2 replicas,
+Qwen3-0.6B BF16 checkpoint, 96 training trajectories over three updates,
+16 held-out questions, evaluator warmup and targeted rank-1 reread fixed.
+The only switch was 100 ms file polling versus Linux file notifications at
+the late-receipt check and the fresh-readback confirmation.
+
+| Pair order | Late check, poll → notify (ms) | Fresh confirmation, poll → notify (ms) | Both replicas released earlier (ms) | Billed GPU-s, poll → notify |
+| --- | ---: | ---: | ---: | ---: |
+| Poll → notify | 102.03 → 18.90 | 102.57 → 6.29 | 168.66 | 1,620 → 1,612 (−8) |
+| Notify → poll | 101.74 → 19.31 | 102.11 → 2.54 | 147.92 | 1,576 → 1,588 (+12) |
+
+The first two time columns are the largest local replica waits at each
+rendezvous. They can overlap, and their maxima can belong to different
+replicas. Measured from the last arrival at fresh confirmation, the wait for
+both replicas to continue fell from 102.09 to 2.11 ms and from 77.46 to
+1.72 ms. Same-host notification shortened release in both pairs. Whole-job
+GPU seconds moved in opposite directions. The first poll job completed the
+training and validation but failed in a post-run reader. Its full allocation
+is included, and the saved receipts were verified on CPU.
+
+All four arms generated and delivered zero new tokens while blocked. The
+first trajectory from each replica entered the actual loss exactly once.
+The event arms each scored 0.125 lower on the 16 questions, with only one
+question flipping in both pairs. That question also flipped in an earlier
+repeat of the same recovery policy. Final sampled weights differed, and
+the original jobs did not save final checkpoints. This observation alone
+cannot attribute the reward difference to the notification mechanism.
+
+A follow-up pair saved both step-3 actor checkpoints and reloaded each one
+in two fresh validation-only processes against the same 16 questions.
+The poll checkpoint scored 9/16 at training end and 9/16 and 9/16 after reload.
+The event checkpoint scored 8/16 at training end and 9/16 and 9/16 after reload.
+The two fresh replays of each checkpoint produced identical outputs and
+scores. Across checkpoints the means matched, while one question improved
+and one regressed. The four sampled rollout rank readbacks for each checkpoint matched its
+training-end publication in every replay. The original two pairs used
+different final policies and are outside this replay.
+A fresh validation process changed scores despite restoring the same
+checkpoint. The observed reward differences do not establish a quality
+effect from changing the notification mechanism.
+
+Use file notifications only when both writers and listeners are on the same
+host and the notification mechanism sees their atomic publication. Register
+the watcher, reread current state, and then wait for changes. A notification
+wakes the waiter. The RunCheck gate still checks both replicas and their
+current attempt and update, including the fresh readbacks. Missing or stale
+evidence keeps admission closed. [Linux inotify behavior](https://man7.org/linux/man-pages/man7/inotify.7.html)
+
+#### Reuse the existing publication lifecycle across hosts
+
+Start with two A800 nodes and one TP2 replica per node. Keep weight transport,
+checkpoint, requests, worker roster, and gate behavior fixed. Compare the
+100 ms polling baseline with an asynchronous Ray coordinator at the same two
+rendezvous. Record local wait durations and the coordinator's time to the last
+release. Retain zero generation, zero delivery, the first requests' policy
+versions, exactly-once loss consumption, and billed parent allocations
+including failed attempts and retries.
+
+On a compatible verl Checkpoint Engine path, map `WeightUpdateTicket`'s
+`wait_published()` and `wait_committed()` to the publication and installation
+stages. Gate release still requires independent per-rank readbacks and the
+current worker roster. The frozen colocated run used the `naive` backend and
+did not expose ticket methods. Use that backend's existing update callbacks
+if reproducing on the frozen runtime. Reuse vLLM's pause, weight update and
+resume events as additional timing anchors where the pinned version exposes
+them. [verl Checkpoint Engine](https://github.com/verl-project/verl/blob/main/verl/checkpoint_engine/base.py) · [vLLM weight updates](https://docs.vllm.ai/en/stable/training/weight_updates/)
+
+Bind acknowledgments to run, attempt, update, stage, membership generation,
+replica, and worker incarnation. Persist scoped receipts, make repeated
+acknowledgments idempotent, and reconstruct state from durable evidence after
+an actor restart. Test delayed, duplicate, out-of-order, missing, and retired-worker
+acknowledgments before admitting new requests. Keep Ray in the launcher so the
+offline RunCheck reader retains its standard-library install.
+[Ray actor synchronization](https://docs.ray.io/en/latest/core/patterns/actor-sync.html) · [Ray actor recovery](https://docs.ray.io/en/latest/core/fault-tolerance/actors.html)
+
+Reuse RL-Insight to join timelines by run, update, and request. For a deployment
+on slime/SGLang or Ascend, map its native publication and apply events to the
+same receipt boundaries, then measure independently. For low-precision
+updates, compare reloaded and cold-loaded weights, derived state and fixed-token
+logprobs using the same checkpoint. [RL-Insight](https://github.com/verl-project/rl-insight) · [slime engine groups](https://github.com/THUDM/slime/blob/main/docs/en/advanced/sglang-config.md) · [vLLM-Ascend RL](https://docs.vllm.ai/projects/ascend/en/v0.35.0rc/user_guide/feature_guide/rl.html) · [vLLM reload-safe weights](https://github.com/vllm-project/vllm/blob/main/docs/contributing/model/weight_reload.md)
+
 ### Diagnose a saved rollout admission probe
 
 The development CLI also reads the legacy, single-server colocated verl and vLLM admission
