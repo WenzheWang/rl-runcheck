@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="928" viewBox="0 0 750 928" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1154" viewBox="0 0 750 1154" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. Before first publication, the saved driver phase and matching exit record distinguish launcher failure from missing evidence. An optional crossover benchmark verifies actual loss inputs at each rank before comparing full-step and weight-update timing.</desc>
+  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. The timing comparison includes startup and retries in billed GPU time.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
        receipts-to-audit and terminal-audit follow Audit a terminal receipt.
-       live-admission-overhead follows Measure live admission overhead. -->
+       live-admission-overhead follows Measure live admission overhead.
+       targeted-worker-readback follows Compare full and targeted worker readback. -->
   <defs>
     <style>
       text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#182330}
@@ -17,10 +18,11 @@
       .receipts{fill:#edf1f4;stroke:#64748b;stroke-width:1.25}
       .flow{stroke:#475569;stroke-width:1.6;fill:none}
       .arrowhead{fill:#475569}
+      .step{font-size:14px;font-weight:620;text-anchor:middle}
     </style>
   </defs>
 
-  <rect width="750" height="928" fill="#f8fafc"/>
+  <rect width="750" height="1154" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -91,5 +93,26 @@
     <text x="42" y="832" class="heading">Optional live gate benchmark</text>
     <text x="42" y="856" class="body">Same checkpoint and rollout tokens → verify actual loss inputs at each trainer rank</text>
     <text x="42" y="880" class="body">Gate on/off, then off/on → compare the full step and weight update separately</text>
+  </g>
+  <g id="targeted-worker-readback">
+    <rect x="24" y="924" width="702" height="208" rx="8" class="receipts"/>
+    <text x="42" y="951" class="heading">Targeted worker recovery with paired timing</text>
+    <rect x="42" y="965" width="666" height="42" rx="6" class="card"/>
+    <text x="55" y="983" class="body">Launcher startup warms the evaluator in the process that will diagnose the fault.</text>
+    <text x="55" y="999" class="body">The synthetic warmup has its own receipt.</text>
+    <path d="M288 1007 V1024" class="flow"/>
+    <path d="M284 1019 L288 1026 L292 1019 Z" class="arrowhead"/>
+    <rect x="42" y="1027" width="144" height="35" rx="6" class="card"/>
+    <rect x="216" y="1027" width="144" height="35" rx="6" class="card"/>
+    <rect x="390" y="1027" width="144" height="35" rx="6" class="card"/>
+    <rect x="564" y="1027" width="144" height="35" rx="6" class="card"/>
+    <text x="114" y="1049" class="step">Seal live roster</text>
+    <text x="288" y="1049" class="step">Locate replica + rank</text>
+    <text x="462" y="1049" class="step">Reread affected rank</text>
+    <text x="636" y="1049" class="step">Verify all and release</text>
+    <path d="M186 1045 H213 M360 1045 H387 M534 1045 H561" class="flow"/>
+    <path d="M207 1041 L214 1045 L207 1049 Z M381 1041 L388 1045 L381 1049 Z M555 1041 L562 1045 L555 1049 Z" class="arrowhead"/>
+    <text x="42" y="1088" class="body">Compare release time and per-question reward with fixed input and repeated controls.</text>
+    <text x="42" y="1109" class="body">Billed GPU time includes startup work and failed attempts.</text>
   </g>
 </svg>

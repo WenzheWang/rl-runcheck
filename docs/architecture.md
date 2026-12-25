@@ -8,6 +8,10 @@ The launcher collector publishes immutable records. `diagnose capture` selects a
 
 The [live admission benchmark](launcher-update-capture.md#measure-live-admission-overhead) verifies the samples that reached every trainer rank before comparing a gated run with the native update path. It reports whole-step timing alongside the weight-update interval.
 
+The [targeted readback comparison](launcher-update-capture.md#compare-full-and-targeted-worker-readback) starts with the launcher's independently captured live worker roster. A late readback can have the expected tensor digest and still belong to a retired worker. RunCheck returns the affected replica and TP rank, which an evaluator can use to request a targeted reread. The launcher keeps generation paused until all declared slots are current. The comparison separately measures the repair readback, release of both replicas, and billed GPU time, with fixed training trajectories and repeated controls.
+
+When the launcher prewarms an external evaluator, it runs the synthetic check once in the server process that will make the live diagnosis. The startup receipt verifies that process and remains separate from the live publication. RunCheck continues to check the live readbacks. The job accounts for startup work from allocation through exit.
+
 For an offline vLLM multimodal reload, `diagnose capture` reads a single-attempt receipt and reports the weight reload RPC, prefix-cache reset, explicit encoder-cache reset and first repeated request separately. The cache-miss case uses the earliest native exception to suggest the next check. [A800 fault, healthy control, and missing-evidence replay](../examples/vllm-mm-reload/README.md)
 
 For saved colocated vLLM admission probes, the same `diagnose capture` command accepts
