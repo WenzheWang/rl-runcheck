@@ -450,7 +450,8 @@ def main():
                 "worker_observed", "rollout_consumption",
             ):
                 raise RuntimeError("installed diffusion-step did not verify the synthetic rollout")
-            for pattern in ("test_verl_lifecycle.py", "test_diagnosis_timing.py", "test_diagnostic_evidence.py"):
+            for pattern in ("test_verl_lifecycle.py", "test_diagnosis_timing.py", "test_diagnostic_evidence.py",
+                            "test_publication_roster.py"):
                 run(f"installed-{pattern}", [sys.executable, "-m", "unittest", "discover", "-s", ROOT / "tests",
                     "-p", pattern, "-v"], child_env=installed_env, workdir=workdir)
             run("installed-evaluator-tests", [sys.executable, "-m", "unittest", "discover",

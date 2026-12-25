@@ -86,6 +86,52 @@ class PublicationRosterTests(unittest.TestCase):
         packet["roster"][0]["sha256"] = "f" * 64
         self.assertEqual(audit(packet)["counts"]["stale"], 1)
 
+    def test_targeted_readback_replaces_only_the_retired_worker_receipt(self):
+        packet = receipt(4)
+        for group in (packet["roster"], packet["readbacks"]):
+            for index, row in enumerate(group):
+                row["replica"], row["tp_rank"] = divmod(index, 2)
+                row["worker"] = f"host-a:{100 + index}:840"
+        active = copy.deepcopy(packet["readbacks"][3])
+        packet["readbacks"][3]["worker"] = "host-a:103:810"
+
+        rejected = audit(packet)
+        self.assertEqual(rejected["verdict"], "failed_check")
+        self.assertEqual(rejected["first"], {"wrong_worker": {"replica": 1, "tp_rank": 1}})
+        self.assertEqual(rejected["counts"]["stale"], 0)
+
+        missing = copy.deepcopy(packet)
+        missing["readbacks"].pop()
+        self.assertEqual(audit(missing)["verdict"], "missing_evidence")
+        duplicated = copy.deepcopy(packet)
+        duplicated["readbacks"].append(active)
+        duplicate_report = audit(duplicated)
+        self.assertEqual(duplicate_report["verdict"], "failed_check")
+        self.assertEqual(duplicate_report["counts"]["duplicate"], 1)
+
+        packet["readbacks"][3] = active
+        self.assertEqual(audit(packet)["verdict"], "verified")
+        packet["readbacks"][2]["scope"]["attempt"] = "retired-attempt"
+        reused = audit(packet)
+        self.assertEqual(reused["verdict"], "failed_check")
+        self.assertEqual(reused["first"]["foreign"], {"replica": 1, "tp_rank": 0})
+
+    def test_startup_prewarm_cannot_supply_an_active_rank_readback(self):
+        packet = receipt(4)
+        for group in (packet["roster"], packet["readbacks"]):
+            for index, row in enumerate(group):
+                row["replica"], row["tp_rank"] = divmod(index, 2)
+        current = packet["readbacks"][3]
+        synthetic = dict(current, scope=dict(current["scope"], run="run-42-prewarm", attempt="attempt-a-prewarm"))
+        packet["readbacks"][3] = synthetic
+        rejected = audit(packet)
+        self.assertEqual(rejected["verdict"], "failed_check")
+        failed_slot = {"replica": 1, "tp_rank": 1}
+        self.assertEqual(rejected["first"], {"foreign": failed_slot, "missing": failed_slot})
+
+        packet["readbacks"][3] = current
+        self.assertEqual(audit(packet)["verdict"], "verified")
+
     def test_large_synthetic_rosters_have_bounded_reports(self):
         for size in (1_024, 16_384):
             with self.subTest(size=size):

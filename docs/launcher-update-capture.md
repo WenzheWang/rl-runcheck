@@ -161,6 +161,41 @@ usable. A conflicting bill is reported separately. Rerun with the settled
 receipt to fill in cost. The paired receipt replay remains available for the
 total across the full experiment.
 
+### Compare full and targeted worker readback
+
+Capture the live replica and TP worker identities before reading weights.
+Bind the roster and each readback to the same publication and attempt. When a
+retired worker returns the expected digest, the roster check still identifies
+the old identity. Replace that rejected observation with a fresh readback
+of its slot. Keep the other observations only while their publication and
+live identities match. The launcher owns the final gate and first-request
+admission.
+
+For a timing comparison, start both arms from the same checkpoint and replay
+the same training tokens. Verify the trajectories and their occurrence
+counts in actual actor loss, and score the same held-out questions with
+the resulting policy. An A/A repeat measures differences that can occur
+when the diagnostic policy stays fixed. Report the reread latency, the
+time until both replicas release, and the billed device seconds including
+failed attempts and retries. A smaller readback set is a measurement of
+work performed. The paired release and allocation records support separate
+claims about time saved.
+
+#### Account for evaluator startup
+
+Run a synthetic evaluator check once in the startup path of the rollout server
+that will issue the diagnostic decision. Give the check a separate probe identity
+and keep the result outside the publication receipt. The armed path verifies that
+the warmup finished in the same process and attempt before the live decision.
+A new process needs its own startup check. A fresh worker readback and the
+normal release checks are still required before admitting generation.
+
+Include the warmup in the parent job's allocated GPU time. Compare both
+execution orders with the same checkpoint, trajectories, and held-out questions.
+Report startup work, time from fault evidence to release of both replicas,
+and billed GPU seconds separately. Compare per-question rewards as well as
+the mean, using repeated controls to identify questions that vary across runs.
+
 ### Diagnose a saved rollout admission probe
 
 The development CLI also reads the legacy, single-server colocated verl and vLLM admission
