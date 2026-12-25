@@ -1,12 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1265" viewBox="0 0 750 1265" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1565" viewBox="0 0 750 1565" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. In four crossed pairs the combined warm and targeted path released earlier twice and later twice. Whole-job GPU time also decreased twice and increased twice. With targeted reread fixed, prewarming shortened both post-fault release intervals and increased both whole-job GPU bills.</desc>
+  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. In four crossed pairs the combined warm and targeted path released earlier twice and later twice. Whole-job GPU time also decreased twice and increased twice. With targeted reread fixed, prewarming shortened both post-fault release intervals and increased both whole-job GPU bills. With startup warmup and targeted reread fixed, same-host notifications shortened release by 168.66 and 147.92 milliseconds in two pairs. GPU time fell by eight seconds in one and rose by twelve in the other. The proposed cross-host flow reuses verl publication hooks and Ray coordination, then verifies current rank receipts before release.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
        receipts-to-audit and terminal-audit follow Audit a terminal receipt.
        live-admission-overhead follows Measure live admission overhead.
-       targeted-worker-readback follows Compare full and targeted worker readback. -->
+       targeted-worker-readback follows Compare full and targeted worker readback.
+       rendezvous-notification follows Compare same-host rendezvous notifications.
+       cross-host-rendezvous follows Reuse the existing publication lifecycle across hosts. -->
   <defs>
     <style>
       text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#182330}
@@ -22,7 +24,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="1265" fill="#f8fafc"/>
+  <rect width="750" height="1565" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -119,5 +121,27 @@
     <text x="42" y="1178" class="body">Warmup (212–273 ms) was optional. Release and billed time varied by pair.</text>
     <text x="42" y="1199" class="body">Billed time includes startup, failed attempts, and retries.</text>
     <text x="42" y="1222" class="body">Fixed reread: warm released 252–286 ms earlier and used 4–12 more GPU-s.</text>
+  </g>
+  <g id="rendezvous-notification">
+    <rect x="24" y="1261" width="702" height="128" rx="8" class="receipts"/>
+    <text x="42" y="1288" class="heading">Same-host notifications shorten release on four A800 GPUs</text>
+    <text x="42" y="1311" class="body">100 ms polling vs. notification · compare release and billed GPU time</text>
+    <text x="42" y="1334" class="body">Poll → notify: notification released 168.66 ms earlier · −8 GPU-s billed</text>
+    <text x="42" y="1355" class="body">Notify → poll: notification released 147.92 ms earlier · +12 GPU-s billed</text>
+    <text x="42" y="1376" class="body">Both pairs verified zero generation and zero delivery before release.</text>
+  </g>
+  <g id="cross-host-rendezvous">
+    <rect x="24" y="1407" width="702" height="136" rx="8" class="card"/>
+    <text x="42" y="1434" class="heading">Proposed across hosts · keep receipt verification at release</text>
+    <rect x="42" y="1447" width="196" height="32" rx="5" class="card"/>
+    <rect x="276" y="1447" width="170" height="32" rx="5" class="card"/>
+    <rect x="484" y="1447" width="224" height="32" rx="5" class="card"/>
+    <path d="M238 1463 H272 M446 1463 H480" class="flow"/>
+    <path d="M266 1459 L274 1463 L266 1467 Z M474 1459 L482 1463 L474 1467 Z" class="arrowhead"/>
+    <text x="140" y="1468" class="step">verl lifecycle hooks</text>
+    <text x="361" y="1468" class="step">Ray wakes both replicas</text>
+    <text x="596" y="1468" class="step">Verify current ranks and release</text>
+    <text x="42" y="1503" class="body">Match the attempt, update and worker generation. Missing readback keeps it closed.</text>
+    <text x="42" y="1525" class="body">Recover coordinator state from saved receipts and keep raw traces optional.</text>
   </g>
 </svg>
