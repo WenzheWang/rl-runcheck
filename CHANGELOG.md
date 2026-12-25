@@ -2,7 +2,14 @@
 
 Use the [preview release history](docs/releases.md) to find the matching commit, CLI, and artifacts for each published version.
 
-## 0.2.0rc3 (candidate)
+## 0.2.0rc4 (candidate)
+
+- Diagnose the first repeated image request after an offline vLLM checkpoint reload. The [A800 replay](examples/vllm-mm-reload/README.md) distinguishes a recorded encoder-cache miss from missing evidence and includes a healthy control.
+- Preserve the verified per-rank GRPO loss evidence when the launcher exits before the first batch is sealed. Report missing termination evidence, truncated final records, and damaged intermediate records separately.
+- Bind [macOS 26 ARM64 release verification](docs/releases.md#verify-a-candidate-before-publishing) to the build commit, original wheel SHA-256, and critical replay inputs. The hosted CI job and native local replay produce the same receipt format.
+- Document the [four-A800 GRPO admission crossover](docs/launcher-update-capture.md#measure-live-admission-overhead), including full-step and weight-update timing under fixed-token replay.
+
+## [0.2.0rc3](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc3)
 
 - Diagnose an archived native GRPO job directory through publication, the first actual actor loss and Slurm parent accounting. Preserve observed per-rank loss when the first batch did not seal.
 - Use the versioned offline installation and BF16 replay in the README. The source test command works when its subprocesses change directories. Optional Hugging Face trials give an environment hint when PyTorch or Transformers is missing.
