@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1565" viewBox="0 0 750 1565" lang="en" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1718" viewBox="0 0 750 1718" lang="en" role="img" aria-labelledby="title desc">
   <title id="title">Launcher capture, offline inspection, and terminal audit</title>
-  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. In four crossed pairs the combined warm and targeted path released earlier twice and later twice. Whole-job GPU time also decreased twice and increased twice. With targeted reread fixed, prewarming shortened both post-fault release intervals and increased both whole-job GPU bills. With startup warmup and targeted reread fixed, same-host notifications shortened release by 168.66 and 147.92 milliseconds in two pairs. GPU time fell by eight seconds in one and rose by twelve in the other. The proposed cross-host flow reuses verl publication hooks and Ray coordination, then verifies current rank receipts before release.</desc>
+  <desc id="desc">GPU worker hooks capture actor export, IPC bytes, loaded weights and first requests. CPU inspection reads the numbered receipts. Terminal audit joins Slurm accounting. Offline diagnostics also read checkpoint and rollout admission archives. An optional crossover compares full-step and update timing. In targeted recovery, startup can prewarm the evaluator in the diagnosing process. The launcher seals a live worker roster, obtains a replica and rank diagnosis, rereads the affected rank and verifies the complete publication before release. In four crossed pairs the combined warm and targeted path released earlier twice and later twice. Whole-job GPU time also decreased twice and increased twice. With targeted reread fixed, prewarming shortened both post-fault release intervals and increased both whole-job GPU bills. With startup warmup and targeted reread fixed, same-host notifications shortened release by 168.66 and 147.92 milliseconds in two pairs. GPU time fell by eight seconds in one and rose by twelve in the other. The offline native update replay binds candidate, attempt and update before comparing publisher, IPC, rank readback, first request trace and actual loss. The proposed cross-host flow reuses verl publication hooks and Ray coordination, then verifies current rank receipts before release.</desc>
   <!-- Claim-to-element map: gpu-capture and capture-publishes follow Hook placement.
        saved-receipts follows attempt-owned immutable files in the capture guide.
        receipts-to-inspection and cpu-inspection follow the inspection CLI contract.
@@ -24,7 +24,7 @@
     </style>
   </defs>
 
-  <rect width="750" height="1565" fill="#f8fafc"/>
+  <rect width="750" height="1718" fill="#f8fafc"/>
   <text x="24" y="37" class="title">Inspect launcher receipts during and after training</text>
 
   <g id="gpu-capture">
@@ -143,5 +143,13 @@
     <text x="596" y="1468" class="step">Verify current ranks and release</text>
     <text x="42" y="1503" class="body">Match the attempt, update and worker generation. Missing readback keeps it closed.</text>
     <text x="42" y="1525" class="body">Recover coordinator state from saved receipts and keep raw traces optional.</text>
+  </g>
+  <g id="native-update-replay">
+    <rect x="24" y="1561" width="702" height="133" rx="8" class="receipts"/>
+    <text x="42" y="1588" class="heading">Offline replay of a native vLLM update</text>
+    <text x="42" y="1612" class="command">diagnose native-update SPEC RECEIPT --case CASE</text>
+    <text x="42" y="1635" class="body">Bind the candidate, attempt and update against the selected specification.</text>
+    <text x="42" y="1658" class="body">Publisher digest → IPC → rank readback → first request + trace → actual loss</text>
+    <text x="42" y="1680" class="body">Report the first failed or missing boundary. A foreign attempt fails at binding.</text>
   </g>
 </svg>

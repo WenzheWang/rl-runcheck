@@ -34,6 +34,11 @@ REQUEST_ADAPTER_CASE = ROOT / "examples/vllm-request-adapter"
 A800_RESUME_CASE = ROOT / "examples/a800-resume-update"
 A800_MB2_CASE = ROOT / "examples/a800-mb2-gradients"
 A800_MB2_REPLAY_FILES = ("receipt.json", "summarize.py", "verify.py")
+NATIVE_UPDATE_CASE = ROOT / "examples/a800-native-update"
+NATIVE_UPDATE_REPLAYS = {
+    "healthy": (0, "aligned"), "omitted_apply": (10, "mismatch"),
+    "missing_readback": (20, "missing_evidence"), "repaired": (0, "aligned"),
+}
 ASCEND_SCHEDULER_CASE = ROOT / "examples/ascend-scheduler-abort"
 ASCEND_MXFP8_CASE = ROOT / "examples/ascend-mxfp8-scale"
 ASCEND_OPTIMIZER_GATE = ROOT / "examples/ascend-optimizer-gate"
@@ -75,6 +80,8 @@ def source_identity():
                     REQUEST_ADAPTER_CASE / "async-keep.json",
                     A800_RESUME_CASE / "README.md", *A800_RESUME_CASE.glob("*.json"),
                     *(A800_MB2_CASE / name for name in ("README.md", *A800_MB2_REPLAY_FILES)),
+                    NATIVE_UPDATE_CASE / "README.md", NATIVE_UPDATE_CASE / "spec.json",
+                    *(NATIVE_UPDATE_CASE / f"{case}.json" for case in NATIVE_UPDATE_REPLAYS),
                     *(ASCEND_SCHEDULER_CASE / name for name in ("README.md", "receipt.json")),
                     *(ASCEND_MXFP8_CASE / name for name in ("README.md", "capture.py", "observed.json",
                                                           "check_tp2.py", "tp2-native.json")),
@@ -341,6 +348,20 @@ def main():
             run("installed-runcheck-capture-help",
                 [target / "bin/rl-runcheck", "diagnose", "capture", "--help"],
                 child_env=installed_env, workdir=workdir)
+            native_replay_dir = workdir / NATIVE_UPDATE_CASE.name
+            native_replay_dir.mkdir()
+            with tarfile.open(archive) as contents:
+                for name in ("spec.json", *(f"{case}.json" for case in NATIVE_UPDATE_REPLAYS)):
+                    relative = f"examples/{NATIVE_UPDATE_CASE.name}/{name}"
+                    member = next(item for item in contents.getmembers() if item.name.partition("/")[2] == relative)
+                    (native_replay_dir / name).write_bytes(contents.extractfile(member).read())
+            for case, (exit_code, outcome) in NATIVE_UPDATE_REPLAYS.items():
+                replay = run(f"installed-native-update-{case}",
+                             [target / "bin/rl-runcheck", "diagnose", "--exit-policy", "ci", "native-update",
+                              native_replay_dir / "spec.json", native_replay_dir / f"{case}.json", "--case", case],
+                             expected=exit_code, child_env=installed_env, workdir=workdir)
+                if json.loads(replay.stdout)["native_update"]["outcome"] != outcome:
+                    raise RuntimeError(f"installed native update replay disagrees for {case}")
             with tarfile.open(archive) as contents:
                 replay_root = out / "sdist-replay"
                 for relative in ("tests/test_grpo_worker_restart.py",

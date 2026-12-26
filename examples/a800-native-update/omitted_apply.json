@@ -1,0 +1,65 @@
+{
+  "binding": {
+    "attempt": "ee49b18a373ab28dd7fdc3b72af251f303683be3baadac0ca237d9c654660ddd",
+    "candidate_id": "917f8f7401f927594a02acc91423d9c4d231186294e75af5a8db956e6eea911e",
+    "change_digest": "ccf93d6839cadb275a0bb4a71a8963f9e9e665d64632fe7f9d894e76c9a15b8a",
+    "update": 1
+  },
+  "loss": {
+    "binding": {
+      "attempt": "ee49b18a373ab28dd7fdc3b72af251f303683be3baadac0ca237d9c654660ddd",
+      "candidate_id": "917f8f7401f927594a02acc91423d9c4d231186294e75af5a8db956e6eea911e",
+      "change_digest": "ccf93d6839cadb275a0bb4a71a8963f9e9e665d64632fe7f9d894e76c9a15b8a",
+      "update": 1
+    },
+    "matches": 0,
+    "request": "b3dd12caaacad35dab10e10cfedc0d5dd0cfb1f7a5acfc36475773d145bb7efa",
+    "trajectory": null
+  },
+  "request": {
+    "binding": {
+      "attempt": "ee49b18a373ab28dd7fdc3b72af251f303683be3baadac0ca237d9c654660ddd",
+      "candidate_id": "917f8f7401f927594a02acc91423d9c4d231186294e75af5a8db956e6eea911e",
+      "change_digest": "ccf93d6839cadb275a0bb4a71a8963f9e9e665d64632fe7f9d894e76c9a15b8a",
+      "update": 1
+    },
+    "decision": "native_rejected",
+    "delivered": 0,
+    "generated": 0,
+    "id": "b3dd12caaacad35dab10e10cfedc0d5dd0cfb1f7a5acfc36475773d145bb7efa",
+    "policy": null,
+    "trajectory": null
+  },
+  "schema": "native-update-receipt/v1",
+  "trace": null,
+  "transfer": {
+    "binding": {
+      "attempt": "ee49b18a373ab28dd7fdc3b72af251f303683be3baadac0ca237d9c654660ddd",
+      "candidate_id": "917f8f7401f927594a02acc91423d9c4d231186294e75af5a8db956e6eea911e",
+      "change_digest": "ccf93d6839cadb275a0bb4a71a8963f9e9e665d64632fe7f9d894e76c9a15b8a",
+      "update": 1
+    },
+    "digests": {
+      "0": "f85bd69c04a8bacf6a2fdc73dcac269b18862222f38c6ec1311bb876c76f7fb1",
+      "1": "64e7e6457bb1f84befef00db43dc1883e15539d80c12bb85202960585db2a650"
+    }
+  },
+  "worker": {
+    "binding": {
+      "attempt": "ee49b18a373ab28dd7fdc3b72af251f303683be3baadac0ca237d9c654660ddd",
+      "candidate_id": "917f8f7401f927594a02acc91423d9c4d231186294e75af5a8db956e6eea911e",
+      "change_digest": "ccf93d6839cadb275a0bb4a71a8963f9e9e665d64632fe7f9d894e76c9a15b8a",
+      "update": 1
+    },
+    "readbacks": {
+      "0": {
+        "digest": "f85bd69c04a8bacf6a2fdc73dcac269b18862222f38c6ec1311bb876c76f7fb1",
+        "parameter_count": 226
+      },
+      "1": {
+        "digest": "9bf37352319e65e837f1f129b43da3aedea7ed19a56e304c5356bfbaf104efd0",
+        "parameter_count": 226
+      }
+    }
+  }
+}
