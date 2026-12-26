@@ -19,7 +19,7 @@ from . import ascend_replica_scale
 from . import (
     grpo_apply_omission, grpo_launcher, grpo_loss_cohort, grpo_replica_gate, grpo_restart_capture, grpo_worker_restart,
 )
-from . import coordinator_recovery, publication_roster, rollout_admission_capture, vllm_mm_reload
+from . import coordinator_recovery, native_update, publication_roster, rollout_admission_capture, vllm_mm_reload
 from .receiver_admission import ARCHIVED_SHA256 as RECEIVER_ARCHIVE_SHA256
 from .receiver_admission import CASES as RECEIVER_CASES, inspect as inspect_receiver
 from .request_adapter import audit as audit_request_adapter
@@ -1086,6 +1086,29 @@ def checkpoint_publication_evidence(receipt_path: Path, case: str) -> dict:
     return result
 
 
+def native_update_evidence(spec_path: Path, receipt_path: Path, case: str) -> dict:
+    spec, spec_sha = load_json_with_sha256(spec_path)
+    receipt, receipt_sha = load_json_with_sha256(receipt_path)
+    checked = native_update.audit(spec, receipt, case)
+    outcome, boundary = checked["outcome"], checked["first_boundary"]
+    status, action, detail = {
+        "aligned": ("worker_observed", "none",
+                    "Both publication and first-request loss evidence agree within the sampled scope."),
+        "scope_mismatch": ("blocked", "inspect_failed_check",
+                           "Select the receipt for this candidate, attempt and update."),
+        "mismatch": ("blocked", "inspect_failed_check",
+                     "Inspect the reported boundary and collect fresh readbacks before release."),
+        "missing_evidence": ("awaiting_evidence", "collect_stage_evidence",
+                             "Collect the missing observations for this attempt before release."),
+    }[outcome]
+    first_kind = checked["findings"][0]["kind"] if checked.get("findings") else outcome
+    result = _result("native_update", {"spec": spec_sha, "receipt": receipt_sha}, status, action, detail,
+                     last_verified_stage="loss" if outcome == "aligned" else None,
+                     boundary={"stage": boundary, "kind": first_kind} if boundary else None)
+    result["native_update"] = checked
+    return result
+
+
 def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = False) -> None:
     if include_format:
         parser.add_argument("--format", choices=("json", "text"), default="json")
@@ -1130,6 +1153,10 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_format: bool = Fal
     vllm_group = commands.add_parser("vllm-weight-update-group", help="check declared vLLM rank coverage for one update")
     vllm_group.add_argument("spec", type=Path)
     vllm_group.add_argument("evidence", type=Path)
+    native = commands.add_parser("native-update", help="join native weights, first request and trainer loss")
+    native.add_argument("spec", type=Path)
+    native.add_argument("receipt", type=Path)
+    native.add_argument("--case", required=True, help="expected attempt from the independent specification")
     derived = commands.add_parser("derived-state", help="check active derived weights against a scoped cold load")
     derived.add_argument("receipt", type=Path)
     request_adapter = commands.add_parser("request-adapter", help="check LoRA routing for a rollout request")
@@ -1169,6 +1196,8 @@ def diagnose(args: argparse.Namespace) -> dict:
         return vllm_weight_update_evidence(args.spec, args.evidence)
     if args.adapter == "vllm-weight-update-group":
         return vllm_weight_update_group_evidence(args.spec, args.evidence)
+    if args.adapter == "native-update":
+        return native_update_evidence(args.spec, args.receipt, args.case)
     if args.adapter == "derived-state":
         return derived_state_evidence(args.receipt)
     if args.adapter == "request-adapter":
@@ -1183,6 +1212,20 @@ def diagnose(args: argparse.Namespace) -> dict:
 def render_text(result: dict) -> str:
     lines = [f"Status: {result['check_status']}",
              f"Next action: {result['next_action']['kind']} — {result['next_action']['detail']}"]
+    if result["adapter"] == "native_update":
+        capture = result["native_update"]
+        lines.insert(0, f"Native vLLM update {capture['binding']['update']} ({capture['case']})")
+        lines.append(f"First boundary: {capture['first_boundary'] or 'none'} ({capture['outcome']})")
+        for field in ("mismatched_transfer_ranks", "missing_transfer_ranks",
+                      "mismatched_worker_ranks", "missing_worker_ranks"):
+            if capture.get(field):
+                lines.append(f"{field.replace('_', ' ').capitalize()}: {', '.join(capture[field])}")
+        if capture.get("request"):
+            request = capture["request"]
+            lines.append(f"First request: {request['decision']}, policy {request['policy'] or 'none'}, "
+                         f"{request['generated']} generated, {request['delivered']} delivered")
+        if capture.get("actual_loss_matches") is not None:
+            lines.append(f"Actual loss matches: {capture['actual_loss_matches']}")
     if result["adapter"] == "vllm_mm_reload":
         capture = result["vllm_mm_reload"]
         lines.insert(0, f"vLLM multimodal checkpoint reload, run {result['run_id']}")

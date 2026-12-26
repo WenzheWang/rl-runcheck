@@ -4,6 +4,7 @@ include examples/mock-healthy.json examples/mock-late-failure.json examples/mxfp
 include examples/rl-layout.json examples/operator-gate.json examples/migration-vllm-ascend.json
 include examples/rl-upstreams.json examples/study-qwen05b.json
 include examples/vllm-weight-spec.json examples/vllm-weight-evidence.json
+recursive-include examples/a800-native-update *.md *.json
 include examples/ascend-tp2-weight-update/README.md examples/ascend-tp2-weight-update/*.json
 include examples/ascend-qwen-hccl.json
 include examples/ascend-qwen-tp2-hccl.json

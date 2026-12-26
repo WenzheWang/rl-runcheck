@@ -36,6 +36,8 @@ An in-flight receipt records the original request artifact and the planned adapt
 | Training framework → two observability tools | Check training-rollout discrepancies using the same trajectories, tokens, and weight versions. Record phase durations, waits, and quality in the same update window. | a caller-provided parity collector localizes per-token discrepancies and a caller-provided runtime observer observes the run. Adapters consume the respective outputs and preserve missing fields when correlation is incomplete. |
 | Observability tools and scheduler → this repository → evaluator | The repository combines evidence and costs across attempts. Evaluators verify the frozen candidate and held-out tasks. | `next-experiment` recommends keeping the candidate, collecting additional evidence, or testing the target. The caller handles job submissions, isolation of evaluation permissions, and approval for reuse. |
 
+The offline `diagnose native-update` adapter checks an independently selected candidate, attempt and update across publisher, IPC, native worker readback, first request, trace and actual loss. Keep the publisher specification separate from the receipt. Downstream evaluators can reference the same evidence. [Scope, four device observations and exit codes](../examples/a800-native-update/README.md)
+
 ## Order of an RL experiment
 
 | Priority | Task | Interface and decision criteria |

@@ -13,6 +13,10 @@ Both cases reproduce a defect from a pinned AutoRLBench task on one A800. Use th
 
 Device costs use the Slurm parent allocation for each component experiment, including its controls and any retries. These two cases were used in development. See the [independent comparison protocol](#compare-troubleshooting-strategies) for measuring first correct localization time and retry cost on new faults.
 
+## Trace a publication through actual loss
+
+[Replay four native vLLM and RL-Insight outcomes](../examples/a800-native-update/README.md) on CPU. The two-rank fixture joins publisher and IPC digests, Weight Checker readback, the first request's native policy and the matching actual loss. The same-update repair replay also provides a wrong-attempt control.
+
 ## Find a case by symptom
 
 | What you want to check | Case and evidence | Expected result |
