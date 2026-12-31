@@ -2,7 +2,11 @@
 
 Use the [preview release history](docs/releases.md) to find the matching commit, CLI, and artifacts for each published version.
 
-## 0.2.0rc4 (candidate)
+## 0.2.0rc5 (candidate)
+
+- Replay a [native vLLM update through the first matching GRPO loss](examples/a800-native-update/README.md). Compare the expected scope with the recorded publication, worker state, request, trace and actual loss. The four portable cases distinguish a healthy update, an omitted application, missing worker evidence, and recovery after reapplication.
+
+## [0.2.0rc4](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc4)
 
 - Diagnose the first repeated image request after an offline vLLM checkpoint reload. The [A800 replay](examples/vllm-mm-reload/README.md) distinguishes a recorded encoder-cache miss from missing evidence and includes a healthy control.
 - Preserve the verified per-rank GRPO loss evidence when the launcher exits before the first batch is sealed. Report missing termination evidence, truncated final records, and damaged intermediate records separately.
