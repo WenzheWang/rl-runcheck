@@ -1,8 +1,20 @@
 # Quickstart
 
-Use the [public RunCheck v0.2.0rc4 preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc4) and its matching checksum file. This tutorial installs the wheel, replays a recorded BF16 fault and repair, and shows how to inspect your own saved rollout update. Use Python 3.10 or later. [Release history](releases.md) lists which CLI each preview provides.
+Start with the [published RunCheck v0.2.0rc5 preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc5) to replay a saved vLLM weight update through the first matching GRPO loss. Use Python 3.10 or later. The [release history](releases.md) maps each preview to its supported commands.
 
-## Run an installed wheel
+<a id="replay-a-native-update-with-the-rc5-candidate"></a>
+
+## Replay a native update with RC5
+
+Follow the [four-case CPU walkthrough](native-update-replay.md) to verify and install the published RC5 wheel, extract the matching source archive, and replay the four sanitized receipts. The walkthrough prints the expected CI exits and explains how a stale rank and a missing readback lead to different outcomes. [Release reproduction guide](https://github.com/WenzheWang/rl-runcheck/releases/download/v0.2.0rc5/REPRODUCTION.md)
+
+## Original RC4 tutorial
+
+The original tutorial below uses the [RC4 release](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc4) and its matching source archive and checksums. Start in a separate directory to keep each version's files together.
+
+<a id="run-an-installed-wheel"></a>
+
+## Run an installed wheel with RC4
 
 Download the RC4 wheel, source archive, and `SHA256SUMS` from the release page into an empty directory.
 
@@ -87,7 +99,7 @@ All three runs acknowledged two buckets. The healthy and repaired workers applie
 
 ## Use the verdict in CI
 
-Pass `--exit-policy ci` before the input type. The command still prints its full report when it exits with 10 or 20. This policy applies to all `diagnose` input types in RC4.
+Pass `--exit-policy ci` before the input type. The command still prints its full report when it exits with 10 or 20. This policy applies to the archived replay commands in both previews.
 
 | Exit | Meaning |
 | --- | --- |
@@ -97,18 +109,6 @@ Pass `--exit-policy ci` before the input type. The command still prints its full
 | 2 | Invalid command, unreadable input, or rejected input before a report can be produced. |
 
 The default `report` policy returns 0 for every emitted report, preserving existing callers that inspect `check_status` in JSON. Use `--format text` for a human-readable report.
-
-## Replay a native update with the RC5 candidate
-
-Install the checksum-verified RC5 candidate wheel in a fresh environment and extract the source archive from the same build. Activate that environment and run the command from the extracted source archive.
-
-```sh
-rl-runcheck diagnose --format text --exit-policy ci native-update \
-  examples/a800-native-update/spec.json \
-  examples/a800-native-update/omitted_apply.json --case omitted_apply
-```
-
-This case returns 10 because rank 1 still has the old weight. Use matching names for the receipt file and `--case`. The `healthy` and `repaired` cases return 0 and record one matching trajectory in actual loss. The `missing_readback` case returns 20 because the expected rank 1 observation is missing. The same command works in PowerShell on one line. [Case facts and evidence limits](../examples/a800-native-update/README.md)
 
 ## Check your own run
 

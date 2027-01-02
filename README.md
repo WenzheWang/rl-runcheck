@@ -2,11 +2,15 @@
 
 **Find the first discrepancy in an RL rollout update from saved evidence.** RunCheck compares the parameter the actor intended to publish, the payload sent, the worker's active weight, and the policy that served the first requests. The offline CLI reports what it checked, what is missing, and what to inspect next. Python 3.10 or later is sufficient for offline replay.
 
-[Public v0.2.0rc4 preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc4) · [Quickstart](docs/quickstart.md) · [Reproducible cases](docs/cases.md) · [Version history](docs/releases.md)
+[Replay four vLLM update cases on CPU](docs/native-update-replay.md) · [Quickstart](docs/quickstart.md) · [Releases](https://github.com/WenzheWang/rl-runcheck/releases) · [Case index](docs/cases.md)
+
+## Trace a saved weight update through the first training loss
+
+The [published RC5 preview](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc5) checks a saved vLLM update from publication through worker readback, the first request, and the first matching GRPO loss. The [CPU walkthrough](docs/native-update-replay.md) uses a matching wheel and source archive to replay a healthy update, an omitted apply, a missing readback, and a repair.
 
 ## Replay a recorded fault with the RC4 preview
 
-Download the [RC4 wheel, source archive, and checksum list](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc4) into an empty directory. Run these commands on Linux or macOS.
+For the original BF16 fault-and-repair tutorial, download the [RC4 wheel, source archive, and checksum list](https://github.com/WenzheWang/rl-runcheck/releases/tag/v0.2.0rc4) into an empty directory. Run these commands on Linux or macOS.
 
 ```sh
 if command -v sha256sum >/dev/null 2>&1; then
@@ -25,10 +29,6 @@ The report identifies the stale payload at publication. The default report mode 
 
 ![Saved rollout evidence goes through an offline check and gives the engineer a failed boundary or the evidence to collect next.](docs/rl-run-overview.svg)
 
-## Trace a saved weight update through the first training loss
-
-The RC5 candidate adds `diagnose native-update` to replay a saved vLLM update from publication through worker readback, the first request, and the first matching trajectory in the trainer's loss. [Replay the four public cases with a matching RC5 candidate wheel](docs/quickstart.md#replay-a-native-update-with-the-rc5-candidate).
-
 ## Replay other recorded faults
 
 RC4 also replays a [two-replica receiver decision](examples/rollout-receiver/README.md) and traces a [sampled tensor through NCCL publication](examples/nccl-publication/README.md).
@@ -45,7 +45,7 @@ A [native MXFP8 case](examples/ascend-mxfp8-scale/README.md) shows how a stale s
 
 ### Standard capture directory
 
-Use the [RC4 wheel](docs/quickstart.md#run-an-installed-wheel) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
+Use the [RC4 wheel](docs/quickstart.md#run-an-installed-wheel-with-rc4) when the capture root contains numbered `update-*/` directories with `plan.json` files. You can pass the capture root or an attempt directory with a direct `update-capture/` child. Add `--step` when several updates are present.
 
 ```sh
 rl-runcheck diagnose --format text capture ./run-output --step 1
